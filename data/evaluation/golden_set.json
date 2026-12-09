@@ -1,0 +1,22 @@
+[
+  {
+    "question": "How many days do customers have to return unused clothing with original tags?",
+    "expected_sources": ["sample_docs/return_policy.md"]
+  },
+  {
+    "question": "Can I send back an unworn shirt a few weeks after delivery?",
+    "expected_sources": ["sample_docs/return_policy.md"]
+  },
+  {
+    "question": "When does the tracking link arrive after the carrier gets the package?",
+    "expected_sources": ["sample_docs/shipping_guide.txt"]
+  },
+  {
+    "question": "My package tracking has not moved for five business days. Who should contact the carrier?",
+    "expected_sources": ["sample_docs/shipping_guide.txt"]
+  },
+  {
+    "question": "Can a customer exchange a damaged item at a physical store?",
+    "expected_sources": []
+  }
+]

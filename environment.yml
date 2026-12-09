@@ -1,0 +1,26 @@
+# Keep an optional course Conda recipe aligned with pyproject.toml.
+name: knowledgehub
+# Read packages from the standard Conda channel.
+channels:
+  - conda-forge
+# Install Python and pip from Conda.
+dependencies:
+  - python=3.13
+  - pip
+# Install maintained LangChain integrations with pip.
+  - pip:
+      - langchain-core>=0.3
+      - langchain-community>=0.3
+      - langchain-text-splitters>=0.3
+      - langchain-google-genai>=2.0
+      - langgraph>=0.2
+      - langchain-chroma>=0.2
+      - chromadb>=0.5
+      - pypdf>=5.0
+      - python-dotenv>=1.0
+      - rank-bm25>=0.2.2
+      - sentence-transformers>=3.0
+      - numpy>=1.26
+      - pydantic>=2.0
+      - pytest>=8.0
+

@@ -1,0 +1,35 @@
+# Use the standard Python package build backend.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Describe the small local package so scripts can import it after editable install.
+[project]
+name = "knowledgehub-day32-40"
+version = "0.1.0"
+description = "A simple, source-aware document ingestion and retrieval learning project."
+requires-python = ">=3.11"
+dependencies = [
+  "langchain-core>=0.3",
+  "langchain-community>=0.3",
+  "langchain-text-splitters>=0.3",
+  "langchain-google-genai>=2.0",
+  "langgraph>=0.2",
+  "langchain-chroma>=0.2",
+  "chromadb>=0.5",
+  "pypdf>=5.0",
+  "python-dotenv>=1.0",
+  "rank-bm25>=0.2.2",
+  "sentence-transformers>=3.0",
+  "numpy>=1.26",
+  "pydantic>=2.0",
+  "pytest>=8.0",
+]
+
+# Tell setuptools that application code lives under src/.
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+# Discover the package within the src/ folder.
+[tool.setuptools.packages.find]
+where = ["src"]
