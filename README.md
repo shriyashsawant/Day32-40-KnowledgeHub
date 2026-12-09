@@ -4,11 +4,11 @@ This folder is a small, readable implementation of the RAG learning project that
 
 ## Source of truth and scope
 
+Days 38–39 add a small stdio MCP server/client, bounded cited research, reliability helpers, and an ADK comparison. Day 40 adds release scorecards, an optional local assessment API, pause/resume review, and a simple Streamlit UI. The day-by-day guide is in [docs/DAYS/README.md](docs/DAYS/README.md), and the detailed technology rationale is in [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md).
+
 The updated Learnlytica Day 32 through Day 37 labs now specify the first six increments. Day 32 loads, chunks, embeds, and persists documents. Day 33 adds grounded answers, hybrid retrieval, rank fusion, candidate reranking, and evaluation. Day 34 adds constrained multi-source retrieval, short session history, and a small source-backed graph. Day 35 adds typed tools, a bounded Gemini tool loop, and a compiled LangGraph workflow. Day 36 adds typed reducer state, a LangGraph tool loop, and bounded planning. Day 37 adds an offline three-worker team coordinated by a state-aware supervisor.
 
 The lab also says to evolve an existing `insurance_llm` folder without renaming it. No `insurance_llm` folder was present in the local Desktop workspace, so this requested new folder is a standalone, organized implementation. Its `src/knowledge_hub/` package can be copied into the course repository when that repository is available.
-
-Days 38–40 remain roadmap slots in `docs/DAY_32_TO_40.md`; their updated requirements have not been inspected yet.
 
 Day 34's updated lab requires a small session history and a local graph proof of concept, so those narrow exercises are included. They are not persistent memory or a production GraphRAG service. MCP and Redis caching remain advanced topics outside this project. Day 33's required cross-encoder candidate reranking is also included. Scope details are in `docs/ADVANCED_TOPICS.md`.
 
@@ -66,6 +66,25 @@ The Gemini tool-calling demonstration makes API calls when `scripts.day35_demo` 
 Day 36's `notebooks/day36_s01.ipynb` covers all three updated assignments. `day36_stateful.py` demonstrates typed state, message/tag reducers, scalar replacement, conditional ticket routes, and thread-scoped `MemorySaver` checkpoints. `day36_agent.py` binds two dataset-backed tools to a local model adapter, runs a real LangGraph `ToolNode` loop, and shows no-tool, one-tool, multi-step, unknown-claim, and step-limit cases. Its bounded planner validates allow-listed actions and step count before execution, records each step status, and compares the result with a fixed sequence. Both days use the fictional claims, policies, coverage rules, and agent scenarios in [data/README.md](data/README.md), sourced from the requested repository.
 
 Day 37's `notebooks/day37_s01.ipynb` runs the deterministic Researcher, Analyst, and Writer with a Supervisor. It prints the ordered handoff transcript, streams node updates, proves the Researcher is skipped when facts are preloaded, and catches `GraphRecursionError` from a deliberately looping graph. It requires no API key and makes no network calls.
+
+## Streamlit browser app
+
+Start the primary UI:
+
+```bash
+python3.13 -m streamlit run scripts/day40_streamlit_app.py
+```
+
+Open the local address printed by Streamlit, enter a synthetic claim ID such as `CLM-1004`, prepare its preliminary report, and submit a review decision. The UI is written in Python and uses synthetic data only.
+
+## Day 40 release commands
+
+Rebuild the clean motor-claims Chroma collection: `python3.13 -m scripts.ingest_claims_pack`\
+Run the end-to-end CLM-1004 review pause/resume demo: `python3.13 -m scripts.day40_release_demo`\
+Run the 20-question and tool/workflow/reliability scorecards: `python3.13 -m scripts.day40_release_check`\
+Start the optional local HTTP API: `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000`
+
+The optional API exposes /health, /knowledge/search, /claims/{claim_id}/preliminary-assessment, /reviews/{review_id}/decision, and /cases/{claim_id}/audit. It has no authentication and is only for local synthetic-data learning.
 
 ## Day 32 walkthrough
 

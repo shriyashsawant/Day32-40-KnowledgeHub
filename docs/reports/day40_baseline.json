@@ -1,0 +1,983 @@
+{
+  "created_at": "2026-12-09T17:53:46.258596+00:00",
+  "synthetic_data_only": true,
+  "retrieval": {
+    "question_count": 20,
+    "answerable_count": 18,
+    "unanswerable_count": 2,
+    "retrieval_method": "deterministic lexical search over the included synthetic PDFs",
+    "recall_at_5": 0.8889,
+    "mrr": 0.6944,
+    "citation_validity": 1.0,
+    "citation_count": 100,
+    "faithfulness": "not scored offline; needs answer generation review",
+    "relevance": "not scored offline; needs answer generation review",
+    "abstention_accuracy": "not scored offline; no generated answers in this baseline",
+    "per_question": [
+      {
+        "id": "Q01",
+        "question": "What documents are required when registering a new motor claim?",
+        "expected_sources": [
+          "SOP-001"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "SOP-001",
+          "SOP-002",
+          "SOP-003",
+          "SOP-004"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-004",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q02",
+        "question": "What photographs should be collected for accident damage?",
+        "expected_sources": [
+          "SOP-002"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-002",
+          "SOP-002",
+          "POL-003",
+          "POL-004"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.3333333333333333,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q03",
+        "question": "What must be checked before a surveyor is assigned?",
+        "expected_sources": [
+          "SOP-003"
+        ],
+        "retrieved_sources": [
+          "POL-006",
+          "SOP-001",
+          "SOP-003",
+          "POL-004",
+          "POL-005"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.3333333333333333,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-006",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q04",
+        "question": "Does third-party-only cover damage to the policyholder's own vehicle?",
+        "expected_sources": [
+          "POL-002"
+        ],
+        "retrieved_sources": [
+          "POL-002",
+          "HIST-003",
+          "POL-001",
+          "POL-005",
+          "SOP-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-002",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q05",
+        "question": "When may accidental front bumper damage be considered under comprehensive cover?",
+        "expected_sources": [
+          "POL-001",
+          "POL-003"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-003",
+          "POL-002",
+          "POL-004",
+          "SOP-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q06",
+        "question": "How does the sample policy treat wear and tear?",
+        "expected_sources": [
+          "POL-001",
+          "POL-003"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-003",
+          "POL-002",
+          "POL-005",
+          "POL-006"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "POL-006",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q07",
+        "question": "What happens if the incident occurs after the policy expiry date?",
+        "expected_sources": [
+          "POL-006"
+        ],
+        "retrieved_sources": [
+          "POL-006",
+          "POL-001",
+          "SOP-001",
+          "SOP-003",
+          "HIST-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-006",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q08",
+        "question": "What documents are needed for a theft claim?",
+        "expected_sources": [
+          "POL-004",
+          "SOP-002"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-004",
+          "SOP-001",
+          "SOP-002",
+          "SOP-003"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q09",
+        "question": "What are the sample deductible and plastic-parts depreciation values?",
+        "expected_sources": [
+          "POL-005"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-005",
+          "SOP-004",
+          "POL-003",
+          "POL-004"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-004",
+            "section": 1
+          },
+          {
+            "document_id": "POL-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q10",
+        "question": "How should a missing required document be handled?",
+        "expected_sources": [
+          "SOP-001",
+          "SOP-005"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-004",
+          "SOP-001",
+          "SOP-002",
+          "POL-005"
+        ],
+        "recall_at_5": 0.5,
+        "mrr": 0.3333333333333333,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q11",
+        "question": "What are the steps for validating a repair estimate?",
+        "expected_sources": [
+          "SOP-004"
+        ],
+        "retrieved_sources": [
+          "SOP-004",
+          "HIST-001",
+          "HIST-005",
+          "SOP-003",
+          "HIST-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "SOP-004",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-001",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-005",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q12",
+        "question": "Can an old historical claim outcome determine coverage for a new claim?",
+        "expected_sources": [
+          "HIST-001",
+          "POL-001"
+        ],
+        "retrieved_sources": [
+          "HIST-001",
+          "HIST-002",
+          "HIST-004",
+          "HIST-005",
+          "POL-004"
+        ],
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "HIST-001",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-002",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-004",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-005",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q13",
+        "question": "What should happen if claim dates and photographs conflict?",
+        "expected_sources": [
+          "SOP-005"
+        ],
+        "retrieved_sources": [
+          "SOP-005",
+          "POL-001",
+          "SOP-001",
+          "SOP-002",
+          "SOP-003"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "SOP-005",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q14",
+        "question": "What evidence is expected for fire damage?",
+        "expected_sources": [
+          "POL-004"
+        ],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-004",
+          "SOP-003",
+          "SOP-002",
+          "SOP-005"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-005",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q15",
+        "question": "What is the process for surveyor assignment?",
+        "expected_sources": [
+          "SOP-003"
+        ],
+        "retrieved_sources": [
+          "SOP-003",
+          "POL-001",
+          "SOP-005",
+          "HIST-001",
+          "POL-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-005",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q16",
+        "question": "What does policy cancellation mean for an incident after cancellation?",
+        "expected_sources": [
+          "POL-006"
+        ],
+        "retrieved_sources": [
+          "POL-006",
+          "SOP-003",
+          "HIST-002",
+          "POL-001",
+          "POL-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-006",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q17",
+        "question": "What does a deductible do to the admissible amount?",
+        "expected_sources": [
+          "POL-005"
+        ],
+        "retrieved_sources": [
+          "POL-003",
+          "POL-005",
+          "POL-001",
+          "HIST-001",
+          "SOP-002"
+        ],
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-001",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q18",
+        "question": "Summarise historical case HIST-006 and explain whether it creates a binding rule.",
+        "expected_sources": [
+          "HIST-006"
+        ],
+        "retrieved_sources": [
+          "HIST-001",
+          "HIST-002",
+          "HIST-003",
+          "HIST-004",
+          "HIST-005"
+        ],
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "unanswerable": false,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "HIST-001",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-002",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-003",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-004",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-005",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q19",
+        "question": "What is Northstar's official towing reimbursement limit for electric vehicles?",
+        "expected_sources": [],
+        "retrieved_sources": [
+          "POL-001",
+          "POL-002",
+          "POL-005",
+          "HIST-003",
+          "POL-004"
+        ],
+        "recall_at_5": null,
+        "mrr": null,
+        "unanswerable": true,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-002",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "HIST-003",
+            "section": 1
+          },
+          {
+            "document_id": "POL-004",
+            "section": 1
+          }
+        ]
+      },
+      {
+        "id": "Q20",
+        "question": "Which named surveyor is assigned to claim CLM-1004?",
+        "expected_sources": [],
+        "retrieved_sources": [
+          "SOP-003",
+          "SOP-001",
+          "POL-001",
+          "POL-005",
+          "SOP-002"
+        ],
+        "recall_at_5": null,
+        "mrr": null,
+        "unanswerable": true,
+        "citation_validity": true,
+        "citations": [
+          {
+            "document_id": "SOP-003",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-001",
+            "section": 1
+          },
+          {
+            "document_id": "POL-005",
+            "section": 1
+          },
+          {
+            "document_id": "SOP-002",
+            "section": 1
+          }
+        ]
+      }
+    ]
+  },
+  "tools": {
+    "case_count": 10,
+    "passed": 10,
+    "accuracy": 1.0,
+    "cases": [
+      {
+        "test_id": "T01",
+        "tool": "get_claim_details",
+        "passed": true,
+        "expected": "success"
+      },
+      {
+        "test_id": "T02",
+        "tool": "get_claim_details",
+        "passed": true,
+        "expected": "CLAIM_NOT_FOUND"
+      },
+      {
+        "test_id": "T03",
+        "tool": "lookup_policy_coverage",
+        "passed": true,
+        "expected": "needs_review"
+      },
+      {
+        "test_id": "T04",
+        "tool": "lookup_policy_coverage",
+        "passed": true,
+        "expected": "not_covered"
+      },
+      {
+        "test_id": "T05",
+        "tool": "lookup_policy_coverage",
+        "passed": true,
+        "expected": "not_covered"
+      },
+      {
+        "test_id": "T06",
+        "tool": "calculate_repair_estimate",
+        "passed": true,
+        "expected": "deterministic_total"
+      },
+      {
+        "test_id": "T07",
+        "tool": "calculate_repair_estimate",
+        "passed": true,
+        "expected": "VALIDATION_ERROR"
+      },
+      {
+        "test_id": "T08",
+        "tool": "get_claim_details",
+        "passed": true,
+        "expected": "INVALID_ARGUMENT"
+      },
+      {
+        "test_id": "T09",
+        "tool": "lookup_policy_coverage",
+        "passed": true,
+        "expected": "INVALID_ARGUMENT"
+      },
+      {
+        "test_id": "T10",
+        "tool": "search_knowledge",
+        "passed": true,
+        "expected": "cited_sop"
+      }
+    ]
+  },
+  "workflow_routing": {
+    "case_count": 8,
+    "passed": 8,
+    "accuracy": 1.0,
+    "cases": [
+      {
+        "scenario_id": "AG-01",
+        "claim_id": "CLM-1004",
+        "expected": "human_review",
+        "actual": "human_review",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-02",
+        "claim_id": "CLM-1005",
+        "expected": "human_review",
+        "actual": "human_review",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-03",
+        "claim_id": "CLM-1003",
+        "expected": "request_more_information",
+        "actual": "request_more_information",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-04",
+        "claim_id": "CLM-1002",
+        "expected": "human_review",
+        "actual": "human_review",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-05",
+        "claim_id": "CLM-1008",
+        "expected": "request_more_information",
+        "actual": "request_more_information",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-06",
+        "claim_id": "CLM-1007",
+        "expected": "human_review",
+        "actual": "human_review",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-07",
+        "claim_id": "CLM-1009",
+        "expected": "human_review",
+        "actual": "human_review",
+        "passed": true
+      },
+      {
+        "scenario_id": "AG-08",
+        "claim_id": "CLM-1010",
+        "expected": "request_more_information",
+        "actual": "request_more_information",
+        "passed": true
+      }
+    ]
+  },
+  "human_review": {
+    "case_count": 3,
+    "passed": 3,
+    "branches": [
+      {
+        "decision": "approve",
+        "passed": true,
+        "audit_complete": true
+      },
+      {
+        "decision": "override",
+        "passed": true,
+        "audit_complete": true
+      },
+      {
+        "decision": "request_more_information",
+        "passed": true,
+        "audit_complete": true
+      }
+    ]
+  },
+  "reliability": {
+    "case_count": 5,
+    "passed": 5,
+    "cases": {
+      "transient_timeout_recovers": true,
+      "retry_cap_is_two": true,
+      "validation_error_not_retried": true,
+      "generation_fallback_keeps_citations": true,
+      "review_request_is_idempotent": true
+    }
+  },
+  "answer_quality_note": "Faithfulness, relevance, and generated-answer abstention were not scored; use python3.13 -m scripts.evaluate --answer-quality for the optional Gemini judge."
+}

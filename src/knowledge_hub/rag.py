@@ -16,6 +16,8 @@ from knowledge_hub.retrieval import dense_search, hybrid_search, sparse_search
 from knowledge_hub.reranking import rerank
 # Import Day 34 metadata filtering for scoped conversational retrieval.
 from knowledge_hub.metadata import metadata_search
+# Import the citation-preserving response used when Gemini is unavailable.
+from knowledge_hub.day39_reliability import citation_fallback
 
 # Format every retrieved passage with source and page labels for citations.
 def format_context(documents) -> str:
@@ -37,7 +39,7 @@ def format_context(documents) -> str:
 # Create the simple chain using LangChain's runnable composition pattern.
 def build_rag_chain(model=None):
     # Use an injected model for a no-network demo or the configured Gemini model normally.
-    chat_model = model or ChatGoogleGenerativeAI(model=CHAT_MODEL, temperature=0)
+    chat_model = model or ChatGoogleGenerativeAI(model=CHAT_MODEL, temperature=0, timeout=10, max_retries=2)
     # Tell the model to answer only from evidence and show citations.
     prompt = ChatPromptTemplate.from_messages([
         ("system", "Answer using only the supplied context. If it does not answer the question, say you do not know from these documents. Cite supporting passages as [source, page]. Do not invent sources."),
@@ -86,12 +88,22 @@ def answer_question(question: str, mode: str = "hybrid", limit: int = 5, rerank_
     selected_documents = documents[:limit]
     # Create the chain once for this answer, or use the caller's test model.
     chain = build_rag_chain(model)
+    # Track whether Gemini completed the generation step successfully.
+    generation_available = True
     # Pass both the unchanged question and retrieved chunks to the chain.
-    answer = chain.invoke({"question": question, "documents": selected_documents})
+    try:
+        # Bound the model call; the model wrapper allows at most two retries.
+        answer = chain.invoke({"question": question, "documents": selected_documents}, config={"timeout": 10})
+    except Exception as error:
+        # Keep retrieved citations visible when generation fails or times out.
+        citations = [{"source": document.metadata.get("source_id", "unknown"), "page": document.metadata.get("page_number", "unknown")} for document in selected_documents]
+        fallback = citation_fallback(citations, error)
+        answer = fallback["answer"]
+        generation_available = False
     # Build source citations from the exact chunks shown to the model.
     sources = [{"source": document.metadata.get("source_id", "unknown"), "page": document.metadata.get("page_number", "unknown")} for document in selected_documents]
     # Return answer, references, and passages so the retrieval can be debugged.
-    return {"question": question, "retrieval_query": search_query, "answer": answer, "sources": sources, "retrieved_chunks": selected_documents}
+    return {"question": question, "retrieval_query": search_query, "answer": answer, "sources": sources, "retrieved_chunks": selected_documents, "generation_available": generation_available}
 
 # Keep the familiar assignment name as a wrapper around the shared answer flow.
 def rag_answer(question: str, mode: str = "hybrid", limit: int = 5, rerank_candidates: bool = False) -> dict:

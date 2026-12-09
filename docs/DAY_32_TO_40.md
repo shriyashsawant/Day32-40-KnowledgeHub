@@ -1,6 +1,8 @@
 # Day 32 to Day 40: the incremental learning flow
 
-This page ties the same KnowledgeHub codebase together across nine learning days. Days 32–37 are based on updated Learnlytica labs and assignments. Days 34–36 add bounded local exercises for metadata-aware retrieval, session-scoped context, a provenance-backed graph, validated tools, stateful LangGraph routing, and bounded planning. Days 38–40 remain roadmap slots until their updated assignment text is inspected.
+This page ties the same KnowledgeHub codebase together across nine learning days. Days 32–37 follow the inspected portal exercises. Days 38–39 use the matching project-guide labs for MCP and reliability. Day 40 packages the synthetic claims flow, review pause/resume, release checks, API, and operating notes.
+
+For a beginner-friendly explanation of what each day implements and why, start with [the nine day guides](DAYS/README.md).
 
 ## Course-to-project roadmap
 
@@ -12,9 +14,9 @@ This page ties the same KnowledgeHub codebase together across nine learning days
 | 35 | Add typed business tools, a bounded Gemini tool loop, and a compiled conditional LangGraph workflow | `business_tools.py`, `agent.py`, `workflow.py`, and `scripts/day35_demo.py` | Implemented from the updated lab |
 | 36 | Demonstrate typed reducer state and checkpointing, a two-tool LangGraph loop, and a bounded action plan with safe stop paths | `day36_s01.ipynb`, `day36_stateful.py`, `day36_agent.py`, `tests/test_day36_agent.py` | Implemented against the updated Day 36 assignment set |
 | 37 | Coordinate three offline worker agents with a supervisor, streaming trace, and recursion guard | `day37_s01.ipynb`, `day37_team.py` | Implemented from the updated lab |
-| 38 | Add the next taught RAG increment | Reuse the same collection and embedding configuration when relevant | Course details not captured here |
-| 39 | Add the next taught RAG increment | Capture normal and failure behavior | Course details not captured here |
-| 40 | Consolidate the taught increments into a reproducible KnowledgeHub demo | Explain components, data flow, trade-offs, and known limits | Course details not captured here |
+| 38 | Discover and invoke claim, coverage, and knowledge tools over a separate MCP process; run bounded cited research | `scripts/day38_mcp_server.py`, `scripts/day38_mcp_client.py`, `src/knowledge_hub/day38_mcp_tools.py`, `docs/DAY_38_39.md` | Implemented; local stdio exchange and research flow exercised |
+| 39 | Add bounded transient retries, timeouts, idempotent review request, safe progress, citation fallback, and a small ADK comparison | `src/knowledge_hub/day39_reliability.py`, `src/knowledge_hub/day39_adk_agent.py`, `scripts/day39_adk_demo.py`, `docs/DAY_38_39.md` | Implemented; offline acceptance tests pass; live ADK call needs an API key |
+| 40 | Consolidate the increments into a reproducible synthetic claims assessment and human review demo | `day40_release.py`, `day40_api.py`, release scorecards, Docker packaging, and `docs/DAY_40_RELEASE.md` | Implemented and locally verified against the project guide |
 
 ## Daily flow
 
@@ -25,8 +27,8 @@ flowchart LR
     D34 --> D35[Day 35: extend and demonstrate]
     D35 --> D36[Day 36: typed state, tools, bounded planning]
     D36 --> D37[Day 37: three-agent supervisor team]
-    D37 --> D38[Day 38: reuse the stable foundation]
-    D38 --> D39[Day 39: demonstrate normal and failure paths]
+    D37 --> D38[Day 38: MCP tools and bounded research]
+    D38 --> D39[Day 39: reliability, safe events, ADK comparison]
     D39 --> D40[Day 40: consolidate and explain]
 ```
 

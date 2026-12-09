@@ -1,7 +1,12 @@
 # Keep the local environment file and its API key out of Git.
 .env
+# Keep named local secret files out while retaining the safe template.
+.env.*
+!.env.example
 # Keep the persisted vector database local because it can be regenerated.
 data/chroma/
+# Keep the Day 39 local idempotency ledger out of Git.
+data/*.sqlite
 # Keep Python cache files out of the project history.
 __pycache__/
 # Keep pytest's local cache out of the project history.

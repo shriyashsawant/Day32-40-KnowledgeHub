@@ -1,0 +1,12 @@
+# Keep API keys and machine-specific configuration outside the image.
+.env
+.env.*
+# Skip Git history and local Python caches.
+.git
+__pycache__/
+.pytest_cache/
+# Rebuild Chroma and review records from the included fictional sources.
+data/chroma/
+data/*.sqlite
+# Skip downloaded cross-encoder model files.
+.cache/

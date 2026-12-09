@@ -58,7 +58,7 @@ def run_tool_assistant(question: str, model=None, tools=None, max_steps: int = 3
     # Build a name-to-function map so only application-approved tools execute.
     tools_by_name = {tool.name: tool for tool in available_tools}
     # Create the Gemini chat model only when a test model was not supplied.
-    chat_model = model or ChatGoogleGenerativeAI(model=CHAT_MODEL, temperature=0)
+    chat_model = model or ChatGoogleGenerativeAI(model=CHAT_MODEL, temperature=0, timeout=10, max_retries=2)
     # Let Gemini choose from only the explicitly registered functions.
     model_with_tools = chat_model.bind_tools(available_tools)
     # Keep one short instruction that distinguishes model decisions from execution.

@@ -13,13 +13,13 @@ def make_embeddings() -> GoogleGenerativeAIEmbeddings:
     return GoogleGenerativeAIEmbeddings(model=EMBEDDING_MODEL)
 
 # Open an existing collection or create a new persistent collection.
-def open_vector_store(embeddings=None) -> Chroma:
+def open_vector_store(embeddings=None, collection_name: str | None = None) -> Chroma:
     # Create the local database folder if it has not been created yet.
     Path(CHROMA_PATH).mkdir(parents=True, exist_ok=True)
     # Reuse a caller-provided provider or build the configured Gemini provider.
     embedding_provider = embeddings or make_embeddings()
     # Connect to the persistent collection stored on disk.
-    return Chroma(collection_name=CHROMA_COLLECTION, embedding_function=embedding_provider, persist_directory=str(CHROMA_PATH))
+    return Chroma(collection_name=collection_name or CHROMA_COLLECTION, embedding_function=embedding_provider, persist_directory=str(CHROMA_PATH))
 
 # Replace the collection contents with the supplied final chunks.
 def replace_collection(chunks, embeddings=None) -> Chroma:

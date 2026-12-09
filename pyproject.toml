@@ -24,6 +24,11 @@ dependencies = [
   "numpy>=1.26",
   "pydantic>=2.0",
   "pytest>=8.0",
+  "mcp==1.30.0",
+  "google-adk==2.16.0",
+  "fastapi>=0.133,<1",
+  "uvicorn>=0.34,<1",
+  "streamlit>=1.40,<2",
 ]
 
 # Tell setuptools that application code lives under src/.
