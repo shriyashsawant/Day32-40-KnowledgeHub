@@ -21,9 +21,9 @@ parser.add_argument("--session-id", default="day34-demo")
 arguments = parser.parse_args()
 
 # Retrieve HR documents with two AND-combined relevance constraints and an access scope.
-filtered_results = metadata_search("remote work support", limit=3, filters={"source_group": "hr", "document_type": "employee_policy"}, allowed_groups=["hr"])
-# Retrieve across all three groups to compare against constrained search.
-unfiltered_results = metadata_search("remote work support", limit=3, allowed_groups=["hr", "claims", "security"])
+filtered_results = metadata_search("remote work support", limit=3, filters={"source_group": "shared", "document_type": "employee_policy"}, allowed_groups=["shared"])
+# Retrieve across available groups to compare against constrained search.
+unfiltered_results = metadata_search("remote work support", limit=3, allowed_groups=["shared", "claims_officer"])
 # Create an in-memory history store for isolated sessions.
 memory = ConversationStore()
 # Add the first topic so the follow-up can resolve the word "that".

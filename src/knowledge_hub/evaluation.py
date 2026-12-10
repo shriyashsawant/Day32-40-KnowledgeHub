@@ -1,9 +1,7 @@
 # Import a timer to measure query latency.
 from time import perf_counter
-# Import simple retrieval methods and optional reranking.
+# Import the dense, sparse, and hybrid retrievers.
 from knowledge_hub.retrieval import dense_search, hybrid_search, sparse_search
-# Import cross-encoder reranking for the improved pipeline comparison.
-from knowledge_hub.reranking import rerank
 
 # Calculate recall at K as the fraction of expected sources found in the results.
 def recall_at_k(expected_sources: set[str], documents, k: int) -> float:
@@ -59,12 +57,12 @@ def _score_result(question: str, expected: set[str], documents, limit: int, seco
     return {"question": question, "recall_at_k": recall_at_k(expected, documents, limit), "mrr": reciprocal_rank(expected, documents), "map": average_precision(expected, documents), "latency_seconds": seconds}
 
 # Evaluate retrieval methods on labeled questions and record latency.
-def evaluate_retrieval(examples: list[dict], limit: int = 5, store=None, include_reranking: bool = True) -> dict:
+def evaluate_retrieval(examples: list[dict], limit: int = 5, store=None) -> dict:
     # Reject an invalid top-K value before making retrieval calls.
     if limit < 1:
         raise ValueError("limit must be at least 1")
-    # Keep all four methods separate so their results can be compared fairly.
-    methods = {"dense": [], "sparse": [], "hybrid_rrf": [], "hybrid_reranked": []}
+    # Compare the supported dense, sparse, and RRF hybrid retrieval methods.
+    methods = {"dense": [], "sparse": [], "hybrid_rrf": []}
     # Process one labeled question at a time.
     for example in examples:
         # Read the exact question used for both retrieval and later generation.
@@ -86,23 +84,12 @@ def evaluate_retrieval(examples: list[dict], limit: int = 5, store=None, include
         start = perf_counter()
         hybrid_documents = hybrid_search(question, limit * 4, limit * 4, store)
         hybrid_seconds = perf_counter() - start
-        # Rerank the combined candidates only when requested for this run.
-        if include_reranking and hybrid_documents:
-            start = perf_counter()
-            reranked_documents = rerank(question, hybrid_documents)[:limit]
-            reranked_seconds = perf_counter() - start
-        # Reuse the hybrid list when the optional cross-encoder step is disabled.
-        else:
-            reranked_documents = hybrid_documents[:limit]
-            reranked_seconds = 0.0
         # Store one score row for each method using the same source labels.
         methods["dense"].append(_score_result(question, expected, dense_documents, limit, dense_seconds))
         # Store BM25-only scores for comparison.
         methods["sparse"].append(_score_result(question, expected, sparse_documents, limit, sparse_seconds))
         # Store combined dense-plus-keyword RRF scores.
         methods["hybrid_rrf"].append(_score_result(question, expected, hybrid_documents[:limit], limit, hybrid_seconds))
-        # Store hybrid retrieval plus cross-encoder scores.
-        methods["hybrid_reranked"].append(_score_result(question, expected, reranked_documents, limit, hybrid_seconds + reranked_seconds))
     # Average each metric over answerable questions for compact reporting.
     summary = {}
     # Produce one summary row for every retrieval configuration.

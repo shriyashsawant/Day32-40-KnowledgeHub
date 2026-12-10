@@ -1,6 +1,6 @@
 # Day 32 to Day 40: the incremental learning flow
 
-This page ties the same KnowledgeHub codebase together across nine learning days. Days 32–37 follow the inspected portal exercises. Days 38–39 use the matching project-guide labs for MCP and reliability. Day 40 packages the synthetic claims flow, review pause/resume, release checks, API, and operating notes.
+This page ties the same KnowledgeHub codebase together across nine learning days. Days 32–37 follow the inspected portal exercises. Days 38–39 cover local tool routing and reliability. Day 40 packages the synthetic claims flow, review pause/resume, release checks, API, and operating notes.
 
 For a beginner-friendly explanation of what each day implements and why, start with [the nine day guides](DAYS/README.md).
 
@@ -9,12 +9,12 @@ For a beginner-friendly explanation of what each day implements and why, start w
 | Day | Increment in the same project | Code or evidence added | Status |
 |---|---|---|---|
 | 32 | Load, normalize metadata, compare chunking, embed with Gemini, persist in Chroma, reopen, retrieve with provenance | `src/knowledge_hub/`, the three experiment notebooks, local sample docs, and ingestion/search commands | Implemented from the updated lab |
-| 33 | Build grounded RAG answers; compare dense and BM25 retrieval, fuse rankings with RRF, rerank candidates with a cross-encoder, and evaluate | `retrieval.py`, `reranking.py`, `rag.py`, `evaluation.py`, `answer_judge.py`, CLI commands, and a five-query golden set | Implemented from the updated lab |
+| 33 | Build grounded RAG answers; compare dense and BM25 retrieval, fuse rankings with RRF, and evaluate | `retrieval.py`, `rag.py`, `evaluation.py`, `answer_judge.py`, CLI commands, and a five-query golden set | Implemented |
 | 34 | Add metadata-filtered multi-source retrieval, session-aware follow-ups, and a small graph lookup | `metadata.py`, `conversation.py`, `graph.py`, three enterprise sample groups, and `scripts/day34_demo.py` | Implemented from the updated lab |
 | 35 | Add typed business tools, a bounded Gemini tool loop, and a compiled conditional LangGraph workflow | `business_tools.py`, `agent.py`, `workflow.py`, and `scripts/day35_demo.py` | Implemented from the updated lab |
 | 36 | Demonstrate typed reducer state and checkpointing, a two-tool LangGraph loop, and a bounded action plan with safe stop paths | `day36_s01.ipynb`, `day36_stateful.py`, `day36_agent.py`, `tests/test_day36_agent.py` | Implemented against the updated Day 36 assignment set |
 | 37 | Coordinate three offline worker agents with a supervisor, streaming trace, and recursion guard | `day37_s01.ipynb`, `day37_team.py` | Implemented from the updated lab |
-| 38 | Discover and invoke claim, coverage, and knowledge tools over a separate MCP process; run bounded cited research | `scripts/day38_mcp_server.py`, `scripts/day38_mcp_client.py`, `src/knowledge_hub/day38_mcp_tools.py`, `docs/DAY_38_39.md` | Implemented; local stdio exchange and research flow exercised |
+| 38 | Route local typed tools through a FastAPI-hosted LangGraph assistant | `chat_graph.py`, `day40_api.py`, `day40_streamlit_app.py` | Implemented; no MCP integration |
 | 39 | Add bounded transient retries, timeouts, idempotent review request, safe progress, citation fallback, and a small ADK comparison | `src/knowledge_hub/day39_reliability.py`, `src/knowledge_hub/day39_adk_agent.py`, `scripts/day39_adk_demo.py`, `docs/DAY_38_39.md` | Implemented; offline acceptance tests pass; live ADK call needs an API key |
 | 40 | Consolidate the increments into a reproducible synthetic claims assessment and human review demo | `day40_release.py`, `day40_api.py`, release scorecards, Docker packaging, and `docs/DAY_40_RELEASE.md` | Implemented and locally verified against the project guide |
 
@@ -27,7 +27,7 @@ flowchart LR
     D34 --> D35[Day 35: extend and demonstrate]
     D35 --> D36[Day 36: typed state, tools, bounded planning]
     D36 --> D37[Day 37: three-agent supervisor team]
-    D37 --> D38[Day 38: MCP tools and bounded research]
+    D37 --> D38[Day 38: LangGraph tool routing]
     D38 --> D39[Day 39: reliability, safe events, ADK comparison]
     D39 --> D40[Day 40: consolidate and explain]
 ```
@@ -58,11 +58,7 @@ The service builds one Gemini vector per final chunk, writes chunk text and meta
 
 `retrieval.py` runs vector similarity over Day 32's Chroma collection and keyword search with BM25. The sparse index is deliberately rebuilt from the small local collection for clarity. `reciprocal_rank_fusion` combines the ordered lists using rank contributions, deduplicates identical passages, and does not compare uncalibrated dense and BM25 scores.
 
-### Assignment 33.3: rerank candidates and measure retrieval
-
-`reranking.py` loads a sentence-transformers CrossEncoder only when requested. It scores each original-question and passage pair and reorders the short hybrid candidate list. The evaluation runner compares dense, sparse, hybrid RRF, and hybrid plus reranking with Recall@K, MRR, MAP, and latency over the provided five-query set. Source-free questions stay in the Q&A demo but are skipped by source-retrieval metrics.
-
-The optional `--answer-quality` runner asks Gemini to judge faithfulness and answer relevance for the dense baseline and hybrid-plus-reranker answer. This is a lightweight LLM-as-judge exercise rather than a calibrated RAGAS score; keep the same examples and model settings when comparing results.
+Retrieval evaluation compares dense, sparse, and hybrid RRF results using Recall@K, MRR, MAP, and latency. The optional `--answer-quality` runner asks Gemini to judge faithfulness and answer relevance; this is a lightweight LLM-as-judge exercise, not a calibrated score.
 
 ## Day 33 end-to-end flow
 

@@ -8,9 +8,9 @@ from langgraph.types import Command, interrupt
 from langgraph.checkpoint.memory import MemorySaver
 # Build a small explicit graph with start and end nodes.
 from langgraph.graph import END, START, StateGraph
-# Reuse the same synthetic data and MCP service functions from earlier days.
+# Reuse shared local JSON-backed claim services.
 from knowledge_hub.claims_data import load_json
-from knowledge_hub.day38_mcp_tools import get_claim_details, lookup_policy_coverage, search_synthetic_pack
+from knowledge_hub.claims_service import get_claim_details, lookup_policy_coverage, search_claim_documents, search_synthetic_pack
 # Reuse the local, deterministic request and reviewer audit ledger.
 from knowledge_hub.day39_reliability import assessment_progress, create_review_request, record_review_decision, review_audit
 
@@ -76,8 +76,14 @@ def check_policy_node(state: AssessmentState) -> dict[str, Any]:
 def retrieve_evidence_node(state: AssessmentState) -> dict[str, Any]:
     # Search the policy and procedure groups for the reported damage and workflow.
     query = f"{state['claim']['damage_type']} accident evidence claim inspection"
-    # Use the pack-level source search to keep the local demo deterministic/offline.
-    evidence = search_synthetic_pack(query, ["policy", "sop"], 5, "claims_officer")
+    # Prefer the indexed, metadata-filtered Chroma corpus.
+    try:
+        evidence = search_claim_documents(query, "claims_officer", 5)
+    # Keep offline tests usable when the ignored local index has not been built.
+    except RuntimeError as error:
+        if "index is empty" not in str(error):
+            raise
+        evidence = search_synthetic_pack(query, ["policy", "sop"], 5, "claims_officer")
     # Add one public event without streaming the retrieved text.
     events = list(state.get("events", [])) + assessment_progress(state["claim_id"], state["execution_id"], ["evidence_retrieved"])
     # Store cited evidence and the progress event.

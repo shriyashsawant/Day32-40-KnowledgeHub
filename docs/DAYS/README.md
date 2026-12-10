@@ -21,7 +21,7 @@ flowchart LR
     D34 --> D35[35: Add typed business tools]
     D35 --> D36[36: Add state, tool loop, bounded plan]
     D36 --> D37[37: Coordinate three simple workers]
-    D37 --> D38[38: Call selected tools through MCP]
+    D37 --> D38[38: Route local tools through LangGraph]
     D38 --> D39[39: Handle common failures and save review decisions]
     D39 --> D40[40: Show claim report and human review in a small web page]
 ```
@@ -34,7 +34,7 @@ flowchart LR
 - [Day 35 — Let the model call safe tools](DAY_35.md)
 - [Day 36 — State, tools, and a limited plan](DAY_36.md)
 - [Day 37 — Coordinate three small workers](DAY_37.md)
-- [Day 38 — Share tools through MCP](DAY_38.md)
+- [Day 38 — Local tool routing in LangGraph](DAY_38.md)
 - [Day 39 — Make calls safer and keep a review log](DAY_39.md)
 - [Day 40 — Run the whole claim and review demo](DAY_40.md)
 

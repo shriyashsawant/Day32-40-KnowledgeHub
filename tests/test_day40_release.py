@@ -5,7 +5,7 @@ import pytest
 # Import the fictional data pack's structured scenario records.
 from knowledge_hub.claims_data import get_claim, load_json
 # Import deterministic policy lookup used by the route contract tests.
-from knowledge_hub.day38_mcp_tools import lookup_policy_coverage
+from knowledge_hub.claims_service import lookup_policy_coverage
 # Import estimate and route functions plus the resumable assessment runner.
 from knowledge_hub.day40_release import calculate_estimate, route_claim, run_release_demo
 # Import the review ledger module so its path can be isolated in a temp folder.
@@ -102,3 +102,13 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
     audit = client.get("/cases/CLM-1004/audit")
     assert audit.status_code == 200
     assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer-api"
+
+
+def test_chat_api_routes_greeting_without_model_call():
+    from fastapi.testclient import TestClient
+    from knowledge_hub.day40_api import app
+
+    response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
+    assert response.status_code == 200
+    assert response.json()["route"] == "greeting"
+    assert "Hello" in response.json()["answer"]

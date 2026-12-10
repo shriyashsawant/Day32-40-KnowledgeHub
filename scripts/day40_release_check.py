@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 # Import deterministic service functions used in the tool scorecard.
 from knowledge_hub.claims_data import get_claim, load_json
-from knowledge_hub.day38_mcp_tools import get_claim_details, lookup_policy_coverage, search_synthetic_pack
+from knowledge_hub.claims_service import get_claim_details, lookup_policy_coverage, search_synthetic_pack
 # Import the simple Day 40 estimate and route functions.
 from knowledge_hub.day40_release import calculate_estimate, route_claim
 # Import retry, idempotency, fallback and review functions.

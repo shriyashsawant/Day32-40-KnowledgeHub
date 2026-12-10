@@ -1,5 +1,7 @@
 # Keep the local environment file and its API key out of Git.
 .env
+# Keep local virtual environments and their thousands of generated files out of Git.
+.venv/
 # Keep named local secret files out while retaining the safe template.
 .env.*
 !.env.example

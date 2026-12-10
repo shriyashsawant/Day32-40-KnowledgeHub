@@ -36,11 +36,13 @@ def load_claims_pdfs() -> list[Document]:
             metadata = dict(page.metadata)
             # Carry the required source type, access level, version, and department.
             metadata.update({key: record[key] for key in ("document_id", "source_type", "title", "version", "department", "access_level")})
+            metadata["source_group"] = record.get("access_level", "shared")
             # Use the manifest document ID as the stable evaluation source ID.
             metadata["source_id"] = record["document_id"]
-            # Add effective date only when the dataset provides one.
-            if record.get("effective_date"):
-                metadata["effective_date"] = record["effective_date"]
+            # Preserve all available lifecycle dates without inventing null values.
+            for date_field in ("effective_date", "expiry_date", "created_date"):
+                if record.get(date_field) is not None:
+                    metadata[date_field] = str(record[date_field])
             # Keep page provenance available through retrieval and citations.
             metadata["section"] = str(metadata.get("page_number", 1))
             # Store the page with its normalized metadata.

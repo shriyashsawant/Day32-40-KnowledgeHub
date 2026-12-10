@@ -13,8 +13,6 @@ load_dotenv(PROJECT_ROOT / ".env")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 # Read the Gemini chat model or use the lightweight default.
 CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
-# Read the optional cross-encoder model name.
-CROSS_ENCODER_MODEL = os.getenv("CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 # Read the database folder or use the project's local data folder.
 CHROMA_PATH = Path(os.getenv("CHROMA_PATH", str(PROJECT_ROOT / "data" / "chroma")))
 # Read the collection name or use the stable project default.

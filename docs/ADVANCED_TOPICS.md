@@ -1,8 +1,19 @@
-# Advanced topics: explain to SMEs
+# Scope and boundaries
 
-Day 33's updated portal explicitly requires a cross-encoder reranking step, so this increment implements that bounded candidate reranker. The updated Day 34 lab requires a small session-scoped follow-up exercise and a local knowledge-graph proof of concept. Days 36 and 37 add their explicitly assigned LangGraph checkpointer and multi-agent team exercises. These are bounded teaching examples, not a persistent memory or production multi-agent service. Day 38 now has a small MCP server/client only because the user requested Day 38. Redis caching, persistent memory, and broader reranking strategies remain outside this project.
+This repository focuses on local RAG, typed tool execution, and human-reviewed synthetic claims. It intentionally excludes MCP integrations and cross-encoder reranking.
+
+## Implemented
+
+- PDF ingestion with manifest metadata, Chroma persistence, and dense/BM25/RRF retrieval.
+- FastAPI-hosted LangGraph chat with conditional routing and route-validated tools.
+- Streamlit as an HTTP client of the API, not as a direct model/retriever client.
+- Deterministic JSON-backed claims, policy, coverage-rule, and rate-card tools.
+- Human review pause/resume and a local SQLite decision audit.
+
+## Not production features
+
+The API has no authentication. The reviewer role selector is a local training convenience and is not authorization. Conversation history is not durable, graph checkpoints are in memory, and Chroma is a local index. Redis, distributed checkpoints, persistent cross-session memory, and production identity are outside scope.
 
 ## Short SME explanation
 
-> The project implements the updated lab exercises through Day 39, including a bounded local MCP server/client, transient retry examples, idempotency, safe progress events, and a small ADK comparison. The MCP adapter is a teaching example; Redis caching and persistent cross-session memory remain later topics.
-
+> The demo retrieves fictional policy and procedure documents from Chroma, uses exact JSON-backed tools for claim and estimate facts, and keeps claim decisions behind a human review step. The Streamlit browser talks to a FastAPI service that runs a route-aware LangGraph.

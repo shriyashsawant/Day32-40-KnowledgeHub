@@ -62,7 +62,8 @@ flowchart TD
 | Method | Use |
 |---|---|
 | `GET /health` | Local process health and version |
-| `GET /knowledge/search?q=...` | Cited synthetic knowledge search |
+| `POST /chat` | Route a chat turn through LangGraph and return answer/citations |
+| `POST /knowledge/search` | Cited synthetic knowledge search |
 | `POST /claims/{claim_id}/preliminary-assessment` | Run assessment and pause for human review |
 | `POST /reviews/{review_id}/decision` | Resume the checkpoint with a reviewer decision |
 | `GET /cases/{claim_id}/audit` | Read recorded review history |
@@ -71,7 +72,7 @@ flowchart TD
 
 The release checker keeps five independent counts so one passing area cannot hide a failure in another: 20 retrieval questions, 10 tool checks, 8 routing cases, 3 human-review branches, and 5 reliability cases. It saves the initial snapshot in `docs/reports/day40_baseline.json` and subsequent results in `docs/reports/day40_latest.json` with metric deltas.
 
-The retrieval score is a reproducible lexical corpus baseline over the included synthetic pack; it is not a measured Chroma embedding or reranker score. Faithfulness and answer relevance need a model judge and are not claimed by this offline check. Current local baseline: Recall@5 0.8889 and MRR 0.6944; tool 10/10, routing 8/8, review branches 3/3, reliability 5/5. Re-run the script after changing data or code.
+The release retrieval score is a reproducible lexical baseline; it is not a generated-answer faithfulness score. The chat retriever is dense + BM25 + RRF against Chroma. Re-run the release checks after changing data or code.
 
 ## Local operations checklist
 
@@ -90,4 +91,4 @@ The retrieval score is a reproducible lexical corpus baseline over the included 
 
 All included records are synthetic. Coverage decisions and estimates are deterministic educational examples. The API runs with a local claims-officer role and no identity provider, rate limiting, or production authorization. The graph uses an in-memory checkpoint; the review audit is stored separately in SQLite. The offline retrieval score does not evaluate generated answer quality. These limits are explicit so the demo cannot be mistaken for a production claims workflow.
 
-The project intentionally does not add query rewriting, a separate query reranker, persistent conversational memory, Redis caching, knowledge-graph retrieval, or additional MCP scope as Day 40 requirements. These remain optional advanced topics for a later increment.
+The project intentionally does not add query rewriting, cross-encoder reranking, persistent conversational memory, Redis caching, or knowledge-graph retrieval.

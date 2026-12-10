@@ -58,8 +58,8 @@ def coverage_check(claim_type: Literal["delayed_baggage", "medical"], amount: fl
 
 # Search the existing Chroma collection and return short, cited passages.
 def knowledge_search(question: str) -> list[dict]:
-    # Use a fixed demo access scope that excludes the restricted security group.
-    allowed_groups = ["customer", "hr", "claims"]
+    # Use the same source_group values that exist in the Chroma collection.
+    allowed_groups = ["shared", "claims_officer"]
     # Retrieve source-aware passages while enforcing the app-selected access scope.
     results = metadata_search(question, limit=3, allowed_groups=allowed_groups)
     # Return only the text and citation fields that a tool-using model needs.

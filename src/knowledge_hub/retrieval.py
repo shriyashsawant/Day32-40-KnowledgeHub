@@ -20,11 +20,11 @@ def document_key(document: Document) -> tuple[str, str, str]:
     return (str(document.metadata.get("source_id", "")), str(document.metadata.get("page_number", "")), document.page_content)
 
 # Retrieve passages by vector similarity using the original question.
-def dense_search(question: str, limit: int = 8, store=None) -> list[Document]:
+def dense_search(question: str, limit: int = 8, store=None, metadata_filter: dict | None = None) -> list[Document]:
     # Open the saved Day 32 Chroma collection when a store was not supplied.
     vector_store = store or open_vector_store()
     # Get the closest passages while keeping metadata for citations.
-    matches = vector_store.similarity_search_with_score(question, k=limit)
+    matches = vector_store.similarity_search_with_score(question, k=limit, filter=metadata_filter)
     # Copy each document and retain its raw distance for debugging.
     documents = []
     # Walk through each matched passage and score.
@@ -39,11 +39,11 @@ def dense_search(question: str, limit: int = 8, store=None) -> list[Document]:
     return documents
 
 # Retrieve passages using BM25 keyword matching over stored chunk text.
-def sparse_search(question: str, limit: int = 8, store=None) -> list[Document]:
+def sparse_search(question: str, limit: int = 8, store=None, metadata_filter: dict | None = None) -> list[Document]:
     # Open the persistent collection when the caller did not pass one in.
     vector_store = store or open_vector_store()
     # Read chunk text and metadata without downloading vector arrays.
-    records = vector_store.get(include=["documents", "metadatas"])
+    records = vector_store.get(include=["documents", "metadatas"], where=metadata_filter)
     # Read document text and metadata arrays from Chroma's result.
     texts = records.get("documents") or []
     # Read source metadata for those same document rows.
@@ -117,13 +117,13 @@ def reciprocal_rank_fusion(*ranked_lists: list[Document], rank_constant: int = 6
     return results
 
 # Combine dense vectors and BM25 keywords for one question.
-def hybrid_search(question: str, limit: int = 8, candidate_limit: int = 20, store=None) -> list[Document]:
+def hybrid_search(question: str, limit: int = 8, candidate_limit: int = 20, store=None, metadata_filter: dict | None = None) -> list[Document]:
     # Use the same collection instance for both retrieval methods.
     vector_store = store or open_vector_store()
     # Collect vector-nearest passages from the unchanged question.
-    dense_results = dense_search(question, candidate_limit, vector_store)
+    dense_results = dense_search(question, candidate_limit, vector_store, metadata_filter)
     # Collect BM25 keyword matches from that same question.
-    sparse_results = sparse_search(question, candidate_limit, vector_store)
+    sparse_results = sparse_search(question, candidate_limit, vector_store, metadata_filter)
     # Combine the two ordered lists by rank, not incomparable raw scores.
     combined = reciprocal_rank_fusion(dense_results, sparse_results)
     # Return only the requested number of combined passages.

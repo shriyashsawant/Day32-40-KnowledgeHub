@@ -13,7 +13,8 @@ from langgraph.checkpoint.memory import MemorySaver
 # Import resume commands for the human-review decision route.
 from langgraph.types import Command
 # Reuse the evidence-search function and workflow graph.
-from knowledge_hub.day38_mcp_tools import search_knowledge
+from knowledge_hub.chat_graph import answer_chat
+from knowledge_hub.claims_service import search_claim_documents
 from knowledge_hub.day40_release import build_assessment_graph
 # Read local paths and safe liveness metadata.
 from knowledge_hub.settings import CHROMA_PATH, PROJECT_ROOT
@@ -30,10 +31,17 @@ graph = build_assessment_graph(checkpointer=MemorySaver())
 class KnowledgeSearchRequest(BaseModel):
     # Accept a short search question from an internal demo caller.
     query: str = Field(min_length=1, max_length=500)
-    # Limit the result count to the MCP tool's same small range.
+    # Keep response size bounded for this local search endpoint.
     top_k: int = Field(default=5, ge=1, le=5)
     # Restrict any requested document category to the known synthetic types.
     source_types: list[str] | None = None
+
+
+class ChatRequest(BaseModel):
+    """A single stateless chat turn forwarded from the browser UI."""
+
+    question: str = Field(min_length=1, max_length=2000)
+    role: str = Field(default="claims_officer", pattern="^(claims_officer|claims_reviewer|reviewer|auditor)$")
 
 
 # Allow a caller to reuse one thread ID for pause and resume.
@@ -70,13 +78,27 @@ def health() -> dict[str, str | bool]:
 # Return short role-checked evidence snippets with citations.
 @app.post("/knowledge/search")
 def knowledge_search(request: KnowledgeSearchRequest) -> dict:
-    # Use the local claims-officer role for this un-authenticated lesson API.
-    result = search_knowledge(request.query, request.source_types, request.top_k, role="claims_officer")
-    # Convert controlled tool permission errors to a safe HTTP error.
-    if not result.get("ok"):
-        raise HTTPException(status_code=403 if result.get("error_code") == "PERMISSION_DENIED" else 400, detail=result)
-    # Return evidence and citations without an ungrounded generated answer.
-    return result
+    # Keep this compatibility endpoint consistent with the chat's indexed corpus.
+    try:
+        results = search_claim_documents(request.query, "claims_officer", request.top_k, request.source_types)
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except (ValueError, RuntimeError) as error:
+        raise HTTPException(status_code=503 if "index is empty" in str(error) else 400, detail=str(error)) from error
+    return {"ok": True, "results": results, "role": "claims_officer"}
+
+
+@app.post("/chat")
+def chat(request: ChatRequest) -> dict:
+    """Run the tool-using LangGraph assistant for one Streamlit chat turn."""
+    try:
+        return answer_chat(request.question, request.role)
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 # Run an assessment and stop at its explicit human-review interrupt.

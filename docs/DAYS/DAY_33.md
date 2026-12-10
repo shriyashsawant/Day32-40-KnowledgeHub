@@ -2,15 +2,15 @@
 
 ## Goal
 
-Find useful passages in two simple ways, combine the results, optionally rerank them, and answer using only the retrieved evidence.
+Find useful passages using dense and keyword retrieval, combine their rankings, and answer using only retrieved evidence.
 
 ## What was implemented
 
-Dense search compares vector meanings. BM25 compares words. Reciprocal Rank Fusion (RRF) combines their ranked lists. An optional cross-encoder scores the short candidate list against the original question. The answer chain sends the question and cited passages to Gemini. The evaluator reports Recall@K, MRR, MAP, and latency; an optional judge measures generated answer quality.
+Dense search compares vector meanings. BM25 compares words. Reciprocal Rank Fusion (RRF) combines their ranked lists. The answer chain sends the question and cited passages to Gemini. The evaluator reports Recall@K, MRR, MAP, and latency; an optional judge measures generated answer quality.
 
 ## Why
 
-Vector search can find paraphrases, while keyword search can find exact names and phrases. Combining them covers both cases. Reranking spends more time only on a small shortlist. Keeping source/page data lets a person check where an answer came from.
+Vector search can find paraphrases, while keyword search can find exact names and phrases. Combining them covers both cases. Keeping source/page data lets a person check where an answer came from.
 
 ## Flow
 
@@ -20,24 +20,21 @@ flowchart TD
     Q --> B[BM25 word search]
     V --> F[Combine ranked results]
     B --> F
-    F --> R[Optional cross-encoder rerank]
-    R --> A[Grounded answer with citations]
+    F --> A[Grounded answer with citations]
     V --> E[Retrieval scorecard]
     B --> E
     F --> E
-    R --> E
 ```
 
 ## Main code and commands
 
 - `retrieval.py` runs dense/BM25 search and RRF.
-- `reranking.py` contains the optional cross-encoder step.
 - `rag.py` builds a prompt with the unchanged question and source-backed context.
 - `evaluation.py` calculates retrieval metrics; `answer_judge.py` is the optional model-based check.
 
 ```bash
 python3.13 -m scripts.ask --question "How long may a customer return an item?"
-HF_HOME=.cache/huggingface python3.13 -m scripts.ask --question "How long may a customer return an item?" --mode hybrid --rerank
+python3.13 -m scripts.ask --question "How long may a customer return an item?" --mode hybrid
 python3.13 -m scripts.evaluate --k 5
 ```
 
@@ -47,4 +44,4 @@ The prompt receives passages with their source labels and tells the model to ans
 
 ## Keep in mind
 
-Reranking is an optional Day 33 course exercise. It is not a general-purpose query rewriting or separate query-reranking layer. The small course golden set measures retrieval, not production accuracy. LLM-as-judge results need careful interpretation.
+Cross-encoder reranking is intentionally excluded. The small course golden set measures retrieval, not production accuracy. LLM-as-judge results need careful interpretation.

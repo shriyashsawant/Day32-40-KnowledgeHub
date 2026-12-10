@@ -12,8 +12,6 @@ from langchain_core.output_parsers import StrOutputParser
 from knowledge_hub.settings import CHAT_MODEL
 # Import baseline and hybrid retrieval functions.
 from knowledge_hub.retrieval import dense_search, hybrid_search, sparse_search
-# Import the optional cross-encoder reranker.
-from knowledge_hub.reranking import rerank
 # Import Day 34 metadata filtering for scoped conversational retrieval.
 from knowledge_hub.metadata import metadata_search
 # Import the citation-preserving response used when Gemini is unavailable.
@@ -54,7 +52,7 @@ def build_rag_chain(model=None):
     return input_fields | prompt | chat_model | StrOutputParser()
 
 # Retrieve passages and answer one question with citations and debug output.
-def answer_question(question: str, mode: str = "hybrid", limit: int = 5, rerank_candidates: bool = False, model=None, store=None, retrieval_query: str | None = None, metadata_filters: dict | None = None, allowed_groups: list[str] | None = None) -> dict:
+def answer_question(question: str, mode: str = "hybrid", limit: int = 5, model=None, store=None, retrieval_query: str | None = None, metadata_filters: dict | None = None, allowed_groups: list[str] | None = None) -> dict:
     # Reject blank questions before retrieval or model calls.
     if not question.strip():
         raise ValueError("Question cannot be empty")
@@ -66,8 +64,8 @@ def answer_question(question: str, mode: str = "hybrid", limit: int = 5, rerank_
         raise ValueError("limit must be at least 1")
     # Keep the original question for generation while allowing Day 34 to add context for search.
     search_query = retrieval_query or question
-    # Use a larger candidate pool when the cross-encoder needs options to reorder.
-    candidate_limit = max(limit * 4, limit) if rerank_candidates else limit
+    # Retrieve a bounded candidate list directly from the selected retriever.
+    candidate_limit = limit
     # Apply Day 34 metadata and access constraints whenever a scope was supplied.
     if metadata_filters is not None or allowed_groups is not None:
         # Search only inside the caller's explicit scope before generation sees text.
@@ -81,9 +79,6 @@ def answer_question(question: str, mode: str = "hybrid", limit: int = 5, rerank_
     # Combine dense and BM25 rankings by RRF for the default hybrid path.
     else:
         documents = hybrid_search(search_query, candidate_limit, candidate_limit, store)
-    # Reorder the short candidate set only when explicitly requested.
-    if rerank_candidates:
-        documents = rerank(search_query, documents)
     # Keep only the requested number of passages for the prompt.
     selected_documents = documents[:limit]
     # Create the chain once for this answer, or use the caller's test model.
@@ -106,7 +101,7 @@ def answer_question(question: str, mode: str = "hybrid", limit: int = 5, rerank_
     return {"question": question, "retrieval_query": search_query, "answer": answer, "sources": sources, "retrieved_chunks": selected_documents, "generation_available": generation_available}
 
 # Keep the familiar assignment name as a wrapper around the shared answer flow.
-def rag_answer(question: str, mode: str = "hybrid", limit: int = 5, rerank_candidates: bool = False) -> dict:
+def rag_answer(question: str, mode: str = "hybrid", limit: int = 5) -> dict:
     # Delegate retrieval and grounded generation to the shared implementation.
-    return answer_question(question, mode=mode, limit=limit, rerank_candidates=rerank_candidates)
+    return answer_question(question, mode=mode, limit=limit)
 

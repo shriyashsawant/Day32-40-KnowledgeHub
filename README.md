@@ -4,13 +4,13 @@ This folder is a small, readable implementation of the RAG learning project that
 
 ## Source of truth and scope
 
-Days 38–39 add a small stdio MCP server/client, bounded cited research, reliability helpers, and an ADK comparison. Day 40 adds release scorecards, an optional local assessment API, pause/resume review, and a simple Streamlit UI. The day-by-day guide is in [docs/DAYS/README.md](docs/DAYS/README.md), and the detailed technology rationale is in [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md).
+Days 38–39 contain local reliability and optional ADK learning examples. Day 40 provides a FastAPI-hosted LangGraph chat and claims-review workflow, with a Streamlit browser client. The day-by-day guide is in [docs/DAYS/README.md](docs/DAYS/README.md), and the technology rationale is in [docs/TECHNICAL_GUIDE.md](docs/TECHNICAL_GUIDE.md).
 
-The updated Learnlytica Day 32 through Day 37 labs now specify the first six increments. Day 32 loads, chunks, embeds, and persists documents. Day 33 adds grounded answers, hybrid retrieval, rank fusion, candidate reranking, and evaluation. Day 34 adds constrained multi-source retrieval, short session history, and a small source-backed graph. Day 35 adds typed tools, a bounded Gemini tool loop, and a compiled LangGraph workflow. Day 36 adds typed reducer state, a LangGraph tool loop, and bounded planning. Day 37 adds an offline three-worker team coordinated by a state-aware supervisor.
+The updated Learnlytica Day 32 through Day 37 labs specify the first six increments. Day 32 loads, chunks, embeds, and persists documents. Day 33 adds grounded answers, dense/BM25 hybrid retrieval, rank fusion, and evaluation. Day 34 adds constrained multi-source retrieval, short session history, and a small source-backed graph. Day 35 adds typed tools, a bounded Gemini tool loop, and a compiled LangGraph workflow. Day 36 adds typed reducer state, a LangGraph tool loop, and bounded planning. Day 37 adds an offline three-worker team coordinated by a state-aware supervisor.
 
 The lab also says to evolve an existing `insurance_llm` folder without renaming it. No `insurance_llm` folder was present in the local Desktop workspace, so this requested new folder is a standalone, organized implementation. Its `src/knowledge_hub/` package can be copied into the course repository when that repository is available.
 
-Day 34's updated lab requires a small session history and a local graph proof of concept, so those narrow exercises are included. They are not persistent memory or a production GraphRAG service. MCP and Redis caching remain advanced topics outside this project. Day 33's required cross-encoder candidate reranking is also included. Scope details are in `docs/ADVANCED_TOPICS.md`.
+Day 34's updated lab requires a small session history and a local graph proof of concept. They are not persistent memory or a production GraphRAG service. MCP and cross-encoder reranking are not included. Scope details are in `docs/ADVANCED_TOPICS.md`.
 
 ## Folder map
 
@@ -42,7 +42,7 @@ This setup installs packages globally for the current user; it does not create a
 python3.13 -m scripts.ingest --path sample_docs --chunking recursive
 python3.13 -m scripts.search --query "How long may a customer return an item?"
 python3.13 -m scripts.ask --question "How long may a customer return an item?"
-HF_HOME=.cache/huggingface python3.13 -m scripts.ask --question "How long may a customer return an item?" --mode hybrid --rerank
+python3.13 -m scripts.ask --question "How long may a customer return an item?" --mode hybrid
 HF_HOME=.cache/huggingface python3.13 -m scripts.evaluate --k 5
 python3.13 -m scripts.day34_demo
 python3.13 -m scripts.day35_demo --question "What does the policy say about support roles?"
@@ -51,7 +51,7 @@ python3.13 -m pytest -q
 
 The Chroma data is written to `data/chroma/` and stays on the local machine. Re-running ingestion replaces the project's named collection so the sample command is repeatable.
 
-Day 33 adds a grounded Gemini answer chain, BM25 keyword search, rank-based Reciprocal Rank Fusion (RRF), cross-encoder reranking, and retrieval evaluation. The `--rerank` flag makes the reranking step visible in the ask command. Run `HF_HOME=.cache/huggingface python3.13 -m scripts.evaluate --answer-quality` when you want the separate Gemini answer-quality judge; that option makes extra model calls.
+Day 33 adds a grounded Gemini answer chain, BM25 keyword search, rank-based Reciprocal Rank Fusion (RRF), and retrieval evaluation. Run `python3.13 -m scripts.evaluate --answer-quality` for the separate Gemini answer-quality judge; that option makes extra model calls.
 
 For PDFs, install the declared `pypdf` package; TXT and Markdown are supported directly. Unsupported or unreadable files are reported and skipped, and the final report lists failures.
 
@@ -69,13 +69,18 @@ Day 37's `notebooks/day37_s01.ipynb` runs the deterministic Researcher, Analyst,
 
 ## Streamlit browser app
 
-Start the primary UI:
+Build the claims-document vector index once (requires `GOOGLE_API_KEY`), then start the API and UI in separate terminals:
+
+```bash
+python3.13 -m scripts.ingest_claims_pack
+python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+```
 
 ```bash
 python3.13 -m streamlit run scripts/day40_streamlit_app.py
 ```
 
-Open the local address printed by Streamlit, enter a synthetic claim ID such as `CLM-1004`, prepare its preliminary report, and submit a review decision. The UI is written in Python and uses synthetic data only.
+Streamlit sends chat turns to FastAPI. FastAPI invokes the LangGraph chat graph, which routes the request and conditionally executes bound, typed tools. Policy/SOP/history PDFs are embedded in Chroma; structured JSON remains the source of truth for claim records, policy status, coverage rules, and estimates.
 
 ## Day 40 release commands
 
@@ -84,7 +89,7 @@ Run the end-to-end CLM-1004 review pause/resume demo: `python3.13 -m scripts.day
 Run the 20-question and tool/workflow/reliability scorecards: `python3.13 -m scripts.day40_release_check`\
 Start the optional local HTTP API: `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000`
 
-The optional API exposes /health, /knowledge/search, /claims/{claim_id}/preliminary-assessment, /reviews/{review_id}/decision, and /cases/{claim_id}/audit. It has no authentication and is only for local synthetic-data learning.
+The API exposes /health, /chat, /knowledge/search, /claims/{claim_id}/preliminary-assessment, /reviews/{review_id}/decision, and /cases/{claim_id}/audit. It has no authentication and is only for local synthetic-data learning.
 
 ## Day 32 walkthrough
 
