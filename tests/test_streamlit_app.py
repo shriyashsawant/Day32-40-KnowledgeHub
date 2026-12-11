@@ -52,3 +52,26 @@ def test_streamlit_chat_posts_to_either_api_port_and_returns_sources(monkeypatch
 )
 def test_only_three_personas_have_access_groups(persona, groups):
     assert app.allowed_groups_for_user(persona) == groups
+
+
+def test_paused_review_reads_top_level_langgraph_state():
+    report = {"claim_id": "CLM-1007"}
+    request = {"review_id": 123}
+
+    result = {
+        "__interrupt__": [{"value": {"review_id": 123}}],
+        "report": report,
+        "review_request": request,
+    }
+
+    assert app._paused_review_fields(result) == (report, request)
+
+
+def test_paused_review_supports_nested_state_shape():
+    report = {"claim_id": "CLM-1007"}
+    request = {"review_id": 123}
+
+    assert app._paused_review_fields({
+        "__interrupt__": [{}],
+        "state": {"report": report, "review_request": request},
+    }) == (report, request)

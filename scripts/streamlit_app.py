@@ -256,6 +256,16 @@ def render_claims_page() -> None:
         st.error("Estimate calculation failed: " + str(error))
 
 
+def _paused_review_fields(graph_result: dict) -> tuple[dict, dict]:
+    """Read interrupt data from top-level graph state across LangGraph versions."""
+    nested_state = graph_result.get("state", {})
+    report = graph_result.get("report", nested_state.get("report"))
+    review_request = graph_result.get("review_request", nested_state.get("review_request"))
+    if report is None or review_request is None:
+        raise ValueError("Paused assessment did not include its report and review request.")
+    return report, review_request
+
+
 def render_review_page(user_id: str, session_id: str) -> None:
     st.header("Review decisions")
     st.write("Review pending claims and record a decision. Each decision is saved to the audit ledger.")
@@ -283,13 +293,14 @@ def render_review_page(user_id: str, session_id: str) -> None:
                 {"claim_id": claim_id.strip(), "execution_id": execution_id}, graph_config
             )
             if paused_state.get("__interrupt__"):
+                report, review_request = _paused_review_fields(paused_state)
                 st.session_state["pending_review"] = {
                     "claim_id": claim_id,
                     "execution_id": execution_id,
                     "graph": graph,
                     "config": graph_config,
-                    "report": paused_state["state"]["report"],
-                    "review_request": paused_state["state"]["review_request"],
+                    "report": report,
+                    "review_request": review_request,
                 }
                 st.rerun()
             else:
