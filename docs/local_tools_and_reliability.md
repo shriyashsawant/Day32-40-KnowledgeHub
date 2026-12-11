@@ -2,7 +2,7 @@
 
 ## Tool execution
 
-The project uses local Python tools and LangGraph directly; it does not include an MCP server/client. `chat_graph.py` sends the complete request and five typed tools to the chat model. The model selects tools and extracts arguments; the application-side executor validates tool names against the fixed tool set before execution.
+The project uses local Python tools and LangGraph directly; it does not include an MCP server/client. `chat_graph.py` uses a planner agent, five specialist agents, and a writer agent on a fixed graph path. The planner extracts a typed request once; specialist nodes run deterministic functions without calling each other or looping.
 
 The Streamlit client posts to FastAPI `/chat`. FastAPI invokes the graph and returns the final answer plus citations. The model is not exposed to arbitrary Python or filesystem access.
 

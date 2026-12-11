@@ -104,20 +104,24 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
     assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer-api"
 
 
-def test_chat_api_uses_model_led_tool_agent_for_greeting(monkeypatch):
+def test_chat_api_uses_deterministic_graph_for_greeting(monkeypatch):
     from langchain_core.messages import AIMessage
     from fastapi.testclient import TestClient
     from knowledge_hub.api import app
+    from knowledge_hub.chat_graph import RequestPlan
 
     class FakeModel:
-        def bind_tools(self, tools):
+        def with_structured_output(self, schema):
+            self.extracting = True
             return self
 
         def invoke(self, messages):
+            if getattr(self, "extracting", False):
+                return RequestPlan()
             return AIMessage(content="Hello! How can I help?")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
     assert response.status_code == 200
-    assert response.json()["route"] == "tool_agent"
+    assert response.json()["route"] == "deterministic_workflow"
     assert "Hello" in response.json()["answer"]

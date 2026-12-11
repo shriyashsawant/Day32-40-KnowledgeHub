@@ -172,7 +172,7 @@ For real RBAC, every protected endpoint must authorize on the server; derive rol
 
 ## What the chat tools do
 
-There is no keyword-based chat triage. The LLM sees the complete question and all five typed tools, extracts their arguments, and chooses one or more. Python validates the arguments and performs deterministic data access/calculation.
+There is no keyword-based triage or ReAct loop. A planner agent reads the complete question once and returns a typed plan. LangGraph then visits the specialist agents in a fixed order; each runs only when selected and performs deterministic data access/calculation. A writer agent produces the final response from those results.
 
 | Tool | Data source | What it does |
 |---|---|---|
@@ -182,27 +182,28 @@ There is no keyword-based chat triage. The LLM sees the complete question and al
 | `coverage_check` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
 | `document_retrieval` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure questions |
 
-For example, the LLM extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” and calls `claim_lookup`; the matching claim row contains `POLICY-5010`. For a coverage question, the model can first call `claim_lookup`, then `coverage_check` and `document_retrieval`. The graph validates every requested tool name and returns tool results to the LLM for a grounded answer.
+For example, the planner extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” The claim specialist reads `claims.json`; the matching claim row contains `POLICY-5010`. For a coverage question, the planner selects claim lookup, coverage, and document retrieval; the graph runs those specialists in the same fixed order every time.
 
 ```mermaid
 flowchart TD
-    Q[Complete question] --> LLM[LLM interprets intent and extracts fields]
-    LLM -->|claim facts| C[claim_lookup]
-    LLM -->|repair cost| E[rate_card_estimate]
-    LLM -->|policy record| P[policy_lookup]
-    LLM -->|coverage rules| COVER[coverage_check]
-    LLM -->|PDF wording| K[document_retrieval]
-    K --> V[Validate tool name and typed arguments]
-    C --> V
-    E --> V
-    P --> V
-    COVER --> V
-    V --> DATA[Read PDFs or JSON / calculate rate]
-    DATA --> LLM
-    LLM --> A[Grounded answer and citations]
+    Q[Complete question] --> PLAN[Planner agent extracts one typed plan]
+    PLAN --> C[Claim agent]
+    C --> E[Rate-card agent]
+    E --> P[Policy agent]
+    P --> COVER[Coverage agent]
+    COVER --> K[Document-retrieval agent]
+    K --> WRITE[Writer agent]
+    C --> DATA[JSON / PDF tools]
+    E --> DATA
+    P --> DATA
+    COVER --> DATA
+    K --> DATA
+    DATA --> STATE[Shared LangGraph state]
+    STATE --> WRITE
+    WRITE --> A[Grounded answer and citations]
 ```
 
-The model selects tools; the application—not the model—owns the data lookup, coverage rules, rate calculation, role-filtered retrieval, and tool allow-list. Estimates remain training-only, not personalized quotes.
+The planner uses an LLM for language understanding and field extraction, so its plan/text are not mathematically deterministic. After the plan is created, the graph follows fixed edges: no specialist can call another agent or repeat a tool in a loop. The application owns data lookup, coverage rules, rate calculation, and role-filtered retrieval. Estimates remain training-only, not personalized quotes.
 
 ## Preliminary assessment and review lifecycle
 

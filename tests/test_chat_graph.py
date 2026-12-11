@@ -1,131 +1,122 @@
 """Tests for LLM-led tool selection and deterministic tool execution."""
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage
 
 from knowledge_hub.chat_graph import (
     CHAT_GRAPH,
-    _claim_lookup_tool,
-    _content_as_text,
-    _coverage_check_tool,
-    _policy_lookup_tool,
-    _rate_card_estimate_tool,
+    RequestPlan,
+    _claim_lookup,
+    _coverage_check,
+    _policy_lookup,
+    _rate_card_estimate,
     answer_chat,
 )
 from knowledge_hub.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
 
+def test_graph_has_one_planner_five_specialists_and_one_writer():
+    nodes = set(CHAT_GRAPH.get_graph().nodes)
+    assert {
+        "extract_request", "claim_agent", "rate_card_agent",
+        "policy_agent", "coverage_agent", "document_agent", "write_answer",
+    }.issubset(nodes)
+
+
 def test_claim_lookup_finds_fire_claim_and_its_policy_number():
-    result = _claim_lookup_tool(damage_type="fire damage")
+    result = _claim_lookup(damage_type="fire damage")
     assert result["ok"] is True
     assert result["claims"][0]["claim_id"] == "CLM-1010"
     assert result["claims"][0]["policy_number"] == "POLICY-5010"
 
 
 def test_policy_and_coverage_tools_read_json_records():
-    assert _policy_lookup_tool("POLICY-5010")["policy"]["policy_number"] == "POLICY-5010"
-    result = _coverage_check_tool("CLM-1010")
+    assert _policy_lookup("POLICY-5010")["policy"]["policy_number"] == "POLICY-5010"
+    result = _coverage_check("CLM-1010")
     assert result["coverage"]["coverage_result"] == "needs_review"
 
 
 def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
     class FakeModel:
-        def bind_tools(self, tools):
-            self.tool_names = {tool.name for tool in tools}
+        def with_structured_output(self, schema):
+            self.extracting = True
             return self
 
         def invoke(self, messages):
-            if not any(getattr(message, "tool_calls", []) for message in messages):
-                assert self.tool_names == {
-                    "claim_lookup", "rate_card_estimate", "policy_lookup",
-                    "coverage_check", "document_retrieval",
-                }
-                return AIMessage(content="", tool_calls=[{
-                    "name": "claim_lookup",
-                    "args": {"damage_type": "fire_damage"},
-                    "id": "call-claim-lookup",
-                    "type": "tool_call",
-                }])
+            if getattr(self, "extracting", False):
+                return RequestPlan(actions=["claim_lookup"], damage_type="fire damage")
             return AIMessage(content="The fire-damage claim is CLM-1010 and its policy number is POLICY-5010.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("what is the policy number for fire damage")
-    assert result["route"] == "tool_agent"
+    assert result["route"] == "deterministic_workflow"
     assert "POLICY-5010" in result["answer"]
     assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
 
 
-def test_repeated_tool_calls_stop_with_a_helpful_response(monkeypatch):
-    calls = []
+def test_specialist_graph_runs_a_fixed_sequence_without_react_loop(monkeypatch):
+    extraction_calls = []
+    answer_calls = []
 
-    class RepeatingModel:
-        def bind_tools(self, tools):
+    class FakeModel:
+        def with_structured_output(self, schema):
+            self.extracting = True
             return self
 
         def invoke(self, messages):
-            calls.append(1)
-            return AIMessage(content="", tool_calls=[{
-                "name": "claim_lookup",
-                "args": {"damage_type": "fire damage"},
-                "id": f"repeat-{len(calls)}",
-                "type": "tool_call",
-            }])
+            if getattr(self, "extracting", False):
+                extraction_calls.append(1)
+                return RequestPlan(actions=["claim_lookup"], damage_type="fire damage")
+            answer_calls.append(1)
+            return AIMessage(content="CLM-1010 uses POLICY-5010.")
 
-    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: RepeatingModel())
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("what is the policy number for fire damage")
-    assert len(calls) == 4
-    assert "couldn't complete" in result["answer"]
+    assert extraction_calls == [1]
+    assert answer_calls == [1]
+    assert "POLICY-5010" in result["answer"]
 
 
 def test_json_rate_card_estimate_loads_claim_inputs_from_claim_id():
-    result = _rate_card_estimate_tool(claim_id="CLM-1004")
+    result = _rate_card_estimate(claim_id="CLM-1004")
     assert result["ok"] is True
     assert result["estimate"]["total"] == 29500.0
     assert result["claim"]["claim_id"] == "CLM-1004"
 
 
-def test_greeting_is_handled_by_the_model_without_a_tool_call(monkeypatch):
+def test_greeting_plan_has_no_tools_and_writer_answers(monkeypatch):
     class FakeModel:
-        def bind_tools(self, tools):
+        def with_structured_output(self, schema):
+            self.extracting = True
             return self
 
         def invoke(self, messages):
+            if getattr(self, "extracting", False):
+                return RequestPlan()
             return AIMessage(content="Hello! How can I help with a synthetic claim?")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("hi")
-    assert result["route"] == "tool_agent"
+    assert result["route"] == "deterministic_workflow"
     assert "Hello" in result["answer"]
 
 
-def test_gemini_text_blocks_are_returned_as_plain_text():
-    assert _content_as_text([{"type": "text", "text": "Grounded answer."}]) == "Grounded answer."
-
-
-def test_langgraph_executes_bound_tool_then_generates_answer(monkeypatch):
+def test_rate_card_specialist_runs_selected_claim_estimate(monkeypatch):
     class FakeModel:
-        def bind_tools(self, tools):
-            self.tool_names = {tool.name for tool in tools}
-            self.tools = tools
+        def with_structured_output(self, schema):
+            self.extracting = True
             return self
 
         def invoke(self, messages):
-            if not any(getattr(message, "tool_calls", []) for message in messages):
-                return AIMessage(content="", tool_calls=[{
-                    "name": "rate_card_estimate",
-                    "args": {"claim_id": "CLM-1004"},
-                    "id": "call-estimate",
-                    "type": "tool_call",
-                }])
-            return AIMessage(content="Indicative estimate: INR 29,500. No contractor is recorded.")
+            if getattr(self, "extracting", False):
+                return RequestPlan(actions=["rate_card_estimate"], claim_id="CLM-1004")
+            return AIMessage(content="Indicative estimate: INR 29,500.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
-    result = CHAT_GRAPH.invoke(
-        {"messages": [HumanMessage(content="How much for front bumper?")], "role": "claims_officer"},
-        config={"recursion_limit": 12},
-    )
-    assert "route" not in result
-    assert "No contractor is recorded" in result["messages"][-1].content
+    result = answer_chat("How much for front bumper?")
+    assert "29,500" in result["answer"]
+    assert {"source": "claims.json", "page": "CLM-1004"} in result["sources"]
+    assert {"source": "rate_card.json", "page": "RC-2026-01"} in result["sources"]
 
 
 def test_all_manifest_pdf_pages_have_required_metadata_after_chunking():

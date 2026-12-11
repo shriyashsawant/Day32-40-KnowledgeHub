@@ -2,24 +2,24 @@
 
 ## Runtime architecture
 
-Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a LangGraph graph in `src/knowledge_hub/chat_graph.py`. Gemini interprets each complete request and chooses among five typed tools: claim lookup, rate-card estimate, policy lookup, coverage check, and PDF document retrieval. Conditional graph edges execute tool calls through a fixed allowlisted executor and return results to the model for a grounded answer.
+Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a deterministic multi-agent LangGraph in `src/knowledge_hub/chat_graph.py`. A planner extracts a typed request once; five specialist nodes run in fixed order; a writer produces the answer. There is no ReAct tool-call loop.
 
 ```mermaid
 flowchart LR
   UI[Streamlit] --> API[FastAPI]
-  API --> LLM[Gemini interprets question and extracts fields]
-  LLM -->|document_retrieval| RET[Chroma dense + BM25 + RRF]
-  LLM -->|claim_lookup| CLAIM[Claims JSON]
-  LLM -->|rate_card_estimate| RATE[Rate-card JSON]
-  LLM -->|policy_lookup| POLICY[Policy JSON]
-  LLM -->|coverage_check| COVER[Coverage rules JSON]
-  RET --> EXEC[Fixed allowlisted tool executor]
-  CLAIM --> EXEC
-  RATE --> EXEC
-  POLICY --> EXEC
-  COVER --> EXEC
-  EXEC --> LLM
-  LLM --> API
+  API --> PLAN[Planner extracts request]
+  PLAN --> CLAIM[Claim specialist]
+  CLAIM --> RATE[Rate-card specialist]
+  RATE --> POLICY[Policy specialist]
+  POLICY --> COVER[Coverage specialist]
+  COVER --> DOC[Document-retrieval specialist]
+  CLAIM --> STATE[Shared graph state]
+  RATE --> STATE
+  POLICY --> STATE
+  COVER --> STATE
+  DOC --> STATE
+  STATE --> WRITE[Writer agent]
+  WRITE --> API
   API --> UI
 ```
 
@@ -48,7 +48,7 @@ BM25 is built over the filtered chunk corpus per query in this learning implemen
 
 ## Structured tool flow
 
-There is no keyword route function. `chat_graph.py` binds all five Pydantic-validated tools to Gemini; the model chooses tools and extracts arguments from the user request. Python validates tool names and schemas before execution. The JSON lookups and coverage/rate calculations are deterministic; repair totals are explicitly indicative.
+The planner returns a Pydantic-validated plan. The graph follows fixed edges through claim, rate-card, policy, coverage, and document specialists; each runs only if selected. The data operations and graph order are deterministic. The LLM's plan and final wording can still vary; there is no model-directed tool loop. Repair totals are explicitly indicative.
 
 ## Review workflow and persistence
 

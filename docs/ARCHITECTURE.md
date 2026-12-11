@@ -8,7 +8,7 @@
 | `scripts/ingest_claims_pack.py` | Ingest the 19 manifest-listed policy/SOP/history PDFs into `knowledgehub_claims` |
 | `vector_store.py`, `retrieval.py` | Persist vectors and retrieve with dense, BM25, or hybrid RRF |
 | `claims_service.py` | Read structured claims/policy/rule JSON and search the indexed PDF corpus |
-| `chat_graph.py` | Bind five typed tools to Gemini and execute validated tool calls in LangGraph |
+| `chat_graph.py` | Run a planner, five deterministic specialist agents, and a writer on fixed LangGraph edges |
 | `api.py` | Host chat and review endpoints; invoke the graph and return citations |
 | `scripts/streamlit_app.py` | Browser UI; sends chat requests to FastAPI |
 | `assessment.py`, `reliability.py` | Preliminary claim assessment, human-review pause, and local audit ledger |
@@ -18,29 +18,28 @@
 ```mermaid
 flowchart LR
   U[Streamlit chat] --> API[FastAPI POST /chat]
-  API --> LLM[Gemini: understand request and extract fields]
-  LLM -->|PDF question| RAG[document_retrieval]
-  LLM -->|claim facts| CLAIM[claim_lookup]
-  LLM -->|repair cost| RATE[rate_card_estimate]
-  LLM -->|policy record| POLICY[policy_lookup]
-  LLM -->|coverage| COVER[coverage_check]
-  RAG --> CHROMA[Chroma: dense + BM25 + RRF]
+  API --> PLAN[Planner: extract typed request]
+  PLAN --> CLAIM[Claim specialist]
+  CLAIM --> RATE[Rate-card specialist]
+  RATE --> POLICY[Policy specialist]
+  POLICY --> COVER[Coverage specialist]
+  COVER --> RAG[Document-retrieval specialist]
   CLAIM --> JSON[Claims JSON]
-  RATE --> JSON
   RATE --> CARD[Rate-card JSON]
   POLICY --> JSON2[Policy JSON]
   COVER --> JSON3[Claims + policy + rules JSON]
-  CHROMA --> TOOLS[Validated tool executor]
-  JSON --> TOOLS
-  JSON2 --> TOOLS
-  JSON3 --> TOOLS
-  CARD --> TOOLS
-  TOOLS --> LLM
-  LLM --> ANSWER[Grounded answer and citations]
+  RAG --> CHROMA[Chroma: dense + BM25 + RRF]
+  JSON --> STATE[Shared LangGraph state]
+  CARD --> STATE
+  JSON2 --> STATE
+  JSON3 --> STATE
+  CHROMA --> STATE
+  STATE --> WRITE[Writer: grounded answer and citations]
+  WRITE --> API
   ANSWER --> API --> U
 ```
 
-There is no keyword-based task router. Gemini receives the complete request and five typed tools (`claim_lookup`, `rate_card_estimate`, `policy_lookup`, `coverage_check`, `document_retrieval`) and selects one or more. The executor validates tool names against the fixed tool set, invokes Python functions, and returns results to the model. Tools read PDFs through Chroma or structured JSON directly; JSON is not embedded into Chroma.
+There is no keyword-based task router or ReAct loop. A planner extracts one typed request; LangGraph then traverses the five specialist nodes in a fixed order. Unselected specialists do nothing. The writer summarizes their results. Tools read PDFs through Chroma or structured JSON directly; JSON is not embedded into Chroma.
 
 ## PDF ingestion and metadata
 
