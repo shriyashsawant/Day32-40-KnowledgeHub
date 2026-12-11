@@ -25,6 +25,8 @@ python3.13 -m scripts.day40_release_check
 python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 ```
 
+Port 8000 is an alternative when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for the Streamlit process if you choose it.
+
 Run the primary Streamlit UI with `python3.13 -m streamlit run scripts/day40_streamlit_app.py`.
 
 The demonstration is `CLM-1004`. It uses an included synthetic claim, applies fixed coverage rules, retrieves policy/SOP passages with source references, calculates an indicative rate-card estimate, prepares a preliminary report, then pauses. The reviewer supplies an explicit decision; the graph resumes on the same thread and writes the decision to the audit ledger. The estimate is deterministic and is not an offer or payment authorization.

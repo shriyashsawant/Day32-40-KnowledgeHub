@@ -38,6 +38,8 @@ python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 
 In a second terminal, run `python3.13 -m streamlit run scripts/day40_streamlit_app.py` and open the Streamlit URL. The browser sends chat requests to FastAPI and can also open the Claims, Review, and History pages.
 
+The API can listen on port 8000 or 8001. Streamlit defaults to port 8001; if using 8000, set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` when launching Streamlit.
+
 ## Run checks and terminal version
 
 ```bash

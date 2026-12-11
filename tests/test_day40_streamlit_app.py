@@ -2,10 +2,13 @@
 
 import json
 
+import pytest
+
 from scripts import day40_streamlit_app as app
 
 
-def test_streamlit_chat_posts_to_api_and_returns_sources(monkeypatch):
+@pytest.mark.parametrize("api_url", ["http://127.0.0.1:8000", "http://127.0.0.1:8001"])
+def test_streamlit_chat_posts_to_either_api_port_and_returns_sources(monkeypatch, api_url):
     captured = {}
 
     class FakeResponse:
@@ -29,8 +32,9 @@ def test_streamlit_chat_posts_to_api_and_returns_sources(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setattr(app.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("KNOWLEDGEHUB_API_URL", api_url)
     result = app.run_rag_agent("repair validation?", "reviewer", ["shared", "claims_reviewer"])
-    assert captured["url"].endswith("/chat")
+    assert captured["url"] == api_url + "/chat"
     assert captured["body"] == {"question": "repair validation?", "role": "claims_reviewer"}
     assert result["answer"] == "A cited answer."
     assert result["sources"][0]["source"] == "SOP-004"

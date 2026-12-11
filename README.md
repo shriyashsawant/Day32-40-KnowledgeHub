@@ -69,18 +69,24 @@ Day 37's `notebooks/day37_s01.ipynb` runs the deterministic Researcher, Analyst,
 
 ## Streamlit browser app
 
-Build the claims-document vector index once (requires `GOOGLE_API_KEY`), then start the API and UI in separate terminals:
+Build the claims-document vector index once (requires `GOOGLE_API_KEY`), then start the API and UI in separate terminals. Use **8001** by default here because another local service may already use 8000:
 
 ```bash
 python3.13 -m scripts.ingest_claims_pack
 python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 ```
 
+Port 8000 is also supported if it is free:
+
+```bash
+python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+```
+
 ```bash
 python3.13 -m streamlit run scripts/day40_streamlit_app.py
 ```
 
-Streamlit sends chat turns to FastAPI. FastAPI invokes the LangGraph chat graph, which routes the request and conditionally executes bound, typed tools. Policy/SOP/history PDFs are embedded in Chroma; structured JSON remains the source of truth for claim records, policy status, coverage rules, and estimates.
+If the API uses port 8000, set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` before launching Streamlit. The default is `http://127.0.0.1:8001`. Streamlit sends chat turns to FastAPI. FastAPI invokes the LangGraph chat graph, which routes the request and conditionally executes bound, typed tools. Policy/SOP/history PDFs are embedded in Chroma; structured JSON remains the source of truth for claim records, policy status, coverage rules, and estimates.
 
 ## Day 40 release commands
 
