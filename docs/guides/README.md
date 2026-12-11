@@ -2,6 +2,8 @@
 
 Guides follow the project from document ingestion through retrieval, tools, and human-reviewed claim assessment. The code uses descriptive module names; course numbering is retained in the separate learning history where relevant.
 
+For a visual overview of the story, data, user personas, technical role mapping, and RBAC limitations, see [Project, data, roles, and access](../project_roles_data_and_access.md).
+
 ## Topics
 
 - [Document ingestion](document_ingestion.md)

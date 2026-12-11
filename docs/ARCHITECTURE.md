@@ -41,7 +41,7 @@ The router chooses a task before tool binding. The model only receives tools all
 
 `scripts/ingest_claims_pack.py` reads the PDF paths from `metadata/document_metadata.json`; the `.txt` mirrors are deliberately not ingested. Each PDF page receives `document_id`, `source_type`, `title`, `version`, `department`, `access_level`, `source_group`, stable `source_id`, `page_number`, and `section`. Recursive chunking copies metadata to every chunk. The command replaces only `knowledgehub_claims`, persists the vectors, reopens the collection, and performs a verification search.
 
-Historical claims are restricted to reviewer roles. The retrieval filter is applied to Chroma dense search and the BM25 corpus before candidate ranking. Role selection in this local demo is not authentication; do not expose the API publicly without server-side identity and authorization.
+The claims search helper restricts `source_type` to policy/SOP for `claims_officer` and adds historical-claim documents for reviewer-capable role strings before retrieval/ranking. Although ingestion also attaches `access_level` and `source_group`, the claims search path does not currently use those fields. The Streamlit role selector is not authentication, the UI's displayed group list is not sent as the authorization decision, and several API/UI actions are not role-gated. This is demo role-based document filtering, not secure end-to-end RBAC. See [Project, data, roles, and access](project_roles_data_and_access.md) for the actual mapping and limitations. Do not expose the API publicly.
 
 ## Data boundaries
 

@@ -46,4 +46,6 @@ python -m pytest -q
 
 See [the guides](docs/guides/README.md) for feature details and [the technical guide](docs/TECHNICAL_GUIDE.md) for implementation notes.
 
+For the fictional claims story, complete data inventory, role-by-role behavior, access limitations, and visual request flows, see [Project, data, roles, and access](docs/project_roles_data_and_access.md).
+
 The local API has no authentication. Do not expose it publicly or use it with real claims or personal data.
