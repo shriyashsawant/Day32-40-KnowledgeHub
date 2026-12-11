@@ -116,7 +116,8 @@ sequenceDiagram
     Map-->>UI: document groups and visible pages
     UI->>API: question + persona role
     API->>Graph: answer_chat(question, role)
-    Graph->>Graph: extract typed plan; visit fixed specialist nodes
+    Graph->>Graph: supervisor extracts and validates a typed plan
+    Graph->>Graph: dispatch selected worker agents in fixed priority
     Graph->>Search: model-selected query + role
     Search->>Search: map role to allowed source_type values
     Search-->>Graph: retrieved snippets
@@ -171,7 +172,7 @@ For real RBAC, every protected endpoint must authorize on the server; derive rol
 
 ## What the chat tools do
 
-There is no keyword-based triage or ReAct loop. A planner agent reads the complete question once and returns a typed plan. LangGraph then visits the specialist agents in a fixed order; each runs only when selected and performs deterministic data access/calculation. A writer agent produces the final response from those results.
+There is no keyword-based triage. The supervisor reads the complete question once and returns a typed plan; Python validates and normalizes it before any worker runs. LangGraph dispatches selected worker agents in a fixed priority order. Each worker uses LangChain `create_agent` with one scoped tool, a fixed validated input, and a one-call limit. A writer agent produces the final response from collected results. The plan and natural-language answer can vary, but routing and data operations are bounded and predictable.
 
 | Tool | Data source | What it does |
 |---|---|---|
@@ -181,28 +182,33 @@ There is no keyword-based triage or ReAct loop. A planner agent reads the comple
 | `coverage_check` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
 | `document_retrieval` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure questions |
 
-For example, the planner extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” The claim specialist reads `claims.json`; the matching claim row contains `POLICY-5010`. For a coverage question, the planner selects claim lookup, coverage, and document retrieval; the graph runs those specialists in the same fixed order every time.
+For example, the supervisor extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” and validates the plan. The claim worker agent invokes its claim-lookup tool against `claims.json`; the matching row contains `POLICY-5010`. For a coverage question, the plan selects claim lookup, coverage, and document retrieval; the supervisor dispatches those selected workers in fixed order and resumes after each result.
 
 ```mermaid
 flowchart TD
-    Q[Complete question] --> PLAN[Planner agent extracts one typed plan]
-    PLAN --> C[Claim agent]
-    C --> E[Rate-card agent]
-    E --> P[Policy agent]
-    P --> COVER[Coverage agent]
-    COVER --> K[Document-retrieval agent]
-    K --> WRITE[Writer agent]
+    Q[Complete question] --> PLAN[Supervisor extracts + validates plan]
+    PLAN --> C[Claim worker agent]
+    C --> PLAN
+    PLAN --> E[Rate-card worker agent]
+    E --> PLAN
+    PLAN --> P[Policy worker agent]
+    P --> PLAN
+    PLAN --> COVER[Coverage worker agent]
+    COVER --> PLAN
+    PLAN --> K[Document worker agent]
+    K --> PLAN
+    PLAN --> WRITE[Writer agent when queue is empty]
     C --> DATA[JSON / PDF tools]
     E --> DATA
     P --> DATA
     COVER --> DATA
     K --> DATA
-    DATA --> STATE[Shared LangGraph state]
+    DATA --> STATE[Validated tool results]
     STATE --> WRITE
     WRITE --> A[Grounded answer and citations]
 ```
 
-The planner uses an LLM for language understanding and field extraction, so its plan/text are not mathematically deterministic. After the plan is created, the graph follows fixed edges: no specialist can call another agent or repeat a tool in a loop. The application owns data lookup, coverage rules, rate calculation, and role-filtered retrieval. Estimates remain training-only, not personalized quotes.
+The supervisor uses an LLM for language understanding and field extraction, so its plan/text are not mathematically deterministic. Python validates the plan and fixes worker order before dispatch. Each LangChain worker can invoke only its one assigned tool once; it cannot choose other workers or tools. The application owns data lookup, coverage rules, rate calculation, and role-filtered retrieval. Estimates remain training-only, not personalized quotes.
 
 ## Preliminary assessment and review lifecycle
 

@@ -1,6 +1,6 @@
 """Tests for LLM-led tool selection and deterministic tool execution."""
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolMessage
 
 from knowledge_hub.chat_graph import (
     CHAT_GRAPH,
@@ -10,18 +10,36 @@ from knowledge_hub.chat_graph import (
     _coverage_check,
     _policy_lookup,
     _rate_card_estimate,
+    _validate_plan,
     answer_chat,
 )
 from knowledge_hub.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
 
-def test_graph_has_one_planner_five_specialists_and_one_writer():
+def test_graph_has_supervisor_five_workers_and_writer():
     nodes = set(CHAT_GRAPH.get_graph().nodes)
     assert {
-        "extract_request", "claim_agent", "rate_card_agent",
-        "policy_agent", "coverage_agent", "document_agent", "write_answer",
+        "supervisor", "claim_lookup", "rate_card_estimate",
+        "policy_lookup", "coverage_check", "document_retrieval", "write_answer",
     }.issubset(nodes)
+
+
+def _mock_worker_agents(monkeypatch):
+    """Emulate LangChain calling the single tool assigned to a worker."""
+    def create_agent(*, tools, **kwargs):
+        class FakeWorker:
+            def invoke(self, state, config=None):
+                tool = tools[0]
+                content = tool.invoke({})
+                return {
+                    "messages": [
+                        ToolMessage(content=content, name=tool.name, tool_call_id="test-call"),
+                        AIMessage(content="Worker complete."),
+                    ]
+                }
+        return FakeWorker()
+    monkeypatch.setattr("langchain.agents.create_agent", create_agent)
 
 
 def test_claim_lookup_finds_fire_claim_and_its_policy_number():
@@ -41,6 +59,24 @@ def test_policy_and_coverage_tools_read_json_records():
     assert result["coverage"]["coverage_result"] == "needs_review"
 
 
+def test_supervisor_validation_normalizes_plan_and_adds_dependencies():
+    plan = _validate_plan(RequestPlan(
+        actions=["coverage_check", "document_retrieval", "coverage_check"],
+        damage_type="Fire Damage",
+    ))
+    assert plan["actions"] == [
+        "claim_lookup", "coverage_check", "document_retrieval"
+    ]
+    assert plan["damage_type"] == "fire_damage"
+
+
+def test_supervisor_rejects_malformed_extracted_claim_id():
+    import pytest
+
+    with pytest.raises(ValueError, match="claim ID"):
+        _validate_plan(RequestPlan(actions=["claim_lookup"], claim_id="not-a-claim"))
+
+
 def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
     class FakeModel:
         def with_structured_output(self, schema):
@@ -53,6 +89,7 @@ def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
             return AIMessage(content="The fire-damage claim is CLM-1010 and its policy number is POLICY-5010.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    _mock_worker_agents(monkeypatch)
     result = answer_chat("what is the policy number for fire damage")
     assert result["route"] == "deterministic_workflow"
     assert "POLICY-5010" in result["answer"]
@@ -77,6 +114,7 @@ def test_specialist_graph_runs_a_fixed_sequence_without_react_loop(monkeypatch):
             return AIMessage(content="CLM-1010 uses POLICY-5010.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    _mock_worker_agents(monkeypatch)
     result = answer_chat("what is the policy number for fire damage")
     assert extraction_calls == [1]
     assert answer_calls == [1]
@@ -102,6 +140,7 @@ def test_greeting_plan_has_no_tools_and_writer_answers(monkeypatch):
             return AIMessage(content="Hello! How can I help with a synthetic claim?")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    _mock_worker_agents(monkeypatch)
     result = answer_chat("hi")
     assert result["route"] == "deterministic_workflow"
     assert "Hello" in result["answer"]
@@ -119,6 +158,7 @@ def test_rate_card_specialist_runs_selected_claim_estimate(monkeypatch):
             return AIMessage(content="Indicative estimate: INR 29,500.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    _mock_worker_agents(monkeypatch)
     result = answer_chat("How much for front bumper?")
     assert "29,500" in result["answer"]
     assert {"source": "claims.json", "page": "CLM-1004"} in result["sources"]

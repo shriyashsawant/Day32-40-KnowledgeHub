@@ -18,28 +18,34 @@
 ```mermaid
 flowchart LR
   U[Streamlit chat] --> API[FastAPI POST /chat]
-  API --> PLAN[Planner: extract typed request]
-  PLAN --> CLAIM[Claim specialist]
-  CLAIM --> RATE[Rate-card specialist]
-  RATE --> POLICY[Policy specialist]
-  POLICY --> COVER[Coverage specialist]
-  COVER --> RAG[Document-retrieval specialist]
+  API --> SUP[Supervisor: extract + validate intent]
+  SUP -->|selected in fixed priority| CLAIM[Claim worker agent]
+  SUP --> RATE[Rate-card worker agent]
+  SUP --> POLICY[Policy worker agent]
+  SUP --> COVER[Coverage worker agent]
+  SUP --> RAG[Document worker agent]
+  CLAIM -->|tool result| SUP
+  RATE -->|tool result| SUP
+  POLICY -->|tool result| SUP
+  COVER -->|tool result| SUP
+  RAG -->|tool result| SUP
   CLAIM --> JSON[Claims JSON]
   RATE --> CARD[Rate-card JSON]
   POLICY --> JSON2[Policy JSON]
   COVER --> JSON3[Claims + policy + rules JSON]
   RAG --> CHROMA[Chroma: dense + BM25 + RRF]
-  JSON --> STATE[Shared LangGraph state]
+  JSON --> STATE[Validated tool results]
   CARD --> STATE
   JSON2 --> STATE
   JSON3 --> STATE
   CHROMA --> STATE
+  SUP -->|queue empty| STATE
   STATE --> WRITE[Writer: grounded answer and citations]
   WRITE --> API
-  ANSWER --> API --> U
+  WRITE --> API --> U
 ```
 
-There is no keyword-based task router or ReAct loop. A planner extracts one typed request; LangGraph then traverses the five specialist nodes in a fixed order. Unselected specialists do nothing. The writer summarizes their results. Tools read PDFs through Chroma or structured JSON directly; JSON is not embedded into Chroma.
+There is no keyword-based task router. A supervisor extracts and validates one typed request; LangGraph dispatches selected worker agents in a fixed order and returns to the supervisor after each one. Each LangChain `create_agent` worker has one scoped tool and a one-call limit. The writer summarizes their results. Tool invocation is handled inside the worker agent; JSON is read directly and PDFs through Chroma, not by embedding JSON.
 
 ## PDF ingestion and metadata
 

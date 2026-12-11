@@ -1,6 +1,7 @@
-"""A simple LangGraph flow: extract a request, run tools once, answer."""
+"""A validated LangGraph supervisor dispatching bounded LangChain workers."""
 
 import json
+import re
 from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -40,6 +41,9 @@ class ChatState(TypedDict, total=False):
     role: str
     plan: dict
     tool_results: dict
+    pending_workers: list[str]
+    completed_workers: list[str]
+    next_worker: str | None
 
 
 def _normalize(value: str) -> str:
@@ -121,7 +125,7 @@ def _coverage_check(claim_id: str) -> dict:
 
 
 def _extract_request(state: ChatState) -> dict:
-    """Ask the model for a structured plan; do not let it call tools."""
+    """Supervisor: extract a structured plan, then validate it in Python."""
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     model = ChatGoogleGenerativeAI(
@@ -139,88 +143,185 @@ def _extract_request(state: ChatState) -> dict:
         SystemMessage(content=instructions),
         *state.get("messages", []),
     ])
-    return {"plan": plan.model_dump()}
-
-
-def _save_result(state: ChatState, name: str, value: object) -> dict:
-    """Keep each specialist's result in shared graph state."""
-    results = dict(state.get("tool_results", {}))
-    results[name] = value
-    return {"tool_results": results}
-
-
-def _claim_agent(state: ChatState) -> dict:
-    """Look up claims when requested or needed by another specialist."""
-    plan = state["plan"]
-    actions = set(plan["actions"])
-    needs_claim = bool(actions & {"claim_lookup", "rate_card_estimate", "coverage_check"})
-    needs_linked_policy = "policy_lookup" in actions and not plan.get("policy_number")
-    if not (needs_claim or needs_linked_policy) or not (plan.get("claim_id") or plan.get("damage_type")):
-        return {}
-    result = _claim_lookup(plan.get("claim_id"), plan.get("damage_type"))
-    return _save_result(state, "claim_lookup", result)
-
-
-def _rate_card_agent(state: ChatState) -> dict:
-    """Calculate estimates from the claim specialist's results or plan fields."""
-    if "rate_card_estimate" not in state["plan"]["actions"]:
-        return {}
-    plan = state["plan"]
-    matches = state.get("tool_results", {}).get("claim_lookup", {}).get("claims", [])
-    estimates = (
-        [_rate_card_estimate(claim_id=claim["claim_id"]) for claim in matches]
-        if matches else
-        [_rate_card_estimate(
-            plan.get("claim_id"), plan.get("damage_type"),
-            plan.get("vehicle_type"), plan.get("severity"),
-        )]
-    )
-    return _save_result(state, "rate_card_estimate", estimates)
-
-
-def _policy_agent(state: ChatState) -> dict:
-    """Look up explicit or claim-linked policy numbers."""
-    if "policy_lookup" not in state["plan"]["actions"]:
-        return {}
-    plan = state["plan"]
-    matches = state.get("tool_results", {}).get("claim_lookup", {}).get("claims", [])
-    numbers = {plan["policy_number"]} if plan.get("policy_number") else {
-        claim["policy_number"] for claim in matches
+    validated = _validate_plan(plan)
+    return {
+        "plan": validated,
+        "pending_workers": validated["actions"],
+        "completed_workers": [],
     }
-    result = [_policy_lookup(number) for number in sorted(numbers)]
-    if not result:
-        result = [{"ok": False, "message": "A policy number or matching claim is required."}]
-    return _save_result(state, "policy_lookup", result)
 
 
-def _coverage_agent(state: ChatState) -> dict:
-    """Check coverage for the requested or matched claims."""
-    if "coverage_check" not in state["plan"]["actions"]:
-        return {}
-    plan = state["plan"]
-    matches = state.get("tool_results", {}).get("claim_lookup", {}).get("claims", [])
-    claim_ids = [plan["claim_id"]] if plan.get("claim_id") else [
-        claim["claim_id"] for claim in matches
+def _validate_plan(plan: RequestPlan) -> dict:
+    """Normalize and validate intents before the supervisor dispatches workers."""
+    data = plan.model_dump()
+    # Fixed order and deduplication make worker dispatch reproducible.
+    order = [
+        "claim_lookup", "rate_card_estimate", "policy_lookup",
+        "coverage_check", "document_retrieval",
     ]
-    result = [_coverage_check(claim_id) for claim_id in claim_ids]
-    if not result:
-        result = [{"ok": False, "message": "A claim ID or matching claim is required."}]
-    return _save_result(state, "coverage_check", result)
+    actions = set(data["actions"])
+    data["actions"] = [name for name in order if name in actions]
+    data["claim_id"] = data["claim_id"].strip().upper() if data.get("claim_id") else None
+    data["policy_number"] = data["policy_number"].strip().upper() if data.get("policy_number") else None
+    data["damage_type"] = _normalize(data["damage_type"]) if data.get("damage_type") else None
+
+    if data["claim_id"] and not re.fullmatch(r"CLM-\d{4}", data["claim_id"]):
+        raise ValueError("The extracted claim ID is not valid.")
+    if data["policy_number"] and not re.fullmatch(r"POLICY-\d{4}", data["policy_number"]):
+        raise ValueError("The extracted policy number is not valid.")
+    if "claim_lookup" in actions and not (data["claim_id"] or data["damage_type"]):
+        raise ValueError("Claim lookup requires a claim ID or damage type.")
+    if "rate_card_estimate" in actions and not data["claim_id"] and not all(
+        data.get(key) for key in ("damage_type", "vehicle_type", "severity")
+    ):
+        raise ValueError("An estimate needs a claim ID or damage, vehicle, and severity.")
+    if "policy_lookup" in actions and not data["policy_number"] and not (
+        data["claim_id"] or data["damage_type"]
+    ):
+        raise ValueError("Policy lookup needs a policy number or claim identifier.")
+    if "coverage_check" in actions and not (
+        data["claim_id"] or data["damage_type"]
+    ):
+        raise ValueError("Coverage check needs a claim ID or damage type.")
+    if "coverage_check" in actions and not data["claim_id"]:
+        actions.add("claim_lookup")
+    if "policy_lookup" in actions and not data["policy_number"]:
+        actions.add("claim_lookup")
+    data["actions"] = [name for name in order if name in actions]
+    return data
 
 
-def _document_agent(state: ChatState) -> dict:
-    """Retrieve PDF evidence only when requested by the extracted plan."""
-    if "document_retrieval" not in state["plan"]["actions"]:
-        return {}
+def _supervisor(state: ChatState) -> dict:
+    """Select the next worker from the validated, fixed-order intent plan."""
+    if "plan" not in state:
+        return _extract_request(state)
+    pending = list(state.get("pending_workers", []))
+    completed = set(state.get("completed_workers", []))
+    next_worker = next((name for name in pending if name not in completed), None)
+    return {"next_worker": next_worker}
+
+
+def _dispatch(state: ChatState) -> str:
+    if state.get("next_worker"):
+        return state["next_worker"]
+    completed = set(state.get("completed_workers", []))
+    return next(
+        (name for name in state.get("pending_workers", []) if name not in completed),
+        "write_answer",
+    )
+
+
+def _worker_tool_output(agent_result: dict, tool_name: str) -> object:
+    """Read the result emitted by the one tool available to a worker agent."""
+    from langchain_core.messages import ToolMessage
+
+    for message in reversed(agent_result.get("messages", [])):
+        if isinstance(message, ToolMessage) and message.name == tool_name:
+            try:
+                return json.loads(message.content)
+            except (TypeError, json.JSONDecodeError):
+                return message.content
+    return {"ok": False, "message": f"The {tool_name} worker did not call its tool."}
+
+
+def _run_worker(state: ChatState, worker_name: str) -> dict:
+    """Use a LangChain agent for one bounded worker/tool operation."""
+    from langchain.agents import create_agent
+    from langchain.agents.middleware import ToolCallLimitMiddleware
+    from langchain_core.tools import StructuredTool
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
     plan = state["plan"]
-    question = plan.get("document_query") or str(state["messages"][-1].content)
+    prior = state.get("tool_results", {})
+    role = state.get("role", "claims_officer")
+    question = str(state["messages"][-1].content)
+    tool_fn = _worker_function(worker_name, plan, prior, question, role)
+    tool = StructuredTool.from_function(
+        func=tool_fn,
+        name=worker_name,
+        description=f"Run the validated {worker_name} operation using the extracted request fields.",
+    )
+    model = ChatGoogleGenerativeAI(
+        model=CHAT_MODEL, temperature=0, timeout=15, max_retries=2
+    )
+    # The LLM agent owns tool invocation; middleware permits one data operation.
+    agent = create_agent(
+        model=model,
+        tools=[tool],
+        system_prompt=(
+            f"You are the {worker_name} specialist. Call your one available tool exactly once. "
+            "Do not make up arguments, facts, or answers. Return the tool result briefly."
+        ),
+        middleware=[
+            ToolCallLimitMiddleware(tool_name=worker_name, run_limit=1, exit_behavior="end")
+        ],
+    )
     try:
-        results = search_claim_documents(
-            question, state.get("role", "claims_officer"), top_k=5
+        output = agent.invoke(
+            {"messages": [HumanMessage(content=f"Question: {question}\nValidated plan: {json.dumps(plan)}")]},
+            config={"recursion_limit": 8},
         )
+        result = _worker_tool_output(output, worker_name)
     except Exception as error:
-        results = {"error": str(error)}
-    return _save_result(state, "document_retrieval", results)
+        result = {"ok": False, "message": f"{worker_name} failed: {error}"}
+
+    results = dict(prior)
+    results[worker_name] = result
+    completed = list(state.get("completed_workers", []))
+    completed.append(worker_name)
+    return {"tool_results": results, "completed_workers": completed}
+
+
+def _worker_function(worker_name: str, plan: dict, prior: dict, question: str, role: str):
+    """Bind each worker's tool to validated inputs and trusted role context."""
+    claims = prior.get("claim_lookup", {}).get("claims", [])
+
+    if worker_name == "claim_lookup":
+        def run_claim_lookup() -> str:
+            return json.dumps(_claim_lookup(plan.get("claim_id"), plan.get("damage_type")))
+        return run_claim_lookup
+    if worker_name == "rate_card_estimate":
+        def run_rate_card_estimate() -> str:
+            matches = claims
+            results = (
+                [_rate_card_estimate(claim_id=item["claim_id"]) for item in matches]
+                if matches else
+                [_rate_card_estimate(
+                    plan.get("claim_id"), plan.get("damage_type"),
+                    plan.get("vehicle_type"), plan.get("severity"),
+                )]
+            )
+            return json.dumps(results)
+        return run_rate_card_estimate
+    if worker_name == "policy_lookup":
+        def run_policy_lookup() -> str:
+            numbers = {plan["policy_number"]} if plan.get("policy_number") else {
+                item["policy_number"] for item in claims
+            }
+            results = [_policy_lookup(number) for number in sorted(numbers)]
+            return json.dumps(results or [{
+                "ok": False, "message": "A policy number or matching claim is required."
+            }])
+        return run_policy_lookup
+    if worker_name == "coverage_check":
+        def run_coverage_check() -> str:
+            claim_ids = [plan["claim_id"]] if plan.get("claim_id") else [
+                item["claim_id"] for item in claims
+            ]
+            results = [_coverage_check(claim_id) for claim_id in claim_ids]
+            return json.dumps(results or [{
+                "ok": False, "message": "A claim ID or matching claim is required."
+            }])
+        return run_coverage_check
+
+    def run_document_retrieval() -> str:
+        query = plan.get("document_query") or question
+        try:
+            result = search_claim_documents(query, role, top_k=5)
+        except Exception as error:
+            result = {"error": str(error)}
+        return json.dumps(result)
+    return run_document_retrieval
 
 
 def _write_answer(state: ChatState) -> dict:
@@ -245,22 +346,33 @@ def _write_answer(state: ChatState) -> dict:
 
 
 def _build_chat_graph():
-    """Connect specialist agents in a fixed sequence with no tool loop."""
+    """Build a supervisor/worker graph with bounded LangChain tool agents."""
     graph = StateGraph(ChatState)
-    graph.add_node("extract_request", _extract_request)
-    graph.add_node("claim_agent", _claim_agent)
-    graph.add_node("rate_card_agent", _rate_card_agent)
-    graph.add_node("policy_agent", _policy_agent)
-    graph.add_node("coverage_agent", _coverage_agent)
-    graph.add_node("document_agent", _document_agent)
+    graph.add_node("supervisor", _supervisor)
+    for worker in (
+        "claim_lookup", "rate_card_estimate", "policy_lookup",
+        "coverage_check", "document_retrieval",
+    ):
+        graph.add_node(worker, lambda state, worker=worker: _run_worker(state, worker))
     graph.add_node("write_answer", _write_answer)
-    graph.add_edge(START, "extract_request")
-    graph.add_edge("extract_request", "claim_agent")
-    graph.add_edge("claim_agent", "rate_card_agent")
-    graph.add_edge("rate_card_agent", "policy_agent")
-    graph.add_edge("policy_agent", "coverage_agent")
-    graph.add_edge("coverage_agent", "document_agent")
-    graph.add_edge("document_agent", "write_answer")
+    graph.add_edge(START, "supervisor")
+    graph.add_conditional_edges(
+        "supervisor",
+        _dispatch,
+        {
+            "claim_lookup": "claim_lookup",
+            "rate_card_estimate": "rate_card_estimate",
+            "policy_lookup": "policy_lookup",
+            "coverage_check": "coverage_check",
+            "document_retrieval": "document_retrieval",
+            "write_answer": "write_answer",
+        },
+    )
+    for worker in (
+        "claim_lookup", "rate_card_estimate", "policy_lookup",
+        "coverage_check", "document_retrieval",
+    ):
+        graph.add_edge(worker, "supervisor")
     graph.add_edge("write_answer", END)
     return graph.compile()
 

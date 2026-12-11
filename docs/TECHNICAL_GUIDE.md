@@ -2,22 +2,23 @@
 
 ## Runtime architecture
 
-Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a deterministic multi-agent LangGraph in `src/knowledge_hub/chat_graph.py`. A planner extracts a typed request once; five specialist nodes run in fixed order; a writer produces the answer. There is no ReAct tool-call loop.
+Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a supervisor/worker LangGraph in `src/knowledge_hub/chat_graph.py`. The supervisor extracts and validates one typed intent plan. It dispatches only selected workers in a fixed order; each worker is a LangChain `create_agent` with one scoped tool and a one-call limit. A writer produces the answer from the collected results.
 
 ```mermaid
 flowchart LR
   UI[Streamlit] --> API[FastAPI]
-  API --> PLAN[Planner extracts request]
-  PLAN --> CLAIM[Claim specialist]
-  CLAIM --> RATE[Rate-card specialist]
-  RATE --> POLICY[Policy specialist]
-  POLICY --> COVER[Coverage specialist]
-  COVER --> DOC[Document-retrieval specialist]
-  CLAIM --> STATE[Shared graph state]
-  RATE --> STATE
-  POLICY --> STATE
-  COVER --> STATE
-  DOC --> STATE
+  API --> SUP[Supervisor extracts + validates intent]
+  SUP -->|selected worker, fixed priority| CLAIM[Claim worker agent]
+  SUP -->|next selected worker| RATE[Rate-card worker agent]
+  SUP -->|next selected worker| POLICY[Policy worker agent]
+  SUP -->|next selected worker| COVER[Coverage worker agent]
+  SUP -->|next selected worker| DOC[Document worker agent]
+  CLAIM -->|result| SUP
+  RATE -->|result| SUP
+  POLICY -->|result| SUP
+  COVER -->|result| SUP
+  DOC -->|result| SUP
+  SUP -->|no workers left| STATE[Validated tool results]
   STATE --> WRITE[Writer agent]
   WRITE --> API
   API --> UI
@@ -48,7 +49,7 @@ BM25 is built over the filtered chunk corpus per query in this learning implemen
 
 ## Structured tool flow
 
-The planner returns a Pydantic-validated plan. The graph follows fixed edges through claim, rate-card, policy, coverage, and document specialists; each runs only if selected. The data operations and graph order are deterministic. The LLM's plan and final wording can still vary; there is no model-directed tool loop. Repair totals are explicitly indicative.
+The supervisor returns a Pydantic-validated plan; Python normalizes IDs/labels, checks required fields, adds required claim-lookup dependencies, and fixes worker priority. Each selected worker is a LangChain `create_agent` backed by exactly one tool. Its tool inputs are bound to the validated plan, and middleware limits it to one tool call. LangGraph returns control to the supervisor after every worker and stops when the validated queue is empty. Thus orchestration and data operations are predictable, although model intent extraction and final wording can still vary. Repair totals are explicitly indicative.
 
 ## Review workflow and persistence
 
