@@ -73,7 +73,7 @@ Build the claims-document vector index once (requires `GOOGLE_API_KEY`), then st
 
 ```bash
 python3.13 -m scripts.ingest_claims_pack
-python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 ```
 
 ```bash
@@ -87,7 +87,7 @@ Streamlit sends chat turns to FastAPI. FastAPI invokes the LangGraph chat graph,
 Rebuild the clean motor-claims Chroma collection: `python3.13 -m scripts.ingest_claims_pack`\
 Run the end-to-end CLM-1004 review pause/resume demo: `python3.13 -m scripts.day40_release_demo`\
 Run the 20-question and tool/workflow/reliability scorecards: `python3.13 -m scripts.day40_release_check`\
-Start the optional local HTTP API: `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000`
+Start the local HTTP API: `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001`
 
 The API exposes /health, /chat, /knowledge/search, /claims/{claim_id}/preliminary-assessment, /reviews/{review_id}/decision, and /cases/{claim_id}/audit. It has no authentication and is only for local synthetic-data learning.
 

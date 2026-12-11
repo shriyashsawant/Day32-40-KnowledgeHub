@@ -114,7 +114,7 @@ def allowed_groups_for_user(user_id: str) -> list[str]:
 def run_rag_agent(question: str, user_id: str, allowed_groups: list[str]) -> dict:
     """Forward the browser turn to the FastAPI-hosted LangGraph agent."""
     role = "claims_reviewer" if "claims_reviewer" in allowed_groups else "claims_officer"
-    endpoint = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8000").rstrip("/") + "/chat"
+    endpoint = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/") + "/chat"
     request = urllib.request.Request(
         endpoint,
         data=json.dumps({"question": question, "role": role}).encode("utf-8"),
@@ -130,7 +130,7 @@ def run_rag_agent(question: str, user_id: str, allowed_groups: list[str]) -> dic
     except (urllib.error.URLError, TimeoutError) as error:
         raise RuntimeError(
             "KnowledgeHub API is unavailable. Start it with "
-            "`python -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000`."
+            "`python -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001`."
         ) from error
     return {
         "answer": result.get("answer", "No answer generated."),

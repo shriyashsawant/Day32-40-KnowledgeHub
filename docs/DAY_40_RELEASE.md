@@ -22,7 +22,7 @@ python3.13 -m scripts.day40_release_demo --decision override --new-recommendatio
 python3.13 -m scripts.day40_release_check
 
 # Run the optional local HTTP API.
-python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 ```
 
 Run the primary Streamlit UI with `python3.13 -m streamlit run scripts/day40_streamlit_app.py`.

@@ -55,8 +55,8 @@ The route function selects one of greeting, document, claim/coverage, or estimat
 
 ```bash
 python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+python -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 python -m streamlit run scripts/day40_streamlit_app.py
 ```
 
-The API must be running before chat is submitted. Set `KNOWLEDGEHUB_API_URL` if it is not at `http://127.0.0.1:8000`. The Gemini API key is needed for PDF embeddings and non-greeting chat responses.
+The API must be running before chat is submitted. Set `KNOWLEDGEHUB_API_URL` if it is not at `http://127.0.0.1:8001`. The Gemini API key is needed for PDF embeddings and non-greeting chat responses.

@@ -40,7 +40,7 @@ flowchart LR
 
 ## The simplest way to see the whole project
 
-Install dependencies once with `python3.13 -m pip install --user --break-system-packages -e .`. Run `python3.13 -m scripts.day40_release_demo` for the command-line flow, or `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000` and open `http://127.0.0.1:8000` for the simple browser UI. The browser page is served by the same app and uses no JavaScript framework or separate frontend build.
+Install dependencies once with `python3.13 -m pip install --user --break-system-packages -e .`. Run the API on port 8001 with `python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001`, then launch the Streamlit frontend separately with `python3.13 -m streamlit run scripts/day40_streamlit_app.py`.
 
 ## Things this project intentionally keeps small
 

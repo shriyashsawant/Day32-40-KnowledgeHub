@@ -30,13 +30,13 @@ flowchart TD
     H --> I[Resume and show audit history]
 ```
 
-## Run the browser page
+## Run the local application
 
 ```bash
-python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8000
+python3.13 -m uvicorn knowledge_hub.day40_api:app --host 127.0.0.1 --port 8001
 ```
 
-Open `http://127.0.0.1:8000`. Leave the terminal running while using the page. The example claim is `CLM-1004`. Press **Prepare preliminary report**, inspect citations and the indicative estimate, then choose a review decision and save it. The audit area displays the saved review record.
+In a second terminal, run `python3.13 -m streamlit run scripts/day40_streamlit_app.py` and open the Streamlit URL. The browser sends chat requests to FastAPI and can also open the Claims, Review, and History pages.
 
 ## Run checks and terminal version
 
