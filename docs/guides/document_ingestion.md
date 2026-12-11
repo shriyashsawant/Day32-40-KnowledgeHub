@@ -25,9 +25,9 @@ flowchart LR
 
 ## Main code
 
-- `src/knowledge_hub/loaders.py` reads supported files and standardizes source/page metadata.
-- `src/knowledge_hub/chunking.py` contains the easy recursive splitter and the semantic experiment.
-- `src/knowledge_hub/vector_store.py` opens the persistent Chroma collection.
+- `src/knowledge_hub/ingest/loaders.py` reads supported files and standardizes source/page metadata.
+- `src/knowledge_hub/ingest/chunking.py` contains recursive and semantic chunking.
+- `src/knowledge_hub/ingest/vector_store.py` opens the persistent Chroma collection.
 - `scripts/ingest.py` and `scripts/search.py` are the two basic commands.
 
 ## Run it
@@ -37,7 +37,7 @@ python -m scripts.ingest --path sample_docs --chunking recursive
 python -m scripts.search --query "How long may a customer return an item?"
 ```
 
-Gemini embeddings need the configured Google API key. The project includes an example environment file; keep the real `.env` private.
+Gemini embeddings need `GOOGLE_API_KEY`; keep the real key private.
 
 ## What to check
 

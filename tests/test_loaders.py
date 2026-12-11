@@ -1,7 +1,7 @@
 # Import pytest for checking explicit unsupported-file errors.
 import pytest
 # Import the single-file loader.
-from knowledge_hub.loaders import load_one_file
+from knowledge_hub.ingest.loaders import load_one_file
 
 # Check that unsupported files fail with a helpful message.
 def test_unsupported_file_has_clear_error(tmp_path):

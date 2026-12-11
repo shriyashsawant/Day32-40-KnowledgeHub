@@ -6,7 +6,7 @@ Practice three LangGraph building blocks: state reducers, a tool loop, and a bou
 
 ## What was implemented
 
-`stateful_workflow.py` demonstrates typed state, reducers that add messages/tags, fields that replace old values, route selection, and a thread-scoped in-memory checkpoint. `tool_agent.py` connects an agent node to a ToolNode and tests no-tool, one-tool, multi-step, unknown-claim, and maximum-step cases. The planner checks each action against a small allowlist and stops after a fixed number of steps.
+The standalone `stateful_workflow.py`, `tool_agent.py`, and notebook exercises were removed in the refactor. The active supervisor/worker state and bounded tool dispatch are in `src/knowledge_hub/api/chat_graph.py`.
 
 ## Why
 
@@ -27,17 +27,16 @@ flowchart TD
 
 ## Main code and run
 
-- `stateful_workflow.py` contains state and checkpoint exercises.
-- `tool_agent.py` contains tool dispatch and bounded planning.
-- `notebooks/state_and_tools.ipynb` presents the assigned exercises in order.
+- `src/knowledge_hub/api/chat_graph.py` contains the current chat graph.
+- `tests/test_chat_graph.py` verifies the current plan validation and tool workflow.
 
 ```bash
-python -m pytest tests/test_stateful_workflow.py tests/test_tool_agent.py -q
+python -m pytest tests/test_chat_graph.py -q
 ```
 
 ## What to check
 
-The tests show append vs replacement behavior, checkpoint isolation by thread, the tool loop completing, and the planner stopping safely when input is unknown or the limit is reached.
+The current tests show plan normalization, missing-identifier handling, and bounded tool behavior. The removed exercises are not runnable from this checkout.
 
 ## Keep in mind
 

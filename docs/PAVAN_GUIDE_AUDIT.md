@@ -5,7 +5,7 @@ This page records the current repository behavior rather than treating an older 
 ## Current state
 
 - The manifest lists 19 PDF originals: six policies, five SOPs, and eight historical case summaries. The ingestion command indexes those originals, not TXT mirrors.
-- A local rebuild produced 19 pages and 31 Chroma chunks in `knowledgehub_claims`. The local database is ignored by Git and can be rebuilt with `python -m scripts.ingest_claims_pack`.
+- The claims index can be rebuilt with `python -m scripts.ingest_claims_pack`; generated Chroma files are local runtime data.
 - Every indexed chunk carries document ID, source type, title, version, department, access level, source group, source ID, page, and section metadata.
 - Claims/policy/rules/rate-card JSON remains structured and is consumed by deterministic tools; it is not embedded.
 - Streamlit posts to FastAPI `/chat`; a LangGraph supervisor extracts and validates one typed intent plan, then dispatches selected LangChain `create_agent` workers in fixed priority order. Each worker has one scoped tool and a one-call middleware limit; the supervisor resumes with its result.

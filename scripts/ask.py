@@ -1,7 +1,7 @@
 # Parse the question and retrieval options from the command line.
 import argparse
 # Import the integrated grounded-answer function.
-from knowledge_hub.rag import answer_question
+from knowledge_hub.retrieve.rag import answer_question
 
 # Create a small command-line interface for grounded question answering.
 parser = argparse.ArgumentParser(description="Ask a source-grounded question about your documents.")

@@ -2,7 +2,7 @@
 
 import pytest
 
-from knowledge_hub import claims_service
+from knowledge_hub.claims import claims_service
 
 
 def test_claim_lookup_returns_fictional_record():
@@ -31,7 +31,7 @@ def test_document_search_role_gate_and_empty_index(monkeypatch):
     class EmptyStore:
         def get(self, include):
             return {"ids": []}
-    monkeypatch.setattr("knowledge_hub.vector_store.open_vector_store", lambda **kwargs: EmptyStore())
+    monkeypatch.setattr("knowledge_hub.ingest.vector_store.open_vector_store", lambda **kwargs: EmptyStore())
     with pytest.raises(RuntimeError, match="index is empty"):
         claims_service.search_claim_documents("policy wording", role="claims_officer")
 

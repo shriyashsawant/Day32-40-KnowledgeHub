@@ -5,6 +5,7 @@ This page describes the current application design. Separate teaching examples m
 | Decision | Why | Limit |
 |---|---|---|
 | Keep the data synthetic and local | Safe, reproducible training and testing | Never use it for real claim decisions or personal data |
+| Store customer intake in a separate SQLite database | Accept submissions and register claims without editing bundled seed JSON | Demo identity is not authenticated; local records are shared and synthetic |
 | Keep PDFs in Chroma and structured JSON outside the vector index | Exact claim, policy, coverage, and rate values should come from records, not similarity search | PDF wording still requires retrieval and citation checks |
 | Use dense + BM25 retrieval with RRF | Combines semantic matches and exact terms | No cross-encoder reranker; retrieval may miss relevant passages |
 | Use a LangGraph supervisor/worker chat flow | Makes extracted intent, selected workers, shared results, and handoffs visible | The LLM's intent plan and answer wording are probabilistic |

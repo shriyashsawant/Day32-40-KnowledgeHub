@@ -3,8 +3,8 @@ import pytest
 # Import the LangChain document type used by the chunking helpers.
 from langchain_core.documents import Document
 # Import recursive chunking to verify size validation and metadata retention.
-from knowledge_hub.chunking import recursive_chunks
-from knowledge_hub.retrieval import reciprocal_rank_fusion
+from knowledge_hub.ingest.chunking import recursive_chunks
+from knowledge_hub.retrieve.retrieval import reciprocal_rank_fusion
 
 # Check that invalid overlap is rejected with a readable error.
 def test_recursive_chunks_reject_invalid_overlap():

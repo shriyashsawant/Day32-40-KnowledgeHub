@@ -5,7 +5,7 @@ import json
 # Convert user-supplied folder names into paths.
 from pathlib import Path
 # Import the integrated ingestion service.
-from knowledge_hub.service import ingest_folder
+from knowledge_hub.ingest.service import ingest_folder
 
 # Create the command-line parser for the ingest operation.
 parser = argparse.ArgumentParser(description="Load, chunk, embed, and persist local documents.")

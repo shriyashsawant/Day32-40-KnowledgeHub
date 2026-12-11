@@ -2,13 +2,13 @@
 
 ## Goal
 
-Connect claim lookup, policy rules, evidence retrieval, a simple estimate, a preliminary report, and a human decision in one easy-to-follow demo.
+Connect customer claim intake, officer screening/registration, policy rules, evidence retrieval, a simple estimate, a preliminary report, and a human decision.
 
 ## What was implemented
 
 `assessment.py` runs a typed LangGraph workflow over the synthetic claims pack. It looks up a claim, checks coverage, retrieves source passages, calculates a fixed estimate, writes a preliminary report, creates a review request, then pauses. A reviewer chooses approve, override, or request more information; the workflow resumes and saves the decision audit.
 
-The current UI is `scripts/streamlit_app.py`. Claims Reviewers see Chat, Review, and History; Claims Officers see Chat and Claims; Customers see Chat. The reviewer screen prepares the report and records a decision through the LangGraph workflow.
+Customers file a request from the Streamlit File a claim page. Claims Officers inspect the reported policy/evidence and either register it for assessment or request more information. Registered requests receive a claim ID and enter the same assessment workflow. Claims Reviewers see Chat, Review, and History; officers see Chat, Claims, and Claim intake; customers see Chat and File a claim.
 
 ## Why
 
@@ -18,7 +18,10 @@ This feature is separate from the supervisor/worker chat graph. It shows how a f
 
 ```mermaid
 flowchart TD
-    A[Choose synthetic claim] --> B[Check policy]
+    CUSTOMER[Customer files request] --> OFFICER[Officer checks policy + evidence]
+    OFFICER -->|register| A[Load registered claim]
+    OFFICER -->|more information| CUSTOMER
+    A --> B[Check policy]
     B --> C[Search cited evidence]
     C --> D[Calculate sample estimate]
     D --> E[Show preliminary report]
@@ -33,7 +36,7 @@ flowchart TD
 ## Run the local application
 
 ```bash
-python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 ```
 
 In a second terminal, run `python -m streamlit run scripts/streamlit_app.py` and open the Streamlit URL. The reviewer persona can open Review and History.
@@ -43,12 +46,10 @@ The API can listen on port 8000 or 8001. Streamlit defaults to port 8001; if usi
 ## Run checks and terminal version
 
 ```bash
-python -m scripts.assessment_demo
-python -m scripts.release_checks
 python -m pytest -q
 ```
 
-The release checker covers 20 retrieval questions, 10 tool cases, 8 routing cases, 3 review branches, and 5 reliability cases. Its retrieval metric is a deterministic lexical baseline, not a quality score for generated answers.
+The current test suite covers the supported assessment and review flow. The former standalone assessment demo and release-scorecard scripts were removed in the refactor.
 
 ## What to check
 

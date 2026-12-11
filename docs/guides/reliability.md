@@ -6,7 +6,7 @@ Show a few practical reliability habits around bounded calls and review records.
 
 ## What was implemented
 
-`reliability.py` provides bounded retry/timeout helpers, idempotent review request creation, reviewer decision validation, and a SQLite audit timeline. It records the previous and next status, reviewer, reason, and any revised recommendation or missing documents. `adk_agent.py` is a small ADK comparison over the same synthetic data.
+`src/knowledge_hub/retrieve/reliability.py` provides idempotent review request creation, reviewer decision validation, and a SQLite audit timeline. The former optional ADK comparison was removed.
 
 ## Why
 
@@ -26,15 +26,14 @@ flowchart TD
 
 ## Main code and run
 
-- `reliability.py` contains small reliability helpers and audit persistence.
-- `adk_agent.py` and `scripts/adk_demo.py` compare a simple ADK agent.
+- `src/knowledge_hub/retrieve/reliability.py` contains review audit persistence.
+- `tests/test_reliability.py` covers idempotency and decision validation.
 
 ```bash
 python -m pytest tests/test_reliability.py -q
-python -m scripts.adk_demo
 ```
 
-The ADK example needs the configured Google key. The reliability tests run offline.
+The reliability tests run offline.
 
 ## What to check
 
@@ -42,4 +41,4 @@ Tests verify that repeated requests reuse the same idempotency key, invalid deci
 
 ## Keep in mind
 
-This example uses local SQLite and simple retry rules. It is not a distributed audit service. The ADK comparison is an optional framework example; the main application does not need it.
+This example uses local SQLite. It is not a distributed audit service.

@@ -8,12 +8,12 @@ from pathlib import Path
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 # Reuse the project phase PDF loader and simple recursive chunker.
-from knowledge_hub.chunking import recursive_chunks
-from knowledge_hub.loaders import load_one_file
+from knowledge_hub.ingest.chunking import recursive_chunks
+from knowledge_hub.ingest.loaders import load_one_file
 # Reuse settings, source manifest and the configured Gemini embedding provider.
-from knowledge_hub.claims_data import load_json
-from knowledge_hub.settings import CHROMA_PATH, EMBEDDING_MODEL
-from knowledge_hub.vector_store import make_embeddings
+from knowledge_hub.data.claims_data import load_json
+from knowledge_hub.config.settings import CHROMA_PATH, EMBEDDING_MODEL
+from knowledge_hub.ingest.vector_store import make_embeddings
 
 # Find the project's cleaned fictional claims pack.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

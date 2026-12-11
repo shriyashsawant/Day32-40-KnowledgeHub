@@ -13,9 +13,9 @@ For the business story, personas, and access behavior, see [Project, data, roles
 - [Metadata and conversation context](metadata_and_conversation.md)
 - [Reliability](reliability.md)
 
-## Learning examples
+## Refactor notes
 
-The following are focused examples, not the live chat graph:
+The following guides preserve concepts from earlier standalone examples. Their original lesson modules and notebooks were removed; each guide points to the current implementation where applicable:
 
 - [Tool calling](tool_calling.md)
 - [State and tools](state_and_tools.md)
@@ -27,7 +27,7 @@ Build the PDF index, then run the services in separate terminals:
 
 ```bash
 python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 ```
 
 ```bash

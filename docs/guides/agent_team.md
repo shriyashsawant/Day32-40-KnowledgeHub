@@ -4,11 +4,11 @@
 
 Use a supervisor to route a request through three deterministic workers and record the handoffs.
 
-This is a separate deterministic teaching example (`agent_team.py`), not the live chat supervisor. The live chat uses LangChain `create_agent` workers as described in [Local supervisor/worker chat routing](local_tool_routing.md).
+The former standalone `agent_team.py` and notebook example were removed in the refactor. The live supervisor/worker graph remains in `src/knowledge_hub/api/chat_graph.py`; see [Local supervisor/worker chat routing](local_tool_routing.md).
 
 ## What was implemented
 
-`agent_team.py` defines a Researcher, Analyst, Writer, and a supervisor. The supervisor checks the shared state and chooses the next worker. Each worker writes a small result and a trace entry. The examples stream updates, skip research when facts are already present, and intentionally trigger a recursion guard.
+The old deterministic Researcher/Analyst/Writer walkthrough is no longer included. The current chat graph extracts a validated request plan and dispatches only the allowed workers.
 
 ## Why
 
@@ -30,16 +30,16 @@ flowchart LR
 
 ## Main code and run
 
-- `agent_team.py` contains the state, workers, supervisor, and trace.
-- `notebooks/agent_team.ipynb` is the walkthrough.
+- `src/knowledge_hub/api/chat_graph.py` contains the current supervisor/worker implementation.
+- `tests/test_chat_graph.py` contains focused tests.
 
 ```bash
-python -m pytest tests/test_agent_team.py -q
+python -m pytest tests/test_chat_graph.py -q
 ```
 
 ## What to check
 
-See that worker updates are returned in order, preloaded research facts skip the Researcher, and the deliberate loop ends with the recursion error instead of running forever.
+See how the current graph validates a plan and dispatches approved worker actions.
 
 ## Keep in mind
 

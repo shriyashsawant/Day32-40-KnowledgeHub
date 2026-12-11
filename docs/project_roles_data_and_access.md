@@ -31,11 +31,11 @@ flowchart LR
 
 The pack models motor-vehicle claims at **Northstar Assurance**:
 
-1. A claimant reports an incident and a vehicle/part that is damaged or missing.
-2. A claims officer checks the claim record, policy dates/type, evidence, and operating procedures.
-3. The software can produce an indicative estimate and a preliminary report. It does not authorize repairs, settle a claim, or make the final coverage decision.
-4. A reviewer decides whether to approve progression, override the preliminary recommendation, or request missing information.
-5. The original recommendation and the human decision remain separate in a review ledger.
+1. A customer submits a claim request with policy, incident, vehicle, damage, amount, and available-evidence details.
+2. A claims officer reviews the request, sample policy check, and evidence checklist. The officer can hold it for more information or register it for assessment.
+3. A registered claim enters the existing assessment workflow, which produces an indicative estimate and preliminary report. It does not authorize repairs, settle a claim, or make the final coverage decision.
+4. A claims reviewer decides whether to approve progression, override the preliminary recommendation, or request missing information.
+5. The original recommendation and human decision remain separate in a review ledger.
 
 For example, synthetic claim `CLM-1004` reports moderate front-bumper damage to a hatchback. It links to `POLICY-5004`, a comprehensive policy. The rule engine returns `needs_review` for potentially covered accidental damage; the report then pauses for human review. The rate card’s training calculation for a moderate hatchback front bumper is INR 29,500 (INR 20,500 parts + INR 4,500 labour + INR 4,500 tax). This is an indicative sample rate, not a quote or a settlement. The claim row’s `estimated_damage_amount` is a separate fixture field and need not equal this calculated estimate.
 
@@ -52,6 +52,7 @@ The source of truth is `data/KnowledgeHub_Synthetic_Data_Pack/`. Its pack README
 | Structured policy records | 10 | `POLICY-5001`–`POLICY-5010`; linked policy document, dates, type, cancellation, deductible, and insured value | Deterministic policy checks |
 | Coverage rules | 7 | Date/expiry, cancellation, third-party own-damage, comprehensive damage, wear/breakdown, theft, and fire examples | Deterministic rule service |
 | Repair rate card | 1 | INR part amounts, labour hours by vehicle class, severity multipliers, and tax | Deterministic estimate calculation |
+| Runtime claim intake | SQLite | Customer ID, submissions, officer notes/status, and registered claims | Customer File a claim form, officer Claim intake queue |
 | Workflow scenarios | 8 | Expected routes and required tools for representative claims | Tests and agent demonstrations |
 | Evaluation fixtures | 2 files | Retrieval questions and tool test cases | Evaluation/checks, not claim authority |
 
@@ -80,15 +81,15 @@ There are **three demo personas**: Customer, Claims Officer, and Claims Reviewer
 
 | Persona | Main screens | Document access in chat |
 |---|---|---|---|
-| `customer` | Chat | Shared policy/SOP documents; no historical-claim PDFs |
-| `claims_officer` | Chat, Claims | Shared and officer documents; can view seeded claim details, coverage, and indicative estimates, and ask the chat agent about claims |
+| `customer` | Chat, File a claim | Shared policy/SOP documents and only the selected demo user's registered claims/policies; no historical-claim PDFs |
+| `claims_officer` | Chat, Claims, Claim intake | Shared and officer documents; can inspect claims, review submissions, and register them for assessment |
 | `claims_reviewer` | Chat, Review, History | Shared, officer, reviewer, and historical-claim documents; can inspect a preliminary report and record a review decision |
 
 Chat accepts only these three role strings. Document retrieval is scoped by role, with historical claim PDFs reserved for claims reviewers. The role selector is a teaching/demo convenience and not a security boundary.
 
 Important: the persona distinction is not enforced across every capability. In particular, the structured JSON tools are not individually restricted by role; this remains a local synthetic-data demo, not production authorization.
 
-There are also **four workflow actors** in the separate deterministic agent-team example: a Supervisor routes work to Researcher, Analyst, and Writer (`src/knowledge_hub/agent_team.py`). They are software nodes, not application users and not RBAC roles. Likewise, chat transcript values `user` and `assistant` describe message speakers, not authorization roles.
+Workflow nodes are software components, not application users or RBAC roles. Likewise, chat transcript values `user` and `assistant` describe message speakers, not authorization roles. The former standalone deterministic agent-team example was removed during refactoring.
 
 ### What can each screen do?
 
@@ -96,11 +97,11 @@ The Streamlit navigation is persona-specific:
 
 | Persona | Available screens | Purpose |
 |---|---|---|
-| Customer | Chat | Ask general policy/procedure questions |
-| Claims Officer | Chat, Claims | View seeded claim facts, coverage, estimate; ask the agent for claim information |
+| Customer | Chat, File a claim | Ask general policy/procedure questions or submit/update a synthetic claim request |
+| Claims Officer | Chat, Claims, Claim intake | View seeded/registered claim facts, coverage, estimates; manually screen and register customer submissions |
 | Claims Reviewer | Chat, Review, History | Review the processed preliminary report, make a recorded decision, inspect history |
 
-**Claims Officer vs Claims Reviewer:** the officer processes and manages the claim information—checking details, evidence, policy, and estimates, then preparing it for review. The reviewer checks that work for completeness and compliance and records whether to approve progression, override the recommendation, or request more information. In this demo, claim records are synthetic and read-only; the UI does not create or edit claims, and review decisions do not represent real settlement authority.
+**Claims Officer vs Claims Reviewer:** the officer screens intake, checks policy dates/rules and evidence, and decides whether the submission is ready for assessment. Registration creates a claim record. The reviewer then checks the preliminary report for completeness and compliance and records whether to approve progression, override the recommendation, or request more information. No role makes a real settlement decision.
 
 ## How “RBAC” is wired today
 
@@ -134,12 +135,14 @@ sequenceDiagram
 |---|---|
 | Persona choices, visible pages, and document groups | `scripts/streamlit_app.py` → `main()`, `allowed_groups_for_user()` |
 | Persona sent to chat API | `scripts/streamlit_app.py` → `run_rag_agent()` |
-| Request role validation | `src/knowledge_hub/api.py` → `ChatRequest.role` |
-| Intent extraction, plan validation, supervisor routing, and worker agents | `src/knowledge_hub/chat_graph.py` → `_extract_request()`, `_validate_plan()`, `_supervisor()`, `_run_worker()` |
-| Document source-type restriction | `src/knowledge_hub/claims_service.py` → `search_claim_documents()` |
-| Intended metadata access-filter helper, used in a separate metadata demo path | `src/knowledge_hub/metadata.py` → `build_access_filter()`, `metadata_search()` |
+| Customer intake and officer registration | `scripts/streamlit_app.py` → `render_file_claim_page()`, `render_intake_page()`; `src/knowledge_hub/data/claim_intake.py` |
+| Runtime intake and registered claims | `data/knowledgehub_intake.sqlite` via `knowledge_hub.data.claim_intake`; seeded JSON remains unchanged |
+| Request role validation | `src/knowledge_hub/api/api.py` → `ChatRequest.role` |
+| Intent extraction, plan validation, supervisor routing, and worker agents | `src/knowledge_hub/api/chat_graph.py` → `_extract_request()`, `_validate_plan()`, `_supervisor()`, `_run_worker()` |
+| Document source-type restriction | `src/knowledge_hub/claims/claims_service.py` → `search_claim_documents()` |
+| Metadata filters | `src/knowledge_hub/retrieve/metadata.py` |
 | Metadata attached during indexing | `scripts/ingest_claims_pack.py` → `load_claims_pdfs()` |
-| Review decision validation and persistence | `api.py` → `ReviewDecisionRequest`, `/reviews/{review_id}/decision`; `reliability.py` → `record_review_decision()` |
+| Review decision validation and persistence | `src/knowledge_hub/api/api.py` → `ReviewDecisionRequest`, `/reviews/{review_id}/decision`; `src/knowledge_hub/retrieve/reliability.py` → `record_review_decision()` |
 
 The general-purpose `metadata_search()` helper can combine requested metadata filters with a fail-closed `source_group` filter when the caller supplies `allowed_groups`. It is **not** the retrieval function used by the current claims chat API. The claims index stores `access_level` and `source_group`, but `search_claim_documents()` currently filters on `source_type` only.
 
@@ -151,7 +154,7 @@ This is a local training app, not production access control:
 2. **UI navigation is not authorization:** hiding Claims/Review/History links is a simple demo experience, not a server-enforced permission check.
 3. **Role is caller-supplied:** the API accepts the three documented persona strings but cannot verify who is using them.
 4. **Metadata access labels are not the current claims-chat gate:** `access_level`/`source_group` are attached to chunks, but the claims search path currently enforces a role-to-`source_type` allow-list instead.
-5. **Other capabilities are not role-gated:** claims JSON, coverage, estimates, review submission, and audit endpoints do not check the caller’s authenticated identity or persona.
+5. **Demo identity is not authentication:** the sidebar customer ID scopes customer chat and intake data, but this local demo has no login. Do not deploy it with real customer data without authenticated server-side identity and authorization.
 6. **Review identity is an assertion:** the API validates that `reviewer_id` is non-empty and records it, but does not prove who supplied it.
 7. **History ownership is not secured:** the chat database is local SQLite; its user label is used as a query filter, not authenticated ownership. The claim audit endpoint is not user-scoped.
 8. **Network boundary:** the API has no authentication and should remain local. Do not expose it publicly or put real/sensitive data in it.
@@ -179,8 +182,8 @@ There is no keyword-based triage. The supervisor reads the complete question onc
 
 | Tool | Data source | What it does |
 |---|---|---|
-| `claim_lookup` | `claims.json` | Finds claim records by exact ID or extracted damage type |
-| `rate_card_estimate` | `claims.json`, `rate_card.json` | Loads estimate inputs from a claim ID or uses extracted damage, vehicle, and severity fields |
+| `claim_lookup` | Seeded `claims.json` and registered claim rows | Finds claims by exact ID or extracted damage type |
+| `rate_card_estimate` | Claims and `rate_card.json` | Loads estimate inputs from a claim ID or uses extracted damage, vehicle, and severity fields |
 | `policy_lookup` | `policies.json` | Looks up policy dates, type, status, deductible, and insured value |
 | `coverage_check` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
 | `document_retrieval` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure questions |
@@ -231,7 +234,7 @@ stateDiagram-v2
     MoreInformationRequested --> AuditLedger
 ```
 
-The implementation is in `src/knowledge_hub/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `reliability.py` in `data/knowledgehub_reviews.sqlite`. The original recommendation is retained separately from the later reviewer decision. FastAPI’s checkpoint is in process memory, so an API restart loses pending graph checkpoints even though completed review rows persist in SQLite.
+The implementation is in `src/knowledge_hub/claims/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `src/knowledge_hub/retrieve/reliability.py` in `data/knowledgehub_reviews.sqlite`. The original recommendation is retained separately from the later reviewer decision. FastAPI’s checkpoint is in process memory, so an API restart loses pending graph checkpoints even though completed review rows persist in SQLite.
 
 ### Where a bumper estimate comes from
 

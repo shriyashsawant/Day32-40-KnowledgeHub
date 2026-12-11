@@ -2,7 +2,7 @@
 
 from langchain_core.messages import AIMessage, ToolMessage
 
-from knowledge_hub.chat_graph import (
+from knowledge_hub.api.chat_graph import (
     CHAT_GRAPH,
     RequestPlan,
     _claim_lookup,
@@ -13,7 +13,7 @@ from knowledge_hub.chat_graph import (
     _validate_plan,
     answer_chat,
 )
-from knowledge_hub.chunking import recursive_chunks
+from knowledge_hub.ingest.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
 
@@ -75,6 +75,14 @@ def test_supervisor_rejects_malformed_extracted_claim_id():
 
     with pytest.raises(ValueError, match="claim ID"):
         _validate_plan(RequestPlan(actions=["claim_lookup"], claim_id="not-a-claim"))
+
+
+def test_policy_question_without_identifier_returns_clarification_not_error():
+    plan = _validate_plan(RequestPlan(actions=["policy_lookup"]))
+
+    assert plan["actions"] == []
+    assert "no customer account login" in plan["clarification"]
+    assert "POLICY-5004" in plan["clarification"]
 
 
 def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):

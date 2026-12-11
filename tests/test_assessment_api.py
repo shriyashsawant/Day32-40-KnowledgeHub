@@ -3,13 +3,13 @@
 # Import pytest for the isolated review database used by the graph test.
 import pytest
 # Import the fictional data pack's structured scenario records.
-from knowledge_hub.claims_data import get_claim, load_json
+from knowledge_hub.data.claims_data import get_claim, load_json
 # Import deterministic policy lookup used by the route contract tests.
-from knowledge_hub.claims_service import lookup_policy_coverage
+from knowledge_hub.claims.claims_service import lookup_policy_coverage
 # Import estimate and route functions plus the resumable assessment runner.
-from knowledge_hub.assessment import calculate_estimate, route_claim, run_release_demo
+from knowledge_hub.claims.assessment import calculate_estimate, route_claim, run_release_demo
 # Import the review ledger module so its path can be isolated in a temp folder.
-from knowledge_hub import reliability
+from knowledge_hub.retrieve import reliability
 
 
 # Confirm the integrated review graph pauses, resumes and retains its audit.
@@ -71,7 +71,7 @@ def test_repair_estimate_is_deterministic():
 # Confirm the health endpoint has no model or Chroma startup dependency.
 def test_health_endpoint_reports_local_status():
     # Import the lightweight app and its health route directly.
-    from knowledge_hub.api import health
+    from knowledge_hub.api.api import health
     # Return a safe liveness dictionary with no secret fields.
     result = health()
     assert result["status"] == "ok"
@@ -107,8 +107,8 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
 def test_chat_api_uses_deterministic_graph_for_greeting(monkeypatch):
     from langchain_core.messages import AIMessage
     from fastapi.testclient import TestClient
-    from knowledge_hub.api import app
-    from knowledge_hub.chat_graph import RequestPlan
+    from knowledge_hub.api.api import app
+    from knowledge_hub.api.chat_graph import RequestPlan
 
     class FakeModel:
         def with_structured_output(self, schema):
@@ -129,7 +129,7 @@ def test_chat_api_uses_deterministic_graph_for_greeting(monkeypatch):
 
 def test_chat_api_rejects_removed_persona_aliases():
     from fastapi.testclient import TestClient
-    from knowledge_hub.api import app
+    from knowledge_hub.api.api import app
 
     response = TestClient(app).post(
         "/chat", json={"question": "policy wording?", "role": "auditor"}

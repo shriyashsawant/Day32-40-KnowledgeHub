@@ -5,7 +5,7 @@ import asyncio
 # Import temporary paths and monkeypatch support from pytest.
 import pytest
 # Import the reliability helpers under test.
-from knowledge_hub import reliability
+from knowledge_hub.retrieve import reliability
 
 
 # Confirm one temporary timeout retries once and then returns successfully.

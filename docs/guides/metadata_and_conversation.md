@@ -6,7 +6,7 @@ Extend the same search project with document filters, a short conversation conte
 
 ## What was implemented
 
-The enterprise Markdown examples carry fields such as source group, document type, department, and access level. `metadata.py` applies exact-match filters and an application-selected group allowlist. `conversation.py` stores a few turns in memory and adds the latest question to simple follow-ups. `graph.py` holds a small hand-checked list of relationships and their source evidence.
+The current metadata filters are in `src/knowledge_hub/retrieve/metadata.py`; retrieval applies the caller-provided source-group allowlist. The former standalone conversation-memory and hand-built relationship-graph modules were removed in the refactor.
 
 ## Why
 
@@ -26,18 +26,17 @@ flowchart TD
 
 ## Main code
 
-- `metadata.py` validates filters and passes them to search.
-- `conversation.py` keeps a bounded session history in process memory.
-- `graph.py` demonstrates neighbors and shortest paths over a small explicit graph.
-- `scripts/metadata_demo.py` shows these examples.
+- `src/knowledge_hub/retrieve/metadata.py` validates retrieval filters.
+- `src/knowledge_hub/retrieve/retrieval.py` applies retrieval and source filtering.
+- `scripts/streamlit_app.py` stores local chat sessions and messages.
 
 ```bash
-python -m scripts.metadata_demo
+python -m pytest tests/test_metadata.py tests/test_streamlit_app.py -q
 ```
 
 ## What to check
 
-The demo prints which query was sent for retrieval, the resulting sources, and graph relationships with evidence. Separate session IDs keep the short history separate.
+The current tests cover metadata filtering and chat session behavior. Persistent relationship-graph retrieval is not part of the current application.
 
 ## Keep in mind
 

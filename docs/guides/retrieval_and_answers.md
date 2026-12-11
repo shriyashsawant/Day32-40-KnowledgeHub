@@ -28,14 +28,13 @@ flowchart TD
 
 ## Main code and commands
 
-- `retrieval.py` runs dense/BM25 search and RRF.
-- `rag.py` builds a prompt with the unchanged question and source-backed context.
-- `evaluation.py` calculates retrieval metrics; `answer_judge.py` is the optional model-based check.
+- `src/knowledge_hub/retrieve/retrieval.py` runs dense/BM25 search and RRF.
+- `src/knowledge_hub/retrieve/rag.py` builds a prompt with source-backed context.
+- The current tree has no standalone evaluation or answer-judge command.
 
 ```bash
 python -m scripts.ask --question "How long may a customer return an item?"
-python -m scripts.ask --question "How long may a customer return an item?" --mode hybrid
-python -m scripts.evaluate --k 5
+python -m scripts.search --query "How long may a customer return an item?"
 ```
 
 ## Why the answer is grounded
@@ -44,4 +43,4 @@ The prompt receives passages with their source labels and tells the model to ans
 
 ## Keep in mind
 
-Cross-encoder reranking is intentionally excluded. The small course golden set measures retrieval, not production accuracy. LLM-as-judge results need careful interpretation.
+Cross-encoder reranking and a standalone evaluation CLI are not part of the current refactored tree. Retrieval and generated answers still need human verification.

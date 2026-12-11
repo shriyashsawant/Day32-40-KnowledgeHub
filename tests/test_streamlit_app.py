@@ -33,9 +33,16 @@ def test_streamlit_chat_posts_to_either_api_port_and_returns_sources(monkeypatch
 
     monkeypatch.setattr(app.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setenv("KNOWLEDGEHUB_API_URL", api_url)
-    result = app.run_rag_agent("repair validation?", "claims_reviewer", ["shared", "claims_reviewer"])
+    result = app.run_rag_agent(
+        "repair validation?", "claims_reviewer",
+        ["shared", "claims_reviewer"], "customer-1001",
+    )
     assert captured["url"] == api_url + "/chat"
-    assert captured["body"] == {"question": "repair validation?", "role": "claims_reviewer"}
+    assert captured["body"] == {
+        "question": "repair validation?",
+        "role": "claims_reviewer",
+        "customer_id": None,
+    }
     assert result["answer"] == "A cited answer."
     assert result["sources"][0]["source"] == "SOP-004"
 

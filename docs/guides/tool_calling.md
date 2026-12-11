@@ -6,7 +6,7 @@ Expose a small set of named Python functions to the model, validate requests, an
 
 ## What was implemented
 
-`business_tools.py` defines typed examples for search, policy lookup, coverage checks, and arithmetic. `agent.py` asks Gemini whether a registered tool is needed, validates the arguments, calls only the functions supplied by the application, and limits the loop. `workflow.py` defines typed state, named nodes, and a conditional path in LangGraph.
+The earlier standalone `business_tools.py`, `agent.py`, and `workflow.py` lesson files were removed in the refactor. The active bounded chat/tool workflow now lives in `src/knowledge_hub/api/chat_graph.py`.
 
 This is an earlier focused tool-calling lesson, not the live chat implementation. The current application flow is documented in [Local supervisor/worker chat routing](local_tool_routing.md).
 
@@ -27,16 +27,14 @@ flowchart LR
 
 ## Main code and run
 
-- `business_tools.py` contains the callable functions and input schemas.
-- `agent.py` manages the limited model/tool loop.
-- `workflow.py` shows graph nodes and conditional edges.
-- `scripts/tools_demo.py` runs the live Gemini example.
+- `src/knowledge_hub/api/chat_graph.py` contains the active plan validation and worker dispatch.
+- `tests/test_chat_graph.py` covers plan normalization and chat behavior.
 
 ```bash
-python -m scripts.tools_demo --question "What does the policy say about support roles?"
+python -m pytest tests/test_chat_graph.py -q
 ```
 
-This demo needs the Google model key. Offline tests use fixed model replies.
+Live chat needs the configured Google model key. The focused tests use fixed model replies.
 
 ## What to check
 

@@ -2,7 +2,7 @@
 
 For the full LangGraph diagram, memory explanation, and detailed technology selection rationale, see [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).
 
-This release lesson joins the existing RAG, synthetic claims data, deterministic policy lookup, estimate calculator, review ledger, and human review pause into one traceable demonstration. It is a local learning project, not an insurance decision system.
+The current application joins customer claim intake, officer screening, synthetic claims data, policy lookup, estimates, and a reviewer decision. It is a local learning project, not an insurance decision system.
 
 ## Run the release flow
 
@@ -12,24 +12,18 @@ Install from the repository root with `python -m pip install -e .`. Set `GOOGLE_
 # Rebuild the dedicated synthetic claims collection from the included PDFs.
 python -m scripts.ingest_claims_pack
 
-# Run CLM-1004 through policy, evidence, estimate, review pause, and approval.
-python -m scripts.assessment_demo
-
-# Try a different human branch or an explicit reviewer change.
-python -m scripts.assessment_demo --decision override --new-recommendation request_more_information --reason "Need close-up photo"
-
-# Compare current deterministic checks against the saved baseline.
-python -m scripts.release_checks
+# Run the automated tests.
+python -m pytest -q
 
 # Run the optional local HTTP API.
-python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 ```
 
 Port 8000 is an alternative when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for the Streamlit process if you choose it.
 
 Run the primary Streamlit UI with `python -m streamlit run scripts/streamlit_app.py`.
 
-The demonstration is `CLM-1004`. It uses an included synthetic claim, applies fixed coverage rules, retrieves policy/SOP passages with source references, calculates an indicative rate-card estimate, prepares a preliminary report, then pauses. The reviewer supplies an explicit decision; the graph resumes on the same thread and writes the decision to the audit ledger. The estimate is deterministic and is not an offer or payment authorization.
+Customers submit a request in Streamlit. A claims officer screens its evidence and policy flags, then registers it for assessment or returns it for more information. Registered claims use the existing assessment graph, which prepares an indicative report and pauses for a reviewer decision. The estimate is deterministic and is not an offer or payment authorization.
 
 ## End-to-end flow
 
@@ -53,13 +47,12 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| `src/knowledge_hub/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
-| `scripts/streamlit_app.py` | Persona-specific Chat, Claims, Review, and History screens |
-| `src/knowledge_hub/api.py` | Optional FastAPI wrapper for search, assessment, review, audit, and health |
-| `src/knowledge_hub/reliability.py` | Idempotent review request and durable SQLite decision audit |
+| `src/knowledge_hub/claims/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
+| `src/knowledge_hub/data/claim_intake.py` | Local SQLite customer submission queue and officer registration |
+| `scripts/streamlit_app.py` | Persona-specific Chat, File a claim, Claims, Claim intake, Review, and History screens |
+| `src/knowledge_hub/api/api.py` | Optional FastAPI wrapper for search, assessment, review, audit, and health |
+| `src/knowledge_hub/retrieve/reliability.py` | Idempotent review request and durable SQLite decision audit |
 | `scripts/ingest_claims_pack.py` | Rebuild only the dedicated synthetic claims Chroma collection |
-| `scripts/assessment_demo.py` | Human-readable pause and resume demonstration |
-| `scripts/release_checks.py` | Separate retrieval, tool, routing, review, and reliability scorecards |
 
 | Method | Use |
 |---|---|
@@ -70,11 +63,9 @@ flowchart TD
 | `POST /reviews/{review_id}/decision` | Resume the checkpoint with a reviewer decision |
 | `GET /cases/{claim_id}/audit` | Read recorded review history |
 
-## Scorecards and baseline
+## Verification
 
-The release checker keeps five independent counts so one passing area cannot hide a failure in another: 20 retrieval questions, 10 tool checks, 8 routing cases, 3 human-review branches, and 5 reliability cases. It saves the initial snapshot in `docs/reports/release_baseline.json` and subsequent results in `docs/reports/release_latest.json` with metric deltas.
-
-The release retrieval score is a reproducible lexical baseline; it is not a generated-answer faithfulness score. The chat retriever is dense + BM25 + RRF against Chroma. Re-run the release checks after changing data or code.
+Run `python -m pytest -q` for the current automated checks. The suite covers retrieval, claims intake, assessment/review, and the Streamlit/API contracts; it does not provide a production release scorecard.
 
 ## Local operations checklist
 

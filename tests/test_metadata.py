@@ -1,7 +1,7 @@
 # Import pytest for checking rejected filters and denied access.
 import pytest
 # Import the metadata filter and access-scope helpers.
-from knowledge_hub.metadata import build_access_filter, build_metadata_filter, metadata_search
+from knowledge_hub.retrieve.metadata import build_access_filter, build_metadata_filter, metadata_search
 
 # Store the last Chroma-style filter while returning one fake source record.
 class FakeVectorStore:

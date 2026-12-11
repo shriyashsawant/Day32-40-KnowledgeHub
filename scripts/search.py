@@ -1,7 +1,7 @@
 # Parse command-line options for similarity search.
 import argparse
 # Import the source-aware retrieval function.
-from knowledge_hub.service import search_collection
+from knowledge_hub.ingest.service import search_collection
 
 # Create a parser with one required natural-language query.
 parser = argparse.ArgumentParser(description="Search the saved KnowledgeHub collection.")

@@ -2,7 +2,7 @@
 
 ## Runtime architecture
 
-Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a supervisor/worker LangGraph in `src/knowledge_hub/chat_graph.py`. The supervisor extracts and validates one typed intent plan. It dispatches only selected workers in a fixed order; each worker is a LangChain `create_agent` with one scoped tool and a one-call limit. A writer produces the answer from the collected results.
+Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a supervisor/worker LangGraph in `src/knowledge_hub/api/chat_graph.py`. The supervisor extracts and validates one typed intent plan. It dispatches only selected workers in a fixed order; each worker is a LangChain `create_agent` with one scoped tool and a one-call limit. A writer produces the answer from the collected results.
 
 ```mermaid
 flowchart LR
@@ -28,16 +28,17 @@ The API has no authentication and is intended only for local synthetic-data trai
 
 ## Data and ingestion
 
-Run `python -m scripts.ingest_claims_pack` to ingest all 19 PDF originals listed by the dataset manifest: six policy PDFs, five SOP PDFs, and eight historical-claim PDFs. Text mirrors are not duplicated. `recursive_chunks()` preserves page metadata on every chunk. Each chunk carries document ID, source type, title, version, department, access level, source group, source ID, page number, and section.
+Run `python -m scripts.ingest_claims_pack` to ingest the PDF originals listed by the dataset manifest. Text mirrors are not duplicated. Chunking preserves page metadata on every chunk.
 
 The ingestion rebuilds only the `knowledgehub_claims` Chroma collection, reopens it, and verifies retrieval. The local build produced 19 source PDFs/pages and 31 chunks. Re-run ingestion when source PDFs or metadata change.
 
 Structured JSON is intentionally **not embedded**:
 
 - `claims.json` and `policies.json` are read for authoritative record details.
+- Customer submissions and officer-registered claims are stored separately in `data/knowledgehub_intake.sqlite`; registration adapts a row to the existing assessment claim shape without editing seed JSON.
 - `coverage_rules.json` drives deterministic coverage decisions.
 - `rate_card.json` drives deterministic indicative estimates.
-- workflow and evaluation JSON are fixtures for orchestration and tests.
+- workflow JSON provides fixtures for orchestration and tests.
 
 These records remain inspectable and exact; vector similarity is not used for rule calculations.
 
@@ -53,13 +54,15 @@ The supervisor returns a Pydantic-validated plan; Python normalizes IDs/labels, 
 
 ## Review workflow and persistence
 
-`assessment.py` implements assessment, deterministic coverage, evidence, estimate, and a human-review interrupt. FastAPI resumes the same checkpoint with reviewer input. `MemorySaver` checkpoints are process-local; the SQLite review ledger persists local decisions. These are distinct from chat tool execution.
+`src/knowledge_hub/claims/assessment.py` implements assessment, deterministic coverage, evidence, estimate, and a human-review interrupt. FastAPI resumes the same checkpoint with reviewer input. `MemorySaver` checkpoints are process-local; the SQLite review ledger persists local decisions. These are distinct from chat tool execution.
+
+Customer intake is a separate Streamlit form. Officers see a policy/evidence pre-check, then manually register a claim or hold it for information. A registered row is returned by `knowledge_hub.data.claims_data.get_claim()`, so the existing assessment route can process it like a seeded claim. Intake rows persist in SQLite; assessment checkpoints are still process-local.
 
 ## Local startup
 
 ```bash
 python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 python -m streamlit run scripts/streamlit_app.py
 ```
 

@@ -17,10 +17,10 @@ The Streamlit client posts to FastAPI `/chat`. FastAPI invokes the graph and ret
 
 ```bash
 python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 python -m streamlit run scripts/streamlit_app.py
 ```
 
 Port 8000 is also supported when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for Streamlit when selecting it.
 
-The optional ADK comparison remains separate from the main request path. SQLite review audit events persist locally; graph checkpoints are in memory. No authentication is configured, so the API is for local fictional-data training only.
+SQLite review audit events persist locally; graph checkpoints are in memory. No authentication is configured, so the API is for local fictional-data training only.
