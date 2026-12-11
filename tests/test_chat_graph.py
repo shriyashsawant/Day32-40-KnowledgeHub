@@ -2,7 +2,7 @@
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from knowledge_hub.chat_graph import CHAT_GRAPH, _content_as_text, _estimate_tool, answer_chat, route_question
+from knowledge_hub.chat_graph import CHAT_GRAPH, _claim_search_tool, _content_as_text, _estimate_tool, answer_chat, route_question
 from knowledge_hub.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
@@ -10,6 +10,45 @@ from scripts.ingest_claims_pack import load_claims_pdfs
 def test_route_sends_damage_cost_question_to_estimate_tool():
     state = route_question({"messages": [HumanMessage(content="my frotnbumper is damaged how much will it cost")]})
     assert state["route"] == "repair_estimate"
+
+
+def test_policy_number_for_damage_routes_to_structured_claim_lookup():
+    question = "what is the policy number for fire damage"
+    route = route_question({"messages": [HumanMessage(content=question)]})
+    assert route["route"] == "claim"
+
+    result = _claim_search_tool(question)
+    assert result["ok"] is True
+    assert result["claims"] == [{
+        "claim_id": "CLM-1010",
+        "policy_number": "POLICY-5010",
+        "damage_type": "fire_damage",
+        "reported_description": "Fire damage reported in engine compartment",
+        "claim_status": "registered",
+    }]
+
+
+def test_chat_answers_policy_number_from_claim_search(monkeypatch):
+    class FakeModel:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            if not any(getattr(message, "tool_calls", []) for message in messages):
+                return AIMessage(content="", tool_calls=[{
+                    "name": "claim_search",
+                    "args": {"query": "what is the policy number for fire damage"},
+                    "id": "call-claim-search",
+                    "type": "tool_call",
+                }])
+            return AIMessage(content="The fire-damage claim is CLM-1010 and its policy number is POLICY-5010.")
+
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    result = answer_chat("what is the policy number for fire damage")
+    assert result["route"] == "claim"
+    assert "POLICY-5010" in result["answer"]
+    assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
+    assert {"source": "policies.json", "page": "POLICY-5010"} in result["sources"]
 
 
 def test_json_rate_card_estimate_handles_adjacent_typo_and_missing_contractor():

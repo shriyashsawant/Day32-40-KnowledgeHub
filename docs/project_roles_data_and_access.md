@@ -172,23 +172,23 @@ For real RBAC, every protected endpoint must authorize on the server; derive rol
 
 ## What the chat tools do
 
-`src/knowledge_hub/chat_graph.py` classifies a question before exposing tools to the model:
+`src/knowledge_hub/chat_graph.py` classifies a question before exposing tools to the model. Questions asking for a **policy number, claim number, claim ID, or which policy/claim** are sent to the claim route before broad damage/cost keywords are considered. That lets “what is the policy number for fire damage?” use structured claims data instead of the repair-estimate tool.
 
 | Detected question | Tools bound to the model |
 |---|---|
 | Greeting | Direct fixed greeting; no model tool call |
 | General policy/procedure question | `knowledge_search` |
-| Claim ID, claim detail, or coverage question | `claim_details`, `claim_coverage`, `knowledge_search` |
+| Claim ID, claim detail, policy/claim lookup, or coverage question | `claim_details`, `claim_search`, `claim_coverage`, `knowledge_search` |
 | Repair, damage, bumper, cost, or estimate question | `repair_estimate` |
 
-The graph checks tool names again before execution. The model is instructed to use tool results, not invent facts. `claim_details` reads JSON; `claim_coverage` applies deterministic date/type/rule checks; `repair_estimate` uses the rate-card calculator. `knowledge_search` returns retrieved policy/SOP/history snippets (scope depends on the role filter) and citations.
+The graph checks tool names again before execution. The model is instructed to use tool results, not invent facts. `claim_details` reads a claim by ID; `claim_search` finds claims by ID or damage description and returns linked policy numbers; `claim_coverage` applies deterministic date/type/rule checks; `repair_estimate` uses the rate-card calculator. `knowledge_search` returns retrieved policy/SOP/history snippets (scope depends on the role filter) and citations.
 
 ```mermaid
 flowchart TD
     Q[Question] --> R{Keyword route}
     R -->|hello| G[Fixed greeting]
     R -->|policy / procedure| K[knowledge_search]
-    R -->|claim / coverage / CLM ID| C[claim_details + claim_coverage + search]
+    R -->|policy number / claim / coverage / CLM ID| C[claim_search + claim_details + claim_coverage + search]
     R -->|damage / repair / cost| E[repair_estimate]
     K --> V[Check tool is allowed for route]
     C --> V

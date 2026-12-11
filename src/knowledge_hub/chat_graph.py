@@ -2,6 +2,7 @@
 
 from difflib import SequenceMatcher
 import json
+import re
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -28,6 +29,10 @@ class SearchInput(BaseModel):
 
 class ClaimInput(BaseModel):
     claim_id: str = Field(min_length=1, max_length=32)
+
+
+class ClaimSearchInput(BaseModel):
+    query: str = Field(min_length=1, max_length=200)
 
 
 class EstimateInput(BaseModel):
@@ -68,6 +73,38 @@ def _document_search(question: str, role: str) -> list[dict]:
 
 def _claim_tool(claim_id: str) -> dict:
     return get_claim_details(claim_id)
+
+
+def _claim_search_tool(query: str) -> dict:
+    """Find synthetic claims by ID or damage description."""
+    claims = load_json("structured_data/claims.json")
+    claim_id = next(
+        (claim["claim_id"] for claim in claims if claim["claim_id"].casefold() in query.casefold()),
+        None,
+    )
+    if claim_id:
+        matches = [claim for claim in claims if claim["claim_id"] == claim_id]
+    else:
+        query_words = set(re.findall(r"[a-z0-9]+", query.casefold()))
+        matches = []
+        for claim in claims:
+            damage_words = set(re.findall(r"[a-z0-9]+", claim["damage_type"].replace("_", " ")))
+            if damage_words.issubset(query_words):
+                matches.append(claim)
+    return {
+        "ok": bool(matches),
+        "claims": [
+            {
+                "claim_id": claim["claim_id"],
+                "policy_number": claim["policy_number"],
+                "damage_type": claim["damage_type"],
+                "reported_description": claim["reported_description"],
+                "claim_status": claim["claim_status"],
+            }
+            for claim in matches
+        ],
+        "message": None if matches else "No synthetic claim matched that ID or damage description.",
+    }
 
 
 def _coverage_tool(claim_id: str) -> dict:
@@ -135,6 +172,12 @@ def _build_tools(role: str) -> dict[str, StructuredTool]:
             description="Look up an exact synthetic claim ID in the structured claims JSON.",
             args_schema=ClaimInput,
         ),
+        "claim_search": StructuredTool.from_function(
+            func=_claim_search_tool,
+            name="claim_search",
+            description="Find synthetic claims by claim ID or damage description and return their linked policy numbers. Use when the user asks which claim or policy is associated with a damage type.",
+            args_schema=ClaimSearchInput,
+        ),
         "claim_coverage": StructuredTool.from_function(
             func=_coverage_tool,
             name="claim_coverage",
@@ -158,6 +201,11 @@ def route_question(state: ChatState) -> dict:
         route = "empty"
     elif normalized.strip() in {"hi", "hello", "hey", "hello!", "hi!"}:
         route = "greeting"
+    elif any(term in normalized for term in (
+        "policy number", "policy no", "policy id", "which policy",
+        "claim number", "claim id", "which claim", "claim reference",
+    )):
+        route = "claim"
     elif any(term in normalized for term in ("cost", "price", "estimate", "repair", "bumper", "damaged", "damage")):
         route = "repair_estimate"
     elif any(term in normalized for term in ("coverage", "covered", "claim status", "claim details")) or "clm-" in normalized:
@@ -187,7 +235,7 @@ def _agent(state: ChatState) -> dict:
     route = state.get("route", "knowledge")
     allowed = {
         "knowledge": ["knowledge_search"],
-        "claim": ["claim_details", "claim_coverage", "knowledge_search"],
+        "claim": ["claim_details", "claim_search", "claim_coverage", "knowledge_search"],
         "repair_estimate": ["repair_estimate"],
     }.get(route, ["knowledge_search"])
     tools = [tool_map[name] for name in allowed]
@@ -215,7 +263,7 @@ def _execute_tools(state: ChatState) -> dict:
     tools = _build_tools(role)
     allowed_by_route = {
         "knowledge": {"knowledge_search"},
-        "claim": {"claim_details", "claim_coverage", "knowledge_search"},
+        "claim": {"claim_details", "claim_search", "claim_coverage", "knowledge_search"},
         "repair_estimate": {"repair_estimate"},
     }.get(state.get("route", ""), set())
     last = state["messages"][-1]
@@ -285,6 +333,12 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
                 continue
         elif message.name == "claim_details" and tool_result.get("ok"):
             sources.append({"source": "claims.json", "page": tool_result["claim"]["claim_id"]})
+        elif message.name == "claim_search":
+            for claim in tool_result.get("claims", []):
+                sources.extend([
+                    {"source": "claims.json", "page": claim["claim_id"]},
+                    {"source": "policies.json", "page": claim["policy_number"]},
+                ])
         elif message.name == "claim_coverage":
             claim = tool_result.get("claim", {})
             coverage = tool_result.get("coverage", {})
