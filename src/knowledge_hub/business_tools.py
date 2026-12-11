@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 # Import LangChain's schema-aware tool wrapper.
 from langchain_core.tools import StructuredTool
-# Import the Day 34 metadata-aware search function for app-controlled source scope.
+# Import metadata-aware search for app-controlled source scope.
 from knowledge_hub.metadata import metadata_search
 
 # Describe the input accepted by the synthetic policy lookup tool.
@@ -73,13 +73,13 @@ def calculate(operation: Literal["add", "multiply"], first: float, second: float
     # Multiply the numbers for the other allowed operation.
     return {"operation": operation, "result": first * second}
 
-# Build and return the four validated tools that the Day 35 agent can call.
+# Build and return the validated tools that the agent can call.
 def build_tools() -> list[StructuredTool]:
     # Wrap policy lookup with its typed input schema and a clear description.
     lookup_tool = StructuredTool.from_function(func=policy_lookup, name="policy_lookup", description="Look up one synthetic remote-work or delayed-baggage policy.", args_schema=PolicyLookupInput)
     # Wrap deterministic coverage rules separately from model reasoning.
     coverage_tool = StructuredTool.from_function(func=coverage_check, name="coverage_check", description="Check the synthetic delayed-baggage rule using amount and evidence flags.", args_schema=CoverageCheckInput)
-    # Expose Day 32 source-backed RAG search as one simple function.
+    # Expose source-backed RAG search as one simple function.
     search_tool = StructuredTool.from_function(func=knowledge_search, name="knowledge_search", description="Search KnowledgeHub documents and return short passages with source citations.", args_schema=KnowledgeSearchInput)
     # Expose simple arithmetic for the no-policy deterministic demonstration.
     calculator_tool = StructuredTool.from_function(func=calculate, name="calculate", description="Add or multiply two numbers for a simple deterministic request.", args_schema=CalculatorInput)

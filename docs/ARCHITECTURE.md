@@ -9,9 +9,9 @@
 | `vector_store.py`, `retrieval.py` | Persist vectors and retrieve with dense, BM25, or hybrid RRF |
 | `claims_service.py` | Read structured claims/policy/rule JSON and search the indexed PDF corpus |
 | `chat_graph.py` | Route requests, bind allowed tools to Gemini, execute validated tool calls in LangGraph |
-| `day40_api.py` | Host chat and review endpoints; invoke the graph and return citations |
-| `scripts/day40_streamlit_app.py` | Browser UI; sends chat requests to FastAPI |
-| `day40_release.py`, `day39_reliability.py` | Preliminary claim assessment, human-review pause, and local audit ledger |
+| `api.py` | Host chat and review endpoints; invoke the graph and return citations |
+| `scripts/streamlit_app.py` | Browser UI; sends chat requests to FastAPI |
+| `assessment.py`, `reliability.py` | Preliminary claim assessment, human-review pause, and local audit ledger |
 
 ## Chat request flow
 

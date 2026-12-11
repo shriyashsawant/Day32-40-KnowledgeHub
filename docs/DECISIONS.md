@@ -12,14 +12,14 @@
 | Replace the named collection on each ingest | Keeps sample reruns straightforward and deterministic | Do not use this behavior when multiple batches must accumulate |
 | Keep the app local and route-specific | Synthetic training data and the requested FastAPI/LangGraph flow | No persistent memory, external tool protocol, Redis, or production GraphRAG service is included |
 
-## Day 34
+## project phase
 
 - Parse only flat Markdown front matter so the metadata example stays understandable without a YAML dependency.
 - Use exact-match AND filters for source group and document type, then add an application-controlled allowed-group clause. Relevance filters are not authorization; production code must build the scope from a verified user identity.
 - Keep short conversational turns in a process-local map keyed by session ID. This demonstrates context resolution and session isolation without persistent memory infrastructure.
 - Use a short hand-checked triple list with source text and file provenance rather than an LLM extraction pipeline or graph database. This makes graph traversal reproducible and exposes the proof-of-concept limits.
 
-## Day 35
+## project phase
 
 - Register business functions through Pydantic schemas and execute them only through an application-side allowlist. Model output never runs as code.
 - Keep the Gemini tool loop bounded and trace the model request, Python execution, and returned result separately.

@@ -3,7 +3,7 @@ from collections.abc import Mapping, Sequence
 # Import the shared persistent vector collection.
 from knowledge_hub.vector_store import open_vector_store
 
-# Restrict filters to the fields deliberately used in the Day 34 example.
+# Restrict filters to fields explicitly supported by the application.
 ALLOWED_FILTER_FIELDS = {"source_group", "document_type", "effective_date", "department", "access_level"}
 
 # Build a Chroma filter that applies all requested values with logical AND.

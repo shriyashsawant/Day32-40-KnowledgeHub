@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 # Describe the small local package so scripts can import it after editable install.
 [project]
-name = "knowledgehub-day32-40"
+name = "knowledgehub"
 version = "0.1.0"
 description = "A simple, source-aware document ingestion and retrieval learning project."
 requires-python = ">=3.11"

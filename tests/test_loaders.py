@@ -23,7 +23,7 @@ def test_missing_file_has_clear_error(tmp_path):
 
 # Check that flat Markdown front matter becomes searchable metadata rather than document text.
 def test_markdown_front_matter_is_preserved_as_metadata(tmp_path):
-    # Create a small enterprise Markdown policy with the Day 34 fields.
+    # Create a small enterprise Markdown policy with the project phase fields.
     file_path = tmp_path / "remote_work.md"
     # Write the metadata header and a short policy body.
     file_path.write_text("---\nsource_group: hr\ndocument_type: employee_policy\neffective_date: 2026-01-01\n---\nEmployees may work remotely.", encoding="utf-8")

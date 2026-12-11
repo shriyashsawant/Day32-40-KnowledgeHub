@@ -12,10 +12,10 @@ from langchain_core.output_parsers import StrOutputParser
 from knowledge_hub.settings import CHAT_MODEL
 # Import baseline and hybrid retrieval functions.
 from knowledge_hub.retrieval import dense_search, hybrid_search, sparse_search
-# Import Day 34 metadata filtering for scoped conversational retrieval.
+# Import metadata filtering for scoped conversational retrieval.
 from knowledge_hub.metadata import metadata_search
 # Import the citation-preserving response used when Gemini is unavailable.
-from knowledge_hub.day39_reliability import citation_fallback
+from knowledge_hub.reliability import citation_fallback
 
 # Format every retrieved passage with source and page labels for citations.
 def format_context(documents) -> str:
@@ -62,11 +62,11 @@ def answer_question(question: str, mode: str = "hybrid", limit: int = 5, model=N
     # Reject non-positive result counts before making a request.
     if limit < 1:
         raise ValueError("limit must be at least 1")
-    # Keep the original question for generation while allowing Day 34 to add context for search.
+    # Keep the original question for generation while allowing search context.
     search_query = retrieval_query or question
     # Retrieve a bounded candidate list directly from the selected retriever.
     candidate_limit = limit
-    # Apply Day 34 metadata and access constraints whenever a scope was supplied.
+        # Apply metadata and access constraints whenever a scope was supplied.
     if metadata_filters is not None or allowed_groups is not None:
         # Search only inside the caller's explicit scope before generation sees text.
         documents = metadata_search(search_query, candidate_limit, metadata_filters, allowed_groups, store)

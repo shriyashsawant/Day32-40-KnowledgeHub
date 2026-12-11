@@ -7,7 +7,7 @@ from pathlib import Path
 # Import Chroma and LangChain documents for local vector persistence.
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-# Reuse the Day 32 PDF loader and simple recursive chunker.
+# Reuse the project phase PDF loader and simple recursive chunker.
 from knowledge_hub.chunking import recursive_chunks
 from knowledge_hub.loaders import load_one_file
 # Reuse settings, source manifest and the configured Gemini embedding provider.
@@ -62,7 +62,7 @@ def main() -> None:
     chunks = recursive_chunks(documents, chunk_size=700, chunk_overlap=100)
     # Use the same configured model for indexing and later search.
     embeddings = make_embeddings()
-    # Open a dedicated collection so existing Day 32 examples stay intact.
+    # Open a dedicated collection so existing project phase examples stay intact.
     store = Chroma(collection_name=COLLECTION_NAME, embedding_function=embeddings, persist_directory=str(CHROMA_PATH))
     # Delete prior rows first so a repeated run creates no duplicates.
     existing = store.get(include=[])

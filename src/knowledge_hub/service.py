@@ -2,7 +2,7 @@
 from pathlib import Path
 # Import the standard LangChain document type for type hints.
 from langchain_core.documents import Document
-# Import both Day 32 chunking experiments.
+# Import the available chunking strategies.
 from knowledge_hub.chunking import recursive_chunks, semantic_chunks
 # Import the folder loader and its failure report.
 from knowledge_hub.loaders import load_folder

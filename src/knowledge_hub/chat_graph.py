@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from knowledge_hub.claims_data import get_claim, load_json
 from knowledge_hub.claims_service import get_claim_details, lookup_policy_coverage, search_claim_documents
-from knowledge_hub.day40_release import calculate_estimate
+from knowledge_hub.assessment import calculate_estimate
 from knowledge_hub.settings import CHAT_MODEL
 
 

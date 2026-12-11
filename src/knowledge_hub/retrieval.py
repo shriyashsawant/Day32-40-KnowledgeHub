@@ -6,7 +6,7 @@ from copy import deepcopy
 from langchain_core.documents import Document
 # Import BM25, a simple sparse keyword-ranking algorithm.
 from rank_bm25 import BM25Okapi
-# Reuse the persistent vector collection from Day 32.
+# Reuse the configured persistent vector collection.
 from knowledge_hub.vector_store import open_vector_store
 
 # Convert text to lowercase words and preserve simple ID-like tokens.
@@ -21,7 +21,7 @@ def document_key(document: Document) -> tuple[str, str, str]:
 
 # Retrieve passages by vector similarity using the original question.
 def dense_search(question: str, limit: int = 8, store=None, metadata_filter: dict | None = None) -> list[Document]:
-    # Open the saved Day 32 Chroma collection when a store was not supplied.
+    # Open the saved Chroma collection when a store was not supplied.
     vector_store = store or open_vector_store()
     # Get the closest passages while keeping metadata for citations.
     matches = vector_store.similarity_search_with_score(question, k=limit, filter=metadata_filter)

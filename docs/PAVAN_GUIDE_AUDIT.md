@@ -20,9 +20,9 @@ This page records the current repository behavior rather than treating an older 
 | Chroma storage and hybrid retrieval | `vector_store.py`, `retrieval.py`, `claims_service.py` |
 | JSON-backed claim and coverage tools | `claims_data.py`, `claims_service.py`, `chat_graph.py` |
 | Routing, model tool binding, and conditional execution | `chat_graph.py` |
-| HTTP chat/review endpoints | `day40_api.py` |
-| Browser client | `scripts/day40_streamlit_app.py` |
-| Human-review and audit | `day40_release.py`, `day39_reliability.py` |
+| HTTP chat/review endpoints | `api.py` |
+| Browser client | `scripts/streamlit_app.py` |
+| Human-review and audit | `assessment.py`, `reliability.py` |
 
 ## Verification
 
