@@ -16,7 +16,7 @@ from scripts.ingest_claims_pack import load_claims_pdfs
 
 
 def test_claim_lookup_finds_fire_claim_and_its_policy_number():
-    result = _claim_lookup_tool(damage_type="fire_damage")
+    result = _claim_lookup_tool(damage_type="fire damage")
     assert result["ok"] is True
     assert result["claims"][0]["claim_id"] == "CLM-1010"
     assert result["claims"][0]["policy_number"] == "POLICY-5010"
@@ -53,6 +53,28 @@ def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
     assert result["route"] == "tool_agent"
     assert "POLICY-5010" in result["answer"]
     assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
+
+
+def test_repeated_tool_calls_stop_with_a_helpful_response(monkeypatch):
+    calls = []
+
+    class RepeatingModel:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            calls.append(1)
+            return AIMessage(content="", tool_calls=[{
+                "name": "claim_lookup",
+                "args": {"damage_type": "fire damage"},
+                "id": f"repeat-{len(calls)}",
+                "type": "tool_call",
+            }])
+
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: RepeatingModel())
+    result = answer_chat("what is the policy number for fire damage")
+    assert len(calls) == 4
+    assert "couldn't complete" in result["answer"]
 
 
 def test_json_rate_card_estimate_loads_claim_inputs_from_claim_id():

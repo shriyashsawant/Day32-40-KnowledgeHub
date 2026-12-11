@@ -18,6 +18,11 @@ from knowledge_hub.settings import CHAT_MODEL
 class ChatState(TypedDict, total=False):
     messages: Annotated[list, add_messages]
     role: str
+    tool_rounds: int
+
+
+# Avoid an unbounded model/tool cycle if the model keeps retrying.
+MAX_TOOL_ROUNDS = 3
 
 
 # These schemas tell the model exactly which fields each tool needs.
@@ -66,16 +71,22 @@ def _document_search(question: str, role: str) -> list[dict]:
     return search_claim_documents(question, role, top_k=5)
 
 
+def _normalize(value: str) -> str:
+    """Make simple labels like 'fire damage' match JSON value 'fire_damage'."""
+    return value.strip().casefold().replace("-", "_").replace(" ", "_")
+
+
 def _claim_lookup_tool(claim_id: str | None = None, damage_type: str | None = None) -> dict:
     """Find sample claims using fields extracted by the model."""
     if not claim_id and not damage_type:
         return {"ok": False, "error_code": "INVALID_ARGUMENT", "message": "Provide claim_id or damage_type."}
-    # Match the extracted values exactly; do not parse user text in this tool.
+    # Match structured fields exactly after normalizing spaces and hyphens.
     claims = load_json("structured_data/claims.json")
+    damage_type = _normalize(damage_type) if damage_type else None
     matches = [
         claim for claim in claims
-        if (not claim_id or claim["claim_id"].casefold() == claim_id.casefold())
-        and (not damage_type or claim["damage_type"].casefold() == damage_type.casefold())
+        if (not claim_id or claim["claim_id"].casefold() == claim_id.strip().casefold())
+        and (not damage_type or claim["damage_type"].casefold() == damage_type)
     ]
     return {"ok": bool(matches), "claims": matches}
 
@@ -94,6 +105,16 @@ def _rate_card_estimate_tool(
     damage_type = damage_type or (claim or {}).get("damage_type")
     vehicle_type = vehicle_type or (claim or {}).get("vehicle_type")
     severity = severity or (claim or {}).get("severity")
+    rate_card = load_json("structured_data/rate_card.json")
+    damage_type = _normalize(damage_type) if damage_type else None
+    vehicle_type = next(
+        (value for value in rate_card["labour_rate_per_hour"] if value.casefold() == (vehicle_type or "").strip().casefold()),
+        vehicle_type,
+    )
+    severity = next(
+        (value for value in rate_card["severity_multiplier"] if value.casefold() == (severity or "").strip().casefold()),
+        severity,
+    )
     missing = [
         name for name, value in (
             ("damage_type", damage_type),
@@ -183,7 +204,9 @@ def _agent(state: ChatState) -> dict:
         "five tools: claim_lookup reads claims.json; rate_card_estimate calculates from the JSON rate card; "
         "policy_lookup reads policies.json; coverage_check applies the JSON coverage rules; document_retrieval "
         "searches policy/SOP PDFs. There is no keyword intent router. Extract typed arguments from the user's "
-        "request and call more than one tool when needed. Use tool results for factual "
+        "request and call more than one tool when needed. Damage types use labels such as fire_damage; spaces "
+        "and hyphens are accepted too. After receiving a tool result, use it to answer instead of repeating "
+        "the same call. Use tool results for factual "
         "answers; do not invent claim details, costs, policies, or citations. For factual questions, call the "
         "appropriate tool(s). If required estimate fields are missing, ask the user rather than guessing. "
         "Cite PDF evidence as [document_id, page/section] and structured data as [filename, record ID]. "
@@ -195,7 +218,11 @@ def _agent(state: ChatState) -> dict:
 
 def _after_agent(state: ChatState) -> str:
     last = state.get("messages", [])[-1] if state.get("messages") else None
-    return "execute_tools" if isinstance(last, AIMessage) and last.tool_calls else "end"
+    if not isinstance(last, AIMessage) or not last.tool_calls:
+        return "end"
+    if state.get("tool_rounds", 0) >= MAX_TOOL_ROUNDS:
+        return "tool_limit"
+    return "execute_tools"
 
 
 def _execute_tools(state: ChatState) -> dict:
@@ -217,7 +244,12 @@ def _execute_tools(state: ChatState) -> dict:
             except Exception as error:
                 result = {"error": str(error)}
         results.append(ToolMessage(content=json.dumps(result, default=str), name=name, tool_call_id=call["id"]))
-    return {"messages": results}
+    return {"messages": results, "tool_rounds": state.get("tool_rounds", 0) + 1}
+
+
+def _tool_limit_response(state: ChatState) -> dict:
+    """Give the user a useful fallback instead of raising a recursion error."""
+    return {"messages": [AIMessage(content="I couldn't complete that lookup after several tool attempts. Please try a claim ID or a more specific question.")]}
 
 
 def _build_chat_graph():
@@ -225,9 +257,15 @@ def _build_chat_graph():
     graph = StateGraph(ChatState)
     graph.add_node("agent", _agent)
     graph.add_node("execute_tools", _execute_tools)
+    graph.add_node("tool_limit", _tool_limit_response)
     graph.add_edge(START, "agent")
-    graph.add_conditional_edges("agent", _after_agent, {"execute_tools": "execute_tools", "end": END})
+    graph.add_conditional_edges("agent", _after_agent, {
+        "execute_tools": "execute_tools",
+        "tool_limit": "tool_limit",
+        "end": END,
+    })
     graph.add_edge("execute_tools", "agent")
+    graph.add_edge("tool_limit", END)
     return graph.compile()
 
 
@@ -240,7 +278,7 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
         raise ValueError("question cannot be empty")
     result = CHAT_GRAPH.invoke(
         {"messages": [HumanMessage(content=question)], "role": role},
-        config={"recursion_limit": 12},
+        config={"recursion_limit": 16},
     )
     messages = result.get("messages", [])
     answer = _content_as_text(messages[-1].content) if messages else "I could not generate an answer."
