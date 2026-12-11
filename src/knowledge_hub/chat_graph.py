@@ -47,6 +47,19 @@ def _normalize(value: str) -> str:
     return value.strip().casefold().replace("-", "_").replace(" ", "_")
 
 
+def _content_as_text(content: object) -> str:
+    """Convert Gemini's text blocks to a normal string for the UI."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(
+            str(item.get("text", "")) if isinstance(item, dict) else str(item)
+            for item in content
+            if not isinstance(item, dict) or "text" in item
+        )
+    return str(content)
+
+
 def _claim_lookup(claim_id: str | None = None, damage_type: str | None = None) -> dict:
     """Find claims by exact ID or normalized damage type."""
     if not claim_id and not damage_type:
@@ -220,7 +233,8 @@ def _write_answer(state: ChatState) -> dict:
     instructions = (
         "Answer the user's question using only the supplied tool results. Never invent values. "
         "If the results are empty or incomplete, say what information is missing. Cite PDF sources "
-        "as [document_id, page/section] and JSON records as [filename, record ID]. Keep the answer concise."
+        "or JSON records only when they appear in the supplied results. Do not invent citation labels; "
+        "the application will append source citations from the actual tool results. Keep the answer concise."
     )
     prompt = (
         f"User question: {state['messages'][-1].content}\n\n"
@@ -305,8 +319,16 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
         "role": role,
     })
     messages = result.get("messages", [])
-    answer = messages[-1].content if messages else "I could not generate an answer."
-    if not isinstance(answer, str):
-        answer = str(answer)
+    answer = _content_as_text(messages[-1].content) if messages else "I could not generate an answer."
     sources = _sources_from_results(result.get("tool_results", {}))
+    # Add citations from actual tool results if the writer omitted them.
+    missing = [source for source in sources if f"[{source['source']}" not in answer]
+    if missing:
+        citations = ", ".join(
+            f"[{source['source']}, {source['page']}]"
+            if source["source"].endswith(".json")
+            else f"[{source['source']}, page {source['page']}]"
+            for source in missing
+        )
+        answer = f"{answer.rstrip()}\n\nSources: {citations}"
     return {"answer": answer, "route": "deterministic_workflow", "sources": sources}

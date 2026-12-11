@@ -6,6 +6,7 @@ from knowledge_hub.chat_graph import (
     CHAT_GRAPH,
     RequestPlan,
     _claim_lookup,
+    _content_as_text,
     _coverage_check,
     _policy_lookup,
     _rate_card_estimate,
@@ -30,6 +31,10 @@ def test_claim_lookup_finds_fire_claim_and_its_policy_number():
     assert result["claims"][0]["policy_number"] == "POLICY-5010"
 
 
+def test_gemini_text_blocks_are_rendered_as_plain_text():
+    assert _content_as_text([{"type": "text", "text": "A normal answer."}]) == "A normal answer."
+
+
 def test_policy_and_coverage_tools_read_json_records():
     assert _policy_lookup("POLICY-5010")["policy"]["policy_number"] == "POLICY-5010"
     result = _coverage_check("CLM-1010")
@@ -52,6 +57,7 @@ def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
     assert result["route"] == "deterministic_workflow"
     assert "POLICY-5010" in result["answer"]
     assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
+    assert "[claims.json, CLM-1010]" in result["answer"]
 
 
 def test_specialist_graph_runs_a_fixed_sequence_without_react_loop(monkeypatch):
