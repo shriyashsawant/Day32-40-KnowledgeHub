@@ -117,8 +117,8 @@ sequenceDiagram
     Map-->>UI: allowed_groups list for display
     UI->>API: question + derived role string
     API->>Graph: answer_chat(question, role)
-    Graph->>Graph: check role allow-list; bind route-specific tools
-    Graph->>Search: role + query
+    Graph->>Graph: check role allow-list; bind five typed tools
+    Graph->>Search: model-selected query + role
     Search->>Search: map role to allowed source_type values
     Search-->>Graph: retrieved snippets
     Graph-->>API: answer + source references
@@ -172,31 +172,37 @@ For real RBAC, every protected endpoint must authorize on the server; derive rol
 
 ## What the chat tools do
 
-`src/knowledge_hub/chat_graph.py` classifies a question before exposing tools to the model. Questions asking for a **policy number, claim number, claim ID, or which policy/claim** are sent to the claim route before broad damage/cost keywords are considered. That lets “what is the policy number for fire damage?” use structured claims data instead of the repair-estimate tool.
+There is no keyword-based chat triage. The LLM sees the complete question and all five typed tools, extracts their arguments, and chooses one or more. Python validates the arguments and performs deterministic data access/calculation.
 
-| Detected question | Tools bound to the model |
-|---|---|
-| Greeting | Direct fixed greeting; no model tool call |
-| General policy/procedure question | `knowledge_search` |
-| Claim ID, claim detail, policy/claim lookup, or coverage question | `claim_details`, `claim_search`, `claim_coverage`, `knowledge_search` |
-| Repair, damage, bumper, cost, or estimate question | `repair_estimate` |
+| Tool | Data source | What it does |
+|---|---|---|
+| `claim_lookup` | `claims.json` | Finds claim records by exact ID or extracted damage type |
+| `rate_card_estimate` | `claims.json`, `rate_card.json` | Loads estimate inputs from a claim ID or uses extracted damage, vehicle, and severity fields |
+| `policy_lookup` | `policies.json` | Looks up policy dates, type, status, deductible, and insured value |
+| `coverage_check` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
+| `document_retrieval` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure questions |
 
-The graph checks tool names again before execution. The model is instructed to use tool results, not invent facts. `claim_details` reads a claim by ID; `claim_search` finds claims by ID or damage description and returns linked policy numbers; `claim_coverage` applies deterministic date/type/rule checks; `repair_estimate` uses the rate-card calculator. `knowledge_search` returns retrieved policy/SOP/history snippets (scope depends on the role filter) and citations.
+For example, the LLM extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” and calls `claim_lookup`; the matching claim row contains `POLICY-5010`. For a coverage question, the model can first call `claim_lookup`, then `coverage_check` and `document_retrieval`. The graph validates every requested tool name and returns tool results to the LLM for a grounded answer.
 
 ```mermaid
 flowchart TD
-    Q[Question] --> R{Keyword route}
-    R -->|hello| G[Fixed greeting]
-    R -->|policy / procedure| K[knowledge_search]
-    R -->|policy number / claim / coverage / CLM ID| C[claim_search + claim_details + claim_coverage + search]
-    R -->|damage / repair / cost| E[repair_estimate]
-    K --> V[Check tool is allowed for route]
+    Q[Complete question] --> LLM[LLM interprets intent and extracts fields]
+    LLM -->|claim facts| C[claim_lookup]
+    LLM -->|repair cost| E[rate_card_estimate]
+    LLM -->|policy record| P[policy_lookup]
+    LLM -->|coverage rules| COVER[coverage_check]
+    LLM -->|PDF wording| K[document_retrieval]
+    K --> V[Validate tool name and typed arguments]
     C --> V
     E --> V
-    V --> M[Model explains returned facts and citations]
+    P --> V
+    COVER --> V
+    V --> DATA[Read PDFs or JSON / calculate rate]
+    DATA --> LLM
+    LLM --> A[Grounded answer and citations]
 ```
 
-This router is intentionally simple and keyword-based. It is not an authorization policy and its estimate route can find sample claims by matching damage type; it should not be interpreted as a personalized quote.
+The model selects tools; the application—not the model—owns the data lookup, coverage rules, rate calculation, role-filtered retrieval, and tool allow-list. Estimates remain training-only, not personalized quotes.
 
 ## Preliminary assessment and review lifecycle
 
@@ -221,8 +227,8 @@ The implementation is in `src/knowledge_hub/assessment.py`. It loads a claim, ch
 ### Where a bumper estimate comes from
 
 ```text
-Question → chat route → repair_estimate tool
-         → match damage type or a sample claim ID
+Question → LLM extracts claim_id or estimate fields
+         → rate_card_estimate tool
          → rate_card.json: parts + labour hours × vehicle-class rate
          → severity multiplier → tax → indicative INR total
 ```

@@ -2,19 +2,22 @@
 
 ## Runtime architecture
 
-Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a LangGraph graph in `src/knowledge_hub/chat_graph.py`. The graph routes greetings directly and routes document, claim, and repair questions to route-specific tool sets. Gemini is bound to those typed tools. Conditional graph edges execute tool calls through an allowlisted executor and return results to the model for a grounded answer.
+Streamlit is a thin browser client. It posts chat turns to FastAPI `/chat`; FastAPI invokes a LangGraph graph in `src/knowledge_hub/chat_graph.py`. Gemini interprets each complete request and chooses among five typed tools: claim lookup, rate-card estimate, policy lookup, coverage check, and PDF document retrieval. Conditional graph edges execute tool calls through a fixed allowlisted executor and return results to the model for a grounded answer.
 
 ```mermaid
 flowchart LR
   UI[Streamlit] --> API[FastAPI]
-  API --> ROUTE[LangGraph route function]
-  ROUTE -->|document| LLM[Gemini with bound tools]
-  ROUTE -->|claim or coverage| LLM
-  ROUTE -->|repair estimate| LLM
-  LLM -->|knowledge_search| RET[Chroma dense + BM25 + RRF]
-  LLM -->|claim / coverage / estimate| JSON[Structured JSON tools]
-  RET --> EXEC[Route-validated tool executor]
-  JSON --> EXEC
+  API --> LLM[Gemini interprets question and extracts fields]
+  LLM -->|document_retrieval| RET[Chroma dense + BM25 + RRF]
+  LLM -->|claim_lookup| CLAIM[Claims JSON]
+  LLM -->|rate_card_estimate| RATE[Rate-card JSON]
+  LLM -->|policy_lookup| POLICY[Policy JSON]
+  LLM -->|coverage_check| COVER[Coverage rules JSON]
+  RET --> EXEC[Fixed allowlisted tool executor]
+  CLAIM --> EXEC
+  RATE --> EXEC
+  POLICY --> EXEC
+  COVER --> EXEC
   EXEC --> LLM
   LLM --> API
   API --> UI
@@ -45,7 +48,7 @@ BM25 is built over the filtered chunk corpus per query in this learning implemen
 
 ## Structured tool flow
 
-The route function selects one of greeting, document, claim/coverage, or estimate routes. `chat_graph.py` binds the corresponding Pydantic-validated tools to Gemini. Model tool calls are checked against the selected route before the Python functions execute. Claim lookups and coverage checks are deterministic; repair totals come from the JSON rate card and are explicitly indicative. The sample data does not identify an assigned contractor, so the tool reports that absence.
+There is no keyword route function. `chat_graph.py` binds all five Pydantic-validated tools to Gemini; the model chooses tools and extracts arguments from the user request. Python validates tool names and schemas before execution. The JSON lookups and coverage/rate calculations are deterministic; repair totals are explicitly indicative.
 
 ## Review workflow and persistence
 

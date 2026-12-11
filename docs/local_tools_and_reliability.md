@@ -2,7 +2,7 @@
 
 ## Tool execution
 
-The project uses local Python tools and LangGraph directly; it does not include an MCP server/client. `chat_graph.py` classifies the request, selects an allowed tool set, binds that set to the chat model, and conditionally routes model tool calls through an application-side executor. The executor validates every requested tool against the selected route before execution.
+The project uses local Python tools and LangGraph directly; it does not include an MCP server/client. `chat_graph.py` sends the complete request and five typed tools to the chat model. The model selects tools and extracts arguments; the application-side executor validates tool names against the fixed tool set before execution.
 
 The Streamlit client posts to FastAPI `/chat`. FastAPI invokes the graph and returns the final answer plus citations. The model is not exposed to arbitrary Python or filesystem access.
 

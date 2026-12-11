@@ -1,66 +1,78 @@
-"""Tests for deterministic LangGraph routing and tool execution."""
+"""Tests for LLM-led tool selection and deterministic tool execution."""
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from knowledge_hub.chat_graph import CHAT_GRAPH, _claim_search_tool, _content_as_text, _estimate_tool, answer_chat, route_question
+from knowledge_hub.chat_graph import (
+    CHAT_GRAPH,
+    _claim_lookup_tool,
+    _content_as_text,
+    _coverage_check_tool,
+    _policy_lookup_tool,
+    _rate_card_estimate_tool,
+    answer_chat,
+)
 from knowledge_hub.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
 
-def test_route_sends_damage_cost_question_to_estimate_tool():
-    state = route_question({"messages": [HumanMessage(content="my frotnbumper is damaged how much will it cost")]})
-    assert state["route"] == "repair_estimate"
-
-
-def test_policy_number_for_damage_routes_to_structured_claim_lookup():
-    question = "what is the policy number for fire damage"
-    route = route_question({"messages": [HumanMessage(content=question)]})
-    assert route["route"] == "claim"
-
-    result = _claim_search_tool(question)
+def test_claim_lookup_finds_fire_claim_and_its_policy_number():
+    result = _claim_lookup_tool(damage_type="fire_damage")
     assert result["ok"] is True
-    assert result["claims"] == [{
-        "claim_id": "CLM-1010",
-        "policy_number": "POLICY-5010",
-        "damage_type": "fire_damage",
-        "reported_description": "Fire damage reported in engine compartment",
-        "claim_status": "registered",
-    }]
+    assert result["claims"][0]["claim_id"] == "CLM-1010"
+    assert result["claims"][0]["policy_number"] == "POLICY-5010"
 
 
-def test_chat_answers_policy_number_from_claim_search(monkeypatch):
+def test_policy_and_coverage_tools_read_json_records():
+    assert _policy_lookup_tool("POLICY-5010")["policy"]["policy_number"] == "POLICY-5010"
+    result = _coverage_check_tool("CLM-1010")
+    assert result["coverage"]["coverage_result"] == "needs_review"
+
+
+def test_chat_answers_policy_number_with_claim_lookup(monkeypatch):
     class FakeModel:
         def bind_tools(self, tools):
+            self.tool_names = {tool.name for tool in tools}
             return self
 
         def invoke(self, messages):
             if not any(getattr(message, "tool_calls", []) for message in messages):
+                assert self.tool_names == {
+                    "claim_lookup", "rate_card_estimate", "policy_lookup",
+                    "coverage_check", "document_retrieval",
+                }
                 return AIMessage(content="", tool_calls=[{
-                    "name": "claim_search",
-                    "args": {"query": "what is the policy number for fire damage"},
-                    "id": "call-claim-search",
+                    "name": "claim_lookup",
+                    "args": {"damage_type": "fire_damage"},
+                    "id": "call-claim-lookup",
                     "type": "tool_call",
                 }])
             return AIMessage(content="The fire-damage claim is CLM-1010 and its policy number is POLICY-5010.")
 
     monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("what is the policy number for fire damage")
-    assert result["route"] == "claim"
+    assert result["route"] == "tool_agent"
     assert "POLICY-5010" in result["answer"]
     assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
-    assert {"source": "policies.json", "page": "POLICY-5010"} in result["sources"]
 
 
-def test_json_rate_card_estimate_handles_adjacent_typo_and_missing_contractor():
-    result = _estimate_tool("my frotnbumper is damaged how much will it cost and who is the contractor")
+def test_json_rate_card_estimate_loads_claim_inputs_from_claim_id():
+    result = _rate_card_estimate_tool(claim_id="CLM-1004")
     assert result["ok"] is True
-    assert result["estimates"][0]["estimate"]["total"] == 29500.0
-    assert "No assigned repair contractor" in result["contractor"]
+    assert result["estimate"]["total"] == 29500.0
+    assert result["claim"]["claim_id"] == "CLM-1004"
 
 
-def test_greeting_does_not_require_gemini():
+def test_greeting_is_handled_by_the_model_without_a_tool_call(monkeypatch):
+    class FakeModel:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            return AIMessage(content="Hello! How can I help with a synthetic claim?")
+
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("hi")
-    assert result["route"] == "greeting"
+    assert result["route"] == "tool_agent"
     assert "Hello" in result["answer"]
 
 
@@ -71,14 +83,15 @@ def test_gemini_text_blocks_are_returned_as_plain_text():
 def test_langgraph_executes_bound_tool_then_generates_answer(monkeypatch):
     class FakeModel:
         def bind_tools(self, tools):
+            self.tool_names = {tool.name for tool in tools}
             self.tools = tools
             return self
 
         def invoke(self, messages):
             if not any(getattr(message, "tool_calls", []) for message in messages):
                 return AIMessage(content="", tool_calls=[{
-                    "name": "repair_estimate",
-                    "args": {"question": "front bumper"},
+                    "name": "rate_card_estimate",
+                    "args": {"claim_id": "CLM-1004"},
                     "id": "call-estimate",
                     "type": "tool_call",
                 }])
@@ -89,7 +102,7 @@ def test_langgraph_executes_bound_tool_then_generates_answer(monkeypatch):
         {"messages": [HumanMessage(content="How much for front bumper?")], "role": "claims_officer"},
         config={"recursion_limit": 12},
     )
-    assert result["route"] == "repair_estimate"
+    assert "route" not in result
     assert "No contractor is recorded" in result["messages"][-1].content
 
 

@@ -104,11 +104,20 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
     assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer-api"
 
 
-def test_chat_api_routes_greeting_without_model_call():
+def test_chat_api_uses_model_led_tool_agent_for_greeting(monkeypatch):
+    from langchain_core.messages import AIMessage
     from fastapi.testclient import TestClient
     from knowledge_hub.api import app
 
+    class FakeModel:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            return AIMessage(content="Hello! How can I help?")
+
+    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
     assert response.status_code == 200
-    assert response.json()["route"] == "greeting"
+    assert response.json()["route"] == "tool_agent"
     assert "Hello" in response.json()["answer"]

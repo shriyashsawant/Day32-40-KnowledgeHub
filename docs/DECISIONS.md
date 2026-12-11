@@ -10,7 +10,7 @@
 | Use a persistent local Chroma collection | It demonstrates reopening after process exit | A single local directory is not a multi-user production database |
 | Create this as a new standalone folder | The requested `insurance_llm` repository was not present in the local workspace | Copy the package into that existing repository when it is available; do not rename its folder |
 | Replace the named collection on each ingest | Keeps sample reruns straightforward and deterministic | Do not use this behavior when multiple batches must accumulate |
-| Keep the app local and route-specific | Synthetic training data and the requested FastAPI/LangGraph flow | No persistent memory, external tool protocol, Redis, or production GraphRAG service is included |
+| Keep chat tools local and narrowly scoped | Synthetic training data and the requested FastAPI/LangGraph flow | No persistent memory, external tool protocol, Redis, or production GraphRAG service is included |
 
 ## project phase
 

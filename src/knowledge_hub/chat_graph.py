@@ -1,8 +1,6 @@
-"""LangGraph chat flow with deterministic routing and typed JSON/RAG tools."""
+"""LLM-led LangGraph chat with five small, typed data-access tools."""
 
-from difflib import SequenceMatcher
 import json
-import re
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -11,43 +9,40 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
-from knowledge_hub.claims_data import get_claim, load_json
-from knowledge_hub.claims_service import get_claim_details, lookup_policy_coverage, search_claim_documents
+from knowledge_hub.claims_data import get_claim, get_policy, load_json
+from knowledge_hub.claims_service import lookup_policy_coverage, search_claim_documents
 from knowledge_hub.assessment import calculate_estimate
 from knowledge_hub.settings import CHAT_MODEL
 
 
 class ChatState(TypedDict, total=False):
     messages: Annotated[list, add_messages]
-    route: str
     role: str
 
 
+# These schemas tell the model exactly which fields each tool needs.
 class SearchInput(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
-class ClaimInput(BaseModel):
+class ClaimLookupInput(BaseModel):
+    claim_id: str | None = Field(default=None, min_length=1, max_length=32)
+    damage_type: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+class RateCardEstimateInput(BaseModel):
+    claim_id: str | None = Field(default=None, min_length=1, max_length=32)
+    damage_type: str | None = Field(default=None, min_length=1, max_length=80)
+    vehicle_type: str | None = Field(default=None, min_length=1, max_length=40)
+    severity: str | None = Field(default=None, min_length=1, max_length=40)
+
+
+class PolicyLookupInput(BaseModel):
+    policy_number: str = Field(min_length=1, max_length=32)
+
+
+class CoverageInput(BaseModel):
     claim_id: str = Field(min_length=1, max_length=32)
-
-
-class ClaimSearchInput(BaseModel):
-    query: str = Field(min_length=1, max_length=200)
-
-
-class EstimateInput(BaseModel):
-    question: str = Field(min_length=1, max_length=500, description="Damage description and optional claim ID")
-
-
-class PolicyInput(BaseModel):
-    claim_id: str = Field(min_length=1, max_length=32)
-
-
-def _last_user_text(state: ChatState) -> str:
-    for message in reversed(state.get("messages", [])):
-        if isinstance(message, HumanMessage):
-            return str(message.content)
-    return ""
 
 
 def _content_as_text(content: object) -> str:
@@ -71,158 +66,105 @@ def _document_search(question: str, role: str) -> list[dict]:
     return search_claim_documents(question, role, top_k=5)
 
 
-def _claim_tool(claim_id: str) -> dict:
-    return get_claim_details(claim_id)
-
-
-def _claim_search_tool(query: str) -> dict:
-    """Find synthetic claims by ID or damage description."""
+def _claim_lookup_tool(claim_id: str | None = None, damage_type: str | None = None) -> dict:
+    """Find sample claims using fields extracted by the model."""
+    if not claim_id and not damage_type:
+        return {"ok": False, "error_code": "INVALID_ARGUMENT", "message": "Provide claim_id or damage_type."}
+    # Match the extracted values exactly; do not parse user text in this tool.
     claims = load_json("structured_data/claims.json")
-    claim_id = next(
-        (claim["claim_id"] for claim in claims if claim["claim_id"].casefold() in query.casefold()),
-        None,
-    )
-    if claim_id:
-        matches = [claim for claim in claims if claim["claim_id"] == claim_id]
-    else:
-        query_words = set(re.findall(r"[a-z0-9]+", query.casefold()))
-        matches = []
-        for claim in claims:
-            damage_words = set(re.findall(r"[a-z0-9]+", claim["damage_type"].replace("_", " ")))
-            if damage_words.issubset(query_words):
-                matches.append(claim)
+    matches = [
+        claim for claim in claims
+        if (not claim_id or claim["claim_id"].casefold() == claim_id.casefold())
+        and (not damage_type or claim["damage_type"].casefold() == damage_type.casefold())
+    ]
+    return {"ok": bool(matches), "claims": matches}
+
+
+def _rate_card_estimate_tool(
+    claim_id: str | None = None,
+    damage_type: str | None = None,
+    vehicle_type: str | None = None,
+    severity: str | None = None,
+) -> dict:
+    """Use a claim record or typed fields to calculate an estimate."""
+    # A claim ID supplies the damage, vehicle, and severity from structured data.
+    claim = get_claim(claim_id) if claim_id else None
+    if claim_id and claim is None:
+        return {"ok": False, "error_code": "CLAIM_NOT_FOUND", "message": f"No claim found for {claim_id}"}
+    damage_type = damage_type or (claim or {}).get("damage_type")
+    vehicle_type = vehicle_type or (claim or {}).get("vehicle_type")
+    severity = severity or (claim or {}).get("severity")
+    missing = [
+        name for name, value in (
+            ("damage_type", damage_type),
+            ("vehicle_type", vehicle_type),
+            ("severity", severity),
+        ) if not value
+    ]
+    if missing:
+        return {"ok": False, "error_code": "MISSING_ESTIMATE_FIELDS", "missing_fields": missing}
+    estimate = calculate_estimate(damage_type, vehicle_type, severity)
     return {
-        "ok": bool(matches),
-        "claims": [
-            {
-                "claim_id": claim["claim_id"],
-                "policy_number": claim["policy_number"],
-                "damage_type": claim["damage_type"],
-                "reported_description": claim["reported_description"],
-                "claim_status": claim["claim_status"],
-            }
-            for claim in matches
-        ],
-        "message": None if matches else "No synthetic claim matched that ID or damage description.",
+        "ok": estimate.get("ok", False),
+        "claim": claim,
+        "estimate": estimate,
+        "notice": "Indicative training-only estimate; not a final quotation or repair authorization.",
     }
 
 
-def _coverage_tool(claim_id: str) -> dict:
-    claim = get_claim(claim_id)
+def _policy_lookup_tool(policy_number: str) -> dict:
+    """Read a structured policy record by exact policy number."""
+    # Policy facts come from JSON, not model-generated answers or PDF search.
+    policy = get_policy(policy_number.strip())
+    return {"ok": policy is not None, "policy": policy}
+
+
+def _coverage_check_tool(claim_id: str) -> dict:
+    """Apply structured policy dates and coverage rules to a claim."""
+    # Resolve the claim first, then apply the same deterministic service as review.
+    claim = get_claim(claim_id.strip())
     if claim is None:
         return {"ok": False, "error_code": "CLAIM_NOT_FOUND", "message": f"No claim found for {claim_id}"}
-    coverage = lookup_policy_coverage(claim["policy_number"], claim["incident_date"], claim["damage_type"])
-    return {"claim_id": claim_id, "claim": claim, "coverage": coverage}
-
-
-def _estimate_tool(question: str) -> dict:
-    claims = load_json("structured_data/claims.json")
-    rate_card = load_json("structured_data/rate_card.json")
-    normalized = "".join(char for char in question.casefold() if char.isalnum())
-    claim_id = next((c["claim_id"] for c in claims if c["claim_id"].casefold() in question.casefold()), None)
-    candidates = [c for c in claims if c["claim_id"] == claim_id] if claim_id else []
-    if not candidates:
-        words = [word for word in question.casefold().replace("_", " ").split() if word.isalnum()]
-        for claim in claims:
-            damage = claim["damage_type"]
-            damage_flat = damage.replace("_", "")
-            if damage_flat in normalized or any(
-                SequenceMatcher(None, damage_flat, "".join(words[start:start + width])).ratio() >= 0.80
-                for width in range(1, len(damage.split("_")) + 1)
-                for start in range(max(0, len(words) - width + 1))
-            ):
-                candidates.append(claim)
-    if not candidates:
-        return {
-            "ok": False,
-            "message": "I could not identify a damage type. Please provide the damage type or a synthetic claim ID.",
-            "available_damage_types": sorted(rate_card["damage_types"]),
-        }
-    estimates = []
-    for claim in candidates:
-        estimate = calculate_estimate(claim["damage_type"], claim["vehicle_type"], claim.get("severity", "moderate"))
-        estimates.append({
-            "claim_id": claim["claim_id"],
-            "damage_type": claim["damage_type"],
-            "vehicle_type": claim["vehicle_type"],
-            "severity": claim["severity"],
-            "estimate": estimate,
-        })
-    return {
-        "ok": True,
-        "estimates": estimates,
-        "contractor": "No assigned repair contractor is recorded in the synthetic claims data.",
-        "notice": "Indicative training-only estimates; not a final quotation or repair authorization.",
-    }
+    result = lookup_policy_coverage(claim["policy_number"], claim["incident_date"], claim["damage_type"])
+    return {"ok": True, "claim": claim, "coverage": result}
 
 
 def _build_tools(role: str) -> dict[str, StructuredTool]:
+    # Keep the tool list small and apply the role when searching documents.
     if not _role_allowed(role):
         raise PermissionError("This role is not authorized to access the synthetic claims assistant.")
     return {
-        "knowledge_search": StructuredTool.from_function(
+        "document_retrieval": StructuredTool.from_function(
             func=lambda question: _document_search(question, role),
-            name="knowledge_search",
+            name="document_retrieval",
             description="Search indexed policy and SOP PDFs; cite document_id and page/section. Use for policy wording and procedures.",
             args_schema=SearchInput,
         ),
-        "claim_details": StructuredTool.from_function(
-            func=_claim_tool,
-            name="claim_details",
-            description="Look up an exact synthetic claim ID in the structured claims JSON.",
-            args_schema=ClaimInput,
+        "claim_lookup": StructuredTool.from_function(
+            func=_claim_lookup_tool,
+            name="claim_lookup",
+            description="Read claim records from claims.json by exact claim_id or extracted damage_type. Use for claim facts and linked policy numbers.",
+            args_schema=ClaimLookupInput,
         ),
-        "claim_search": StructuredTool.from_function(
-            func=_claim_search_tool,
-            name="claim_search",
-            description="Find synthetic claims by claim ID or damage description and return their linked policy numbers. Use when the user asks which claim or policy is associated with a damage type.",
-            args_schema=ClaimSearchInput,
+        "rate_card_estimate": StructuredTool.from_function(
+            func=_rate_card_estimate_tool,
+            name="rate_card_estimate",
+            description="Calculate an indicative repair estimate using claim_id, or extracted damage_type, vehicle_type, and severity.",
+            args_schema=RateCardEstimateInput,
         ),
-        "claim_coverage": StructuredTool.from_function(
-            func=_coverage_tool,
-            name="claim_coverage",
-            description="Read a claim and policy/rule JSON and return the deterministic coverage result. Requires claim ID.",
-            args_schema=PolicyInput,
+        "policy_lookup": StructuredTool.from_function(
+            func=_policy_lookup_tool,
+            name="policy_lookup",
+            description="Read policy type, dates, status, deductible, and insured value from policies.json by exact policy_number.",
+            args_schema=PolicyLookupInput,
         ),
-        "repair_estimate": StructuredTool.from_function(
-            func=_estimate_tool,
-            name="repair_estimate",
-            description="Calculate indicative repair estimates from structured claims and rate-card JSON; report whether contractor is recorded.",
-            args_schema=EstimateInput,
+        "coverage_check": StructuredTool.from_function(
+            func=_coverage_check_tool,
+            name="coverage_check",
+            description="Check dates, policy type, and coverage rules for an exact claim_id using structured JSON. This is deterministic training guidance, not a final decision.",
+            args_schema=CoverageInput,
         ),
     }
-
-
-def route_question(state: ChatState) -> dict:
-    """Select the task path before the model sees any tools."""
-    question = _last_user_text(state)
-    normalized = question.casefold()
-    if not question.strip():
-        route = "empty"
-    elif normalized.strip() in {"hi", "hello", "hey", "hello!", "hi!"}:
-        route = "greeting"
-    elif any(term in normalized for term in (
-        "policy number", "policy no", "policy id", "which policy",
-        "claim number", "claim id", "which claim", "claim reference",
-    )):
-        route = "claim"
-    elif any(term in normalized for term in ("cost", "price", "estimate", "repair", "bumper", "damaged", "damage")):
-        route = "repair_estimate"
-    elif any(term in normalized for term in ("coverage", "covered", "claim status", "claim details")) or "clm-" in normalized:
-        route = "claim"
-    else:
-        route = "knowledge"
-    return {"route": route}
-
-
-def _route_after_classification(state: ChatState) -> str:
-    return "respond_directly" if state.get("route") in {"empty", "greeting"} else "agent"
-
-
-def _direct_response(state: ChatState) -> dict:
-    question = _last_user_text(state)
-    answer = "Hello! How can I help with a synthetic policy, claim procedure, or coverage question?" if state.get("route") == "greeting" else "Please enter a question."
-    return {"messages": [AIMessage(content=answer)]}
 
 
 def _agent(state: ChatState) -> dict:
@@ -232,20 +174,20 @@ def _agent(state: ChatState) -> dict:
     if not _role_allowed(role):
         return {"messages": [AIMessage(content="This role is not authorized for this claims knowledge assistant.")]}
     tool_map = _build_tools(role)
-    route = state.get("route", "knowledge")
-    allowed = {
-        "knowledge": ["knowledge_search"],
-        "claim": ["claim_details", "claim_search", "claim_coverage", "knowledge_search"],
-        "repair_estimate": ["repair_estimate"],
-    }.get(route, ["knowledge_search"])
-    tools = [tool_map[name] for name in allowed]
+    tools = list(tool_map.values())
     model = ChatGoogleGenerativeAI(model=CHAT_MODEL, temperature=0, timeout=15, max_retries=2).bind_tools(tools)
+    # The model interprets the question and decides which tools to call.
     instructions = (
         "You are KnowledgeHub, a synthetic insurance training assistant. All data is fictional. "
-        "Use only the available tools and their results for factual answers; do not invent claim details, costs, "
-        "contractors, policies, or citations. You MUST call an appropriate tool for this request. "
-        "Cite document evidence as [document_id, page/section]. State when the JSON data does not record a value. "
-        f"Selected task route: {route}. Use only the tools made available for this route."
+        "Understand the user's complete request, extract the required structured fields, and choose from these "
+        "five tools: claim_lookup reads claims.json; rate_card_estimate calculates from the JSON rate card; "
+        "policy_lookup reads policies.json; coverage_check applies the JSON coverage rules; document_retrieval "
+        "searches policy/SOP PDFs. There is no keyword intent router. Extract typed arguments from the user's "
+        "request and call more than one tool when needed. Use tool results for factual "
+        "answers; do not invent claim details, costs, policies, or citations. For factual questions, call the "
+        "appropriate tool(s). If required estimate fields are missing, ask the user rather than guessing. "
+        "Cite PDF evidence as [document_id, page/section] and structured data as [filename, record ID]. "
+        "State clearly when the records do not contain a requested value."
     )
     response = model.invoke([SystemMessage(content=instructions), *state.get("messages", [])])
     return {"messages": [response]}
@@ -259,19 +201,16 @@ def _after_agent(state: ChatState) -> str:
 def _execute_tools(state: ChatState) -> dict:
     from langchain_core.messages import ToolMessage
 
+    # Only execute tools from the fixed application allow-list.
     role = state.get("role", "claims_officer")
     tools = _build_tools(role)
-    allowed_by_route = {
-        "knowledge": {"knowledge_search"},
-        "claim": {"claim_details", "claim_search", "claim_coverage", "knowledge_search"},
-        "repair_estimate": {"repair_estimate"},
-    }.get(state.get("route", ""), set())
+    allowed_tools = set(tools)
     last = state["messages"][-1]
     results = []
     for call in last.tool_calls:
         name = call.get("name", "")
-        if name not in allowed_by_route or name not in tools:
-            result = {"error": "Tool is not allowed for this route."}
+        if name not in allowed_tools:
+            result = {"error": "Unknown tool."}
         else:
             try:
                 result = tools[name].invoke(call.get("args", {}))
@@ -282,17 +221,11 @@ def _execute_tools(state: ChatState) -> dict:
 
 
 def _build_chat_graph():
+    # The model chooses tools; the graph only runs and returns their results.
     graph = StateGraph(ChatState)
-    graph.add_node("route", route_question)
-    graph.add_node("direct_response", _direct_response)
     graph.add_node("agent", _agent)
     graph.add_node("execute_tools", _execute_tools)
-    graph.add_edge(START, "route")
-    graph.add_conditional_edges("route", _route_after_classification, {
-        "respond_directly": "direct_response",
-        "agent": "agent",
-    })
-    graph.add_edge("direct_response", END)
+    graph.add_edge(START, "agent")
     graph.add_conditional_edges("agent", _after_agent, {"execute_tools": "execute_tools", "end": END})
     graph.add_edge("execute_tools", "agent")
     return graph.compile()
@@ -319,7 +252,7 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
             tool_result = json.loads(message.content)
         except (TypeError, json.JSONDecodeError):
             continue
-        if message.name == "knowledge_search":
+        if message.name == "document_retrieval":
             try:
                 sources.extend(
                     {
@@ -331,32 +264,29 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
                 )
             except (TypeError, json.JSONDecodeError):
                 continue
-        elif message.name == "claim_details" and tool_result.get("ok"):
-            sources.append({"source": "claims.json", "page": tool_result["claim"]["claim_id"]})
-        elif message.name == "claim_search":
+        elif message.name == "claim_lookup":
             for claim in tool_result.get("claims", []):
+                sources.append({"source": "claims.json", "page": claim["claim_id"]})
+        elif message.name == "rate_card_estimate":
+            claim = tool_result.get("claim")
+            if claim:
+                sources.append({"source": "claims.json", "page": claim["claim_id"]})
+            estimate = tool_result.get("estimate", {})
+            if estimate.get("rate_card_id"):
+                sources.append({"source": "rate_card.json", "page": estimate["rate_card_id"]})
+        elif message.name == "policy_lookup":
+            policy = tool_result.get("policy") or {}
+            if policy.get("policy_number"):
+                sources.append({"source": "policies.json", "page": policy["policy_number"]})
+        elif message.name == "coverage_check":
+            claim = tool_result.get("claim") or {}
+            if claim:
                 sources.extend([
                     {"source": "claims.json", "page": claim["claim_id"]},
                     {"source": "policies.json", "page": claim["policy_number"]},
                 ])
-        elif message.name == "claim_coverage":
-            claim = tool_result.get("claim", {})
-            coverage = tool_result.get("coverage", {})
-            if claim:
-                sources.extend([
-                    {"source": "claims.json", "page": claim.get("claim_id", "unknown")},
-                    {"source": "policies.json", "page": claim.get("policy_number", "unknown")},
-                ])
-            for rule_id in coverage.get("rule_ids", []):
+            for rule_id in tool_result.get("coverage", {}).get("rule_ids", []):
                 sources.append({"source": "coverage_rules.json", "page": rule_id})
-        elif message.name == "repair_estimate":
-            estimates = tool_result.get("estimates", [])
-            sources.extend({"source": "claims.json", "page": item["claim_id"]} for item in estimates)
-            if estimates:
-                sources.append({
-                    "source": "rate_card.json",
-                    "page": estimates[0]["estimate"].get("rate_card_id", "rate card"),
-                })
     unique_sources = []
     seen_sources = set()
     for source in sources:
@@ -376,4 +306,4 @@ def answer_chat(question: str, role: str = "claims_officer") -> dict:
             for source in missing_citations
         )
         answer = f"{answer.rstrip()}\n\nSources: {citations}"
-    return {"answer": answer, "route": result.get("route"), "sources": sources}
+    return {"answer": answer, "route": "tool_agent", "sources": sources}
