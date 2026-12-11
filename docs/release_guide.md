@@ -6,28 +6,28 @@ This release lesson joins the existing RAG, synthetic claims data, deterministic
 
 ## Run the release flow
 
-Install from the repository root with `python3.13 -m pip install --user --break-system-packages -e .`. Set `GOOGLE_API_KEY` only for Gemini-backed embedding or answer exercises. The project phase flow itself can use local synthetic PDF search.
+Install from the repository root with `python -m pip install -e .`. Set `GOOGLE_API_KEY` for Gemini-backed chat and PDF embedding/index creation.
 
 ```bash
 # Rebuild the dedicated synthetic claims collection from the included PDFs.
-python3.13 -m scripts.ingest_claims_pack
+python -m scripts.ingest_claims_pack
 
 # Run CLM-1004 through policy, evidence, estimate, review pause, and approval.
-python3.13 -m scripts.assessment_demo
+python -m scripts.assessment_demo
 
 # Try a different human branch or an explicit reviewer change.
-python3.13 -m scripts.assessment_demo --decision override --new-recommendation request_more_information --reason "Need close-up photo"
+python -m scripts.assessment_demo --decision override --new-recommendation request_more_information --reason "Need close-up photo"
 
 # Compare current deterministic checks against the saved baseline.
-python3.13 -m scripts.release_checks
+python -m scripts.release_checks
 
 # Run the optional local HTTP API.
-python3.13 -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
 ```
 
 Port 8000 is an alternative when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for the Streamlit process if you choose it.
 
-Run the primary Streamlit UI with `python3.13 -m streamlit run scripts/streamlit_app.py`.
+Run the primary Streamlit UI with `python -m streamlit run scripts/streamlit_app.py`.
 
 The demonstration is `CLM-1004`. It uses an included synthetic claim, applies fixed coverage rules, retrieves policy/SOP passages with source references, calculates an indicative rate-card estimate, prepares a preliminary report, then pauses. The reviewer supplies an explicit decision; the graph resumes on the same thread and writes the decision to the audit ledger. The estimate is deterministic and is not an offer or payment authorization.
 
@@ -54,7 +54,7 @@ flowchart TD
 | Component | Responsibility |
 |---|---|
 | `src/knowledge_hub/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
-| `scripts/streamlit_app.py` | Simple Streamlit screen for assessment, reviewer decision, and case history |
+| `scripts/streamlit_app.py` | Persona-specific Chat, Claims, Review, and History screens |
 | `src/knowledge_hub/api.py` | Optional FastAPI wrapper for search, assessment, review, audit, and health |
 | `src/knowledge_hub/reliability.py` | Idempotent review request and durable SQLite decision audit |
 | `scripts/ingest_claims_pack.py` | Rebuild only the dedicated synthetic claims Chroma collection |
@@ -63,7 +63,7 @@ flowchart TD
 
 | Method | Use |
 |---|---|
-| `GET /health` | Local process health and version |
+| `GET /health` | Local process, synthetic-data, and index availability indicators |
 | `POST /chat` | Route a chat turn through LangGraph and return answer/citations |
 | `POST /knowledge/search` | Cited synthetic knowledge search |
 | `POST /claims/{claim_id}/preliminary-assessment` | Run assessment and pause for human review |

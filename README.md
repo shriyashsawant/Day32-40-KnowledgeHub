@@ -7,6 +7,7 @@ A small document-search and synthetic claims-review application. All claim data 
 Install the project dependencies and set `GOOGLE_API_KEY` in your environment. Build the PDF index once:
 
 ```bash
+python -m pip install -e .
 python -m scripts.ingest_claims_pack
 ```
 
@@ -44,8 +45,6 @@ python -m pytest -q
 - `notebooks/` — guided experiments
 - `docs/` — setup, architecture, and topic guides
 
-See [the guides](docs/guides/README.md) for feature details and [the technical guide](docs/TECHNICAL_GUIDE.md) for implementation notes.
-
-For the fictional claims story, complete data inventory, role-by-role behavior, access limitations, and visual request flows, see [Project, data, roles, and access](docs/project_roles_data_and_access.md).
+Start with the [documentation index](docs/README.md) for a recommended reading order, business-to-technical map, architecture, and feature guides.
 
 The local API has no authentication. Do not expose it publicly or use it with real claims or personal data.

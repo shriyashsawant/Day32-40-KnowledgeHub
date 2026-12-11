@@ -5,7 +5,7 @@ This repository focuses on local RAG, typed tool execution, and human-reviewed s
 ## Implemented
 
 - PDF ingestion with manifest metadata, Chroma persistence, and dense/BM25/RRF retrieval.
-- FastAPI-hosted LangGraph chat with conditional routing and route-validated tools.
+- FastAPI-hosted supervisor/worker LangGraph chat: typed intent extraction, Python validation, fixed-priority dispatch, and one-call-scoped LangChain `create_agent` workers.
 - Streamlit as an HTTP client of the API, not as a direct model/retriever client.
 - Deterministic JSON-backed claims, policy, coverage-rule, and rate-card tools.
 - Human review pause/resume and a local SQLite decision audit.
@@ -16,4 +16,4 @@ The API has no authentication. The Customer, Claims Officer, and Claims Reviewer
 
 ## Short SME explanation
 
-> The demo retrieves fictional policy and procedure documents from Chroma, uses exact JSON-backed tools for claim and estimate facts, and keeps claim decisions behind a human review step. The Streamlit browser talks to a FastAPI service that runs a route-aware LangGraph.
+> The demo retrieves fictional policy and procedure documents from Chroma, uses exact JSON-backed tools for claim and estimate facts, and keeps claim decisions behind a human review step. Streamlit calls FastAPI; a LangGraph supervisor validates the request, dispatches selected LangChain worker agents, and returns their results to a writer.

@@ -1,20 +1,25 @@
-# KnowledgeHub guides
+# KnowledgeHub feature guides
 
-Guides follow the project from document ingestion through retrieval, tools, and human-reviewed claim assessment. The code uses descriptive module names; course numbering is retained in the separate learning history where relevant.
+For the recommended end-to-end reading order, start at the [documentation index](../README.md). These guides go deeper on individual features.
 
-For a visual overview of the story, data, user personas, technical role mapping, and RBAC limitations, see [Project, data, roles, and access](../project_roles_data_and_access.md).
+For the business story, personas, and access behavior, see [Project, data, roles, and access](../project_roles_data_and_access.md). For a direct map from claim responsibilities to code and data, see [Business logic to technical map](../business_logic_to_technical_map.md).
 
 ## Topics
 
+- [Local supervisor/worker chat routing](local_tool_routing.md) — the live chat path.
+- [Claims review](claims_review.md) — the separate preliminary-assessment and reviewer workflow.
 - [Document ingestion](document_ingestion.md)
 - [Retrieval and grounded answers](retrieval_and_answers.md)
 - [Metadata and conversation context](metadata_and_conversation.md)
+- [Reliability](reliability.md)
+
+## Learning examples
+
+The following are focused examples, not the live chat graph:
+
 - [Tool calling](tool_calling.md)
 - [State and tools](state_and_tools.md)
-- [Agent team](agent_team.md)
-- [Local tool routing](local_tool_routing.md)
-- [Reliability](reliability.md)
-- [Claims review](claims_review.md)
+- [Deterministic agent team](agent_team.md)
 
 ## Start the application
 

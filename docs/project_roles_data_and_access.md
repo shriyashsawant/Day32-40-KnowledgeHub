@@ -10,15 +10,16 @@ KnowledgeHub is a synthetic motor-claims assistant for a fictional insurer. A cl
 
 ```mermaid
 flowchart LR
-    U[Claims user] --> UI[Streamlit: Chat / Claims / Review / History]
+    U[Customer / Claims Officer / Claims Reviewer] --> UI[Role-based demo pages]
     UI --> API[FastAPI]
-    API --> ROUTE[LangGraph chat router]
-    ROUTE -->|policy or SOP question| PDF[PDF evidence in Chroma]
-    ROUTE -->|claim or coverage question| JSON[Claims + policies + rules JSON]
-    ROUTE -->|repair cost question| RATE[Rate card JSON]
-    PDF --> ANSWER[Grounded answer with citations]
-    JSON --> ANSWER
-    RATE --> ANSWER
+    API --> SUP[LangGraph supervisor: extract + validate intent]
+    SUP --> WORKERS[Selected LangChain worker agents]
+    WORKERS -->|claim / policy / coverage / estimate| JSON[Structured JSON]
+    WORKERS -->|wording / procedure| PDF[PDF evidence in Chroma]
+    JSON --> STATE[Shared graph tool results]
+    PDF --> STATE
+    STATE --> ANSWER[Writer: answer with citations]
+    ANSWER --> API
     UI --> ASSESS[Assessment workflow]
     ASSESS --> REPORT[Preliminary report]
     REPORT --> PAUSE[Human review pause]
@@ -85,6 +86,8 @@ There are **three demo personas**: Customer, Claims Officer, and Claims Reviewer
 
 Chat accepts only these three role strings. Document retrieval is scoped by role, with historical claim PDFs reserved for claims reviewers. The role selector is a teaching/demo convenience and not a security boundary.
 
+Important: the persona distinction is not enforced across every capability. In particular, the structured JSON tools are not individually restricted by role; this remains a local synthetic-data demo, not production authorization.
+
 There are also **four workflow actors** in the separate deterministic agent-team example: a Supervisor routes work to Researcher, Analyst, and Writer (`src/knowledge_hub/agent_team.py`). They are software nodes, not application users and not RBAC roles. Likewise, chat transcript values `user` and `assistant` describe message speakers, not authorization roles.
 
 ### What can each screen do?
@@ -132,7 +135,7 @@ sequenceDiagram
 | Persona choices, visible pages, and document groups | `scripts/streamlit_app.py` → `main()`, `allowed_groups_for_user()` |
 | Persona sent to chat API | `scripts/streamlit_app.py` → `run_rag_agent()` |
 | Request role validation | `src/knowledge_hub/api.py` → `ChatRequest.role` |
-| Chat role allow-list and per-task tool binding | `src/knowledge_hub/chat_graph.py` → `_role_allowed()`, `_build_tools()`, `_agent()`, `_execute_tools()` |
+| Intent extraction, plan validation, supervisor routing, and worker agents | `src/knowledge_hub/chat_graph.py` → `_extract_request()`, `_validate_plan()`, `_supervisor()`, `_run_worker()` |
 | Document source-type restriction | `src/knowledge_hub/claims_service.py` → `search_claim_documents()` |
 | Intended metadata access-filter helper, used in a separate metadata demo path | `src/knowledge_hub/metadata.py` → `build_access_filter()`, `metadata_search()` |
 | Metadata attached during indexing | `scripts/ingest_claims_pack.py` → `load_claims_pdfs()` |
@@ -243,11 +246,11 @@ The shared calculator is `assessment.calculate_estimate(damage_type, vehicle_typ
 
 ## Start points for exploring the code
 
-1. Start with `scripts/streamlit_app.py` → `main()` and choose Chat, Claims, Review, or History.
+1. Start with `scripts/streamlit_app.py` → `main()`; pages shown depend on whether the demo persona is Customer, Claims Officer, or Claims Reviewer.
 2. Follow chat through `run_rag_agent()` → `api.chat()` → `chat_graph.answer_chat()`.
 3. Follow role-based document filtering through `claims_service.search_claim_documents()`.
 4. Inspect source inventory in `metadata/document_metadata.json`; read PDF ingestion in `scripts/ingest_claims_pack.py`.
 5. Follow structured claim lookup and rule checks in `claims_data.py` and `claims_service.py`.
 6. Follow review pause/resume in `assessment.py`, `api.py`, and `reliability.py`.
 
-Related references: [data-pack handling](../data/README.md), [architecture](ARCHITECTURE.md), [topic guide index](guides/README.md), and [local operating notes](release_guide.md).
+Related references: [documentation reading order](README.md), [business logic to technical map](business_logic_to_technical_map.md), [data-pack handling](../data/README.md), [architecture](ARCHITECTURE.md), [topic guide index](guides/README.md), and [local operating notes](release_guide.md).

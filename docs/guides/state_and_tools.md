@@ -32,7 +32,7 @@ flowchart TD
 - `notebooks/state_and_tools.ipynb` presents the assigned exercises in order.
 
 ```bash
-python3.13 -m pytest tests/test_stateful_workflow.py tests/test_tool_agent.py -q
+python -m pytest tests/test_stateful_workflow.py tests/test_tool_agent.py -q
 ```
 
 ## What to check

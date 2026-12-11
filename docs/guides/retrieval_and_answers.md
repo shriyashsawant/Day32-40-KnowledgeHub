@@ -33,9 +33,9 @@ flowchart TD
 - `evaluation.py` calculates retrieval metrics; `answer_judge.py` is the optional model-based check.
 
 ```bash
-python3.13 -m scripts.ask --question "How long may a customer return an item?"
-python3.13 -m scripts.ask --question "How long may a customer return an item?" --mode hybrid
-python3.13 -m scripts.evaluate --k 5
+python -m scripts.ask --question "How long may a customer return an item?"
+python -m scripts.ask --question "How long may a customer return an item?" --mode hybrid
+python -m scripts.evaluate --k 5
 ```
 
 ## Why the answer is grounded

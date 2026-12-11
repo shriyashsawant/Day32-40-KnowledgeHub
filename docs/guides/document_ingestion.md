@@ -33,8 +33,8 @@ flowchart LR
 ## Run it
 
 ```bash
-python3.13 -m scripts.ingest --path sample_docs --chunking recursive
-python3.13 -m scripts.search --query "How long may a customer return an item?"
+python -m scripts.ingest --path sample_docs --chunking recursive
+python -m scripts.search --query "How long may a customer return an item?"
 ```
 
 Gemini embeddings need the configured Google API key. The project includes an example environment file; keep the real `.env` private.

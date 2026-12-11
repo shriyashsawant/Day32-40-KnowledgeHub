@@ -8,7 +8,7 @@
 | `scripts/ingest_claims_pack.py` | Ingest the 19 manifest-listed policy/SOP/history PDFs into `knowledgehub_claims` |
 | `vector_store.py`, `retrieval.py` | Persist vectors and retrieve with dense, BM25, or hybrid RRF |
 | `claims_service.py` | Read structured claims/policy/rule JSON and search the indexed PDF corpus |
-| `chat_graph.py` | Run a planner, five deterministic specialist agents, and a writer on fixed LangGraph edges |
+| `chat_graph.py` | Validate a supervisor plan, dispatch selected bounded LangChain worker agents, and write an answer |
 | `api.py` | Host chat and review endpoints; invoke the graph and return citations |
 | `scripts/streamlit_app.py` | Browser UI; sends chat requests to FastAPI |
 | `assessment.py`, `reliability.py` | Preliminary claim assessment, human-review pause, and local audit ledger |
@@ -41,7 +41,6 @@ flowchart LR
   CHROMA --> STATE
   SUP -->|queue empty| STATE
   STATE --> WRITE[Writer: grounded answer and citations]
-  WRITE --> API
   WRITE --> API --> U
 ```
 

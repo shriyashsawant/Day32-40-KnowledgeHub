@@ -8,6 +8,8 @@ Expose a small set of named Python functions to the model, validate requests, an
 
 `business_tools.py` defines typed examples for search, policy lookup, coverage checks, and arithmetic. `agent.py` asks Gemini whether a registered tool is needed, validates the arguments, calls only the functions supplied by the application, and limits the loop. `workflow.py` defines typed state, named nodes, and a conditional path in LangGraph.
 
+This is an earlier focused tool-calling lesson, not the live chat implementation. The current application flow is documented in [Local supervisor/worker chat routing](local_tool_routing.md).
+
 ## Why
 
 A model is good at understanding what a person asks for, but application code should perform exact actions and validate inputs. A small allowlist makes the handoff visible and keeps the lesson understandable. A step limit prevents an accidental endless tool cycle.
@@ -31,7 +33,7 @@ flowchart LR
 - `scripts/tools_demo.py` runs the live Gemini example.
 
 ```bash
-python3.13 -m scripts.tools_demo --question "What does the policy say about support roles?"
+python -m scripts.tools_demo --question "What does the policy say about support roles?"
 ```
 
 This demo needs the Google model key. Offline tests use fixed model replies.

@@ -32,7 +32,7 @@ flowchart TD
 - `scripts/metadata_demo.py` shows these examples.
 
 ```bash
-python3.13 -m scripts.metadata_demo
+python -m scripts.metadata_demo
 ```
 
 ## What to check

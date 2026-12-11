@@ -30,8 +30,8 @@ flowchart TD
 - `adk_agent.py` and `scripts/adk_demo.py` compare a simple ADK agent.
 
 ```bash
-python3.13 -m pytest tests/test_reliability.py -q
-python3.13 -m scripts.adk_demo
+python -m pytest tests/test_reliability.py -q
+python -m scripts.adk_demo
 ```
 
 The ADK example needs the configured Google key. The reliability tests run offline.

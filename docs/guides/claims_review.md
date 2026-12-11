@@ -8,11 +8,11 @@ Connect claim lookup, policy rules, evidence retrieval, a simple estimate, a pre
 
 `assessment.py` runs a typed LangGraph workflow over the synthetic claims pack. It looks up a claim, checks coverage, retrieves source passages, calculates a fixed estimate, writes a preliminary report, creates a review request, then pauses. A reviewer chooses approve, override, or request more information; the workflow resumes and saves the decision audit.
 
-`api.py` exposes this flow as a local web API. `static/index.html` is a single plain HTML/CSS/JavaScript page served at `/`. It has three sections: prepare a claim report, record the review decision, and view case history. There is no frontend framework, build command, or separate web server.
+The current UI is `scripts/streamlit_app.py`. Claims Reviewers see Chat, Review, and History; Claims Officers see Chat and Claims; Customers see Chat. The reviewer screen prepares the report and records a decision through the LangGraph workflow.
 
 ## Why
 
-The previous days teach individual pieces. This final example shows how those pieces pass data from one step to another and where a person makes the decision. The browser page makes the pause/resume path visible without requiring API software.
+This feature is separate from the supervisor/worker chat graph. It shows how a fixed assessment workflow passes structured results from one step to another and pauses for a person to decide.
 
 ## Whole flow
 
@@ -33,19 +33,19 @@ flowchart TD
 ## Run the local application
 
 ```bash
-python3.13 -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
+python -m uvicorn knowledge_hub.api:app --host 127.0.0.1 --port 8001
 ```
 
-In a second terminal, run `python3.13 -m streamlit run scripts/streamlit_app.py` and open the Streamlit URL. The browser sends chat requests to FastAPI and can also open the Claims, Review, and History pages.
+In a second terminal, run `python -m streamlit run scripts/streamlit_app.py` and open the Streamlit URL. The reviewer persona can open Review and History.
 
 The API can listen on port 8000 or 8001. Streamlit defaults to port 8001; if using 8000, set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` when launching Streamlit.
 
 ## Run checks and terminal version
 
 ```bash
-python3.13 -m scripts.assessment_demo
-python3.13 -m scripts.release_checks
-python3.13 -m pytest -q
+python -m scripts.assessment_demo
+python -m scripts.release_checks
+python -m pytest -q
 ```
 
 The release checker covers 20 retrieval questions, 10 tool cases, 8 routing cases, 3 review branches, and 5 reliability cases. Its retrieval metric is a deterministic lexical baseline, not a quality score for generated answers.

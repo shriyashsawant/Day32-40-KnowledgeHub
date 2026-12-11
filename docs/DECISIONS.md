@@ -1,28 +1,18 @@
-# Decisions and known limits
+# Design decisions and known limits
 
-| Decision | Reason | Limit |
+This page describes the current application design. Separate teaching examples may demonstrate other patterns; see the [learning guides](guides/README.md).
+
+| Decision | Why | Limit |
 |---|---|---|
-| Use global Python 3.13 per the user's setup preference | The user explicitly requested global dependencies only | `environment.yml` is kept as an optional course recipe, but this installation uses global user site-packages |
-| Use `Document` objects and LangChain loaders | This follows the assignment and preserves source metadata | PDF scans need OCR, which is not included |
-| Use RecursiveCharacterTextSplitter as the default | It is simple, predictable, and configurable | Character count does not exactly equal token count |
-| Include a small semantic-boundary experiment | The assignment asks for a configured-embedding experiment | Adjacent sentence similarity is only a teaching heuristic |
-| Use Gemini embeddings for chunks and query | The assignment names Gemini and compatible vectors matter | API access, quotas, and model availability are external requirements |
-| Use a persistent local Chroma collection | It demonstrates reopening after process exit | A single local directory is not a multi-user production database |
-| Create this as a new standalone folder | The requested `insurance_llm` repository was not present in the local workspace | Copy the package into that existing repository when it is available; do not rename its folder |
-| Replace the named collection on each ingest | Keeps sample reruns straightforward and deterministic | Do not use this behavior when multiple batches must accumulate |
-| Keep chat tools local and narrowly scoped | Synthetic training data and the requested FastAPI/LangGraph flow | No persistent memory, external tool protocol, Redis, or production GraphRAG service is included |
+| Keep the data synthetic and local | Safe, reproducible training and testing | Never use it for real claim decisions or personal data |
+| Keep PDFs in Chroma and structured JSON outside the vector index | Exact claim, policy, coverage, and rate values should come from records, not similarity search | PDF wording still requires retrieval and citation checks |
+| Use dense + BM25 retrieval with RRF | Combines semantic matches and exact terms | No cross-encoder reranker; retrieval may miss relevant passages |
+| Use a LangGraph supervisor/worker chat flow | Makes extracted intent, selected workers, shared results, and handoffs visible | The LLM's intent plan and answer wording are probabilistic |
+| Validate the typed plan before any worker runs | Reject malformed fields and unsupported work; add dependencies in Python | Pydantic validation does not establish user identity or claim entitlement |
+| Give each LangChain `create_agent` worker one scoped, input-bound tool | Keep tool calls attributable to a business responsibility and constrain inputs | Middleware limits each worker to one tool call; a worker can still fail to call it |
+| Fix worker priority in application code | Multi-action requests run in a stable sequence and share prior results | Workers are sequential, not parallel |
+| Keep preliminary assessment separate from the chat graph | Assessment has its own pause/resume and reviewer audit lifecycle | The assessment checkpoint is in process memory; pending runs are lost on restart |
+| Keep review decisions human-owned | Estimates and rule results are not claim settlements or repair authorizations | Demo reviewer IDs are caller-provided labels, not authenticated identities |
+| Use role labels only as training personas | Demonstrate differing UI pages and document retrieval scopes | No authentication or complete server-side RBAC exists; API stays local |
 
-## project phase
-
-- Parse only flat Markdown front matter so the metadata example stays understandable without a YAML dependency.
-- Use exact-match AND filters for source group and document type, then add an application-controlled allowed-group clause. Relevance filters are not authorization; production code must build the scope from a verified user identity.
-- Keep short conversational turns in a process-local map keyed by session ID. This demonstrates context resolution and session isolation without persistent memory infrastructure.
-- Use a short hand-checked triple list with source text and file provenance rather than an LLM extraction pipeline or graph database. This makes graph traversal reproducible and exposes the proof-of-concept limits.
-
-## project phase
-
-- Register business functions through Pydantic schemas and execute them only through an application-side allowlist. Model output never runs as code.
-- Keep the Gemini tool loop bounded and trace the model request, Python execution, and returned result separately.
-- Use LangGraph for one deterministic typed-state workflow with conditional routing; keep it separate from the model-selected tool loop so the two execution styles are easy to compare.
-- Use synthetic claims data and retain a human-review note; the sample rule is not a real coverage decision.
-
+Deterministic here means stable validation, worker ordering, bounded tool calls, and repeatable local calculations/lookups. It does **not** mean the language model always extracts identical intents or writes identical answers.
