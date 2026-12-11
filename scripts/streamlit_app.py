@@ -100,20 +100,18 @@ def list_chat_sessions(user_id: str | None = None) -> list[dict]:
 def allowed_groups_for_user(user_id: str) -> list[str]:
     """Return the source_group values a user is allowed to read."""
     lower = user_id.strip().lower()
-    if lower in {"claims_reviewer", "reviewer", "manager", "auditor"}:
+    if lower == "claims_reviewer":
         return ["shared", "claims_officer", "claims_reviewer"]
-    if lower in {"claims_officer", "officer", "claims_clerk"}:
+    if lower == "claims_officer":
         return ["shared", "claims_officer"]
-    if lower in {"hr_manager", "hr"}:
+    if lower == "customer":
         return ["shared"]
-    if lower in {"customer", "policyholder"}:
-        return ["shared"]
-    return ["shared", "claims_officer", "claims_reviewer"]
+    return []
 
 
 def run_rag_agent(question: str, user_id: str, allowed_groups: list[str]) -> dict:
     """Forward the browser turn to the FastAPI-hosted LangGraph agent."""
-    role = "claims_reviewer" if "claims_reviewer" in allowed_groups else "claims_officer"
+    role = user_id if user_id in {"customer", "claims_officer", "claims_reviewer"} else "customer"
     endpoint = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/") + "/chat"
     request = urllib.request.Request(
         endpoint,
@@ -433,9 +431,14 @@ def main() -> None:
         st.header("User context")
         user_id = st.selectbox(
             "User ID",
-            ["claims_officer", "hr_manager", "customer", "reviewer", "auditor"],
+            ["customer", "claims_officer", "claims_reviewer"],
             index=0,
-            help="Select your role for document access",
+            format_func=lambda role: {
+                "customer": "Customer",
+                "claims_officer": "Claims Officer",
+                "claims_reviewer": "Claims Reviewer",
+            }[role],
+            help="Choose a demo persona",
         )
         if "session_id" not in st.session_state or not st.session_state["session_id"]:
             import uuid
@@ -453,7 +456,12 @@ def main() -> None:
 
         st.divider()
         st.header("Pages")
-        page = st.radio("Go to", ["Chat", "Claims", "Review", "History"], index=0)
+        pages = {
+            "customer": ["Chat"],
+            "claims_officer": ["Chat", "Claims"],
+            "claims_reviewer": ["Chat", "Review", "History"],
+        }[user_id]
+        page = st.radio("Go to", pages, index=0)
 
     if not user_id or not session_id:
         st.warning("Enter your User ID and Session ID in the sidebar to begin.")

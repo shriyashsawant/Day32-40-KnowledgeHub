@@ -75,30 +75,29 @@ The source files are `structured_data/claims.json`, `policies.json`, `coverage_r
 
 ## Users, personas, and agents are different things
 
-There are **five personas selectable in the Streamlit sidebar**. The FastAPI chat schema accepts **four role strings**. These are not five authenticated accounts: a user can select a persona, and direct API callers can send a role string themselves.
+There are **three demo personas**: Customer, Claims Officer, and Claims Reviewer. These are selectable labels, not authenticated accounts; direct API callers can still submit a role string themselves.
 
-| Sidebar persona (user ID) | Group list produced by UI | Role sent to chat API | What the implementation actually does |
+| Persona | Main screens | Document access in chat |
 |---|---|---|---|
-| `claims_officer` | `shared`, `claims_officer` | `claims_officer` | Chat document search includes policy and SOP source types; not historical-claim source type |
-| `hr_manager` | `shared` | `claims_officer` | Despite the displayed `shared` group, chat still sends officer role; chat search is filtered by source type, not `shared` |
-| `customer` | `shared` | `claims_officer` | Same mismatch as HR: the group list is not sent to the API as an access decision |
-| `reviewer` | `shared`, `claims_officer`, `claims_reviewer` | `claims_reviewer` | Chat search includes policy, SOP, and historical-claim source types |
-| `auditor` | `shared`, `claims_officer`, `claims_reviewer` | `claims_reviewer` | Same document-search scope as reviewer; there is no separate read-only auditor permission |
+| `customer` | Chat | Shared policy/SOP documents; no historical-claim PDFs |
+| `claims_officer` | Chat, Claims | Shared and officer documents; can view seeded claim details, coverage, and indicative estimates, and ask the chat agent about claims |
+| `claims_reviewer` | Chat, Review, History | Shared, officer, reviewer, and historical-claim documents; can inspect a preliminary report and record a review decision |
 
-The API also accepts `reviewer` and `auditor` as aliases for the reviewer-capable search path. In `claims_service.py`, all four accepted backend role strings are allowed to use the assistant; only the document source-type list differs. Claim lookup, deterministic coverage lookup, and repair estimation tools are not individually restricted by role.
+Chat accepts only these three role strings. Document retrieval is scoped by role, with historical claim PDFs reserved for claims reviewers. The role selector is a teaching/demo convenience and not a security boundary.
 
 There are also **four workflow actors** in the separate deterministic agent-team example: a Supervisor routes work to Researcher, Analyst, and Writer (`src/knowledge_hub/agent_team.py`). They are software nodes, not application users and not RBAC roles. Likewise, chat transcript values `user` and `assistant` describe message speakers, not authorization roles.
 
 ### What can each screen do?
 
-The Streamlit pages are Chat, Claims, Review, and History. The code does not hide or disable Claims, Review, or History based on the selected persona:
+The Streamlit navigation is persona-specific:
 
-| Screen | Behavior | Enforced user-role check? |
+| Persona | Available screens | Purpose |
 |---|---|---|
-| Chat | Sends the question and a role string to `POST /chat`; saves transcript locally | Partial demo gate for role strings and document source types |
-| Claims | Reads all synthetic claim JSON, runs coverage and estimate locally | No |
-| Review | Prepares a report and lets the operator submit a reviewer ID/decision | No identity or reviewer-role check |
-| History | Lists sessions by the selected user label and displays claim audit history by claim ID | No authenticated ownership check; filtering uses the self-selected label |
+| Customer | Chat | Ask general policy/procedure questions |
+| Claims Officer | Chat, Claims | View seeded claim facts, coverage, estimate; ask the agent for claim information |
+| Claims Reviewer | Chat, Review, History | Review the processed preliminary report, make a recorded decision, inspect history |
+
+**Claims Officer vs Claims Reviewer:** the officer processes and manages the claim information—checking details, evidence, policy, and estimates, then preparing it for review. The reviewer checks that work for completeness and compliance and records whether to approve progression, override the recommendation, or request more information. In this demo, claim records are synthetic and read-only; the UI does not create or edit claims, and review decisions do not represent real settlement authority.
 
 ## How “RBAC” is wired today
 
@@ -113,11 +112,11 @@ sequenceDiagram
     participant Graph as LangGraph
     participant Search as claims_service.search_claim_documents
     Person->>UI: Select a persona (not login)
-    UI->>Map: user_id string
-    Map-->>UI: allowed_groups list for display
-    UI->>API: question + derived role string
+    UI->>Map: selected persona
+    Map-->>UI: document groups and visible pages
+    UI->>API: question + persona role
     API->>Graph: answer_chat(question, role)
-    Graph->>Graph: check role allow-list; bind five typed tools
+    Graph->>Graph: extract typed plan; visit fixed specialist nodes
     Graph->>Search: model-selected query + role
     Search->>Search: map role to allowed source_type values
     Search-->>Graph: retrieved snippets
@@ -129,8 +128,8 @@ sequenceDiagram
 
 | Concern | Implementation |
 |---|---|
-| Persona choices and displayed group list | `scripts/streamlit_app.py` → `main()`, `allowed_groups_for_user()` |
-| Persona-to-chat-role conversion | `scripts/streamlit_app.py` → `run_rag_agent()` |
+| Persona choices, visible pages, and document groups | `scripts/streamlit_app.py` → `main()`, `allowed_groups_for_user()` |
+| Persona sent to chat API | `scripts/streamlit_app.py` → `run_rag_agent()` |
 | Request role validation | `src/knowledge_hub/api.py` → `ChatRequest.role` |
 | Chat role allow-list and per-task tool binding | `src/knowledge_hub/chat_graph.py` → `_role_allowed()`, `_build_tools()`, `_agent()`, `_execute_tools()` |
 | Document source-type restriction | `src/knowledge_hub/claims_service.py` → `search_claim_documents()` |
@@ -145,8 +144,8 @@ The general-purpose `metadata_search()` helper can combine requested metadata fi
 This is a local training app, not production access control:
 
 1. **No authentication:** `user_id`, `reviewer_id`, and `role` are client-supplied labels. No identity provider, login, signed token, or server-side user/role mapping is present.
-2. **Fail-open UI mapping:** `allowed_groups_for_user()` returns all three groups for an unrecognized value. Do not use that fallback as a permission policy.
-3. **Group/role mismatch:** the UI computes groups, but `run_rag_agent()` sends only `claims_officer` or `claims_reviewer`. The backend does not receive or enforce the displayed group list.
+2. **UI navigation is not authorization:** hiding Claims/Review/History links is a simple demo experience, not a server-enforced permission check.
+3. **Role is caller-supplied:** the API accepts the three documented persona strings but cannot verify who is using them.
 4. **Metadata access labels are not the current claims-chat gate:** `access_level`/`source_group` are attached to chunks, but the claims search path currently enforces a role-to-`source_type` allow-list instead.
 5. **Other capabilities are not role-gated:** claims JSON, coverage, estimates, review submission, and audit endpoints do not check the caller’s authenticated identity or persona.
 6. **Review identity is an assertion:** the API validates that `reviewer_id` is non-empty and records it, but does not prove who supplied it.

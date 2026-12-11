@@ -63,11 +63,11 @@ def search_claim_documents(
     from knowledge_hub.retrieval import hybrid_search
     from knowledge_hub.vector_store import open_vector_store
 
-    if role not in {"claims_officer", "claims_reviewer", "reviewer", "auditor"}:
+    if role not in {"customer", "claims_officer", "claims_reviewer"}:
         raise PermissionError("role is not authorized for the synthetic corpus")
     if not query.strip() or not 1 <= top_k <= 10:
         raise ValueError("query must be non-empty and top_k must be between 1 and 10")
-    role_types = ["policy", "sop", "historical_claim"] if role in {"claims_reviewer", "reviewer", "auditor"} else ["policy", "sop"]
+    role_types = ["policy", "sop", "historical_claim"] if role == "claims_reviewer" else ["policy", "sop"]
     if source_types is not None and not set(source_types).issubset({"policy", "sop", "historical_claim"}):
         raise ValueError("source_types contains an unsupported value")
     permitted_types = [kind for kind in role_types if source_types is None or kind in source_types]
@@ -110,7 +110,7 @@ def search_synthetic_pack(query: str, source_types: list[str] | None = None, top
     from pathlib import Path
     from pypdf import PdfReader
 
-    if role not in {"claims_officer", "claims_reviewer", "reviewer", "auditor"}:
+    if role not in {"customer", "claims_officer", "claims_reviewer"}:
         raise PermissionError("role is not authorized for the synthetic corpus")
     if not query.strip() or not 1 <= top_k <= 10:
         raise ValueError("query must be non-empty and top_k must be between 1 and 10")
@@ -122,7 +122,7 @@ def search_synthetic_pack(query: str, source_types: list[str] | None = None, top
         kind = record["source_type"]
         if source_types and kind not in source_types:
             continue
-        if kind == "historical_claim" and role not in {"claims_reviewer", "reviewer", "auditor"}:
+        if kind == "historical_claim" and role != "claims_reviewer":
             continue
         for page_number, page in enumerate(PdfReader(str(root / record["file_pdf"])).pages, start=1):
             text = page.extract_text() or ""

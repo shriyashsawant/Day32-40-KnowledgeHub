@@ -125,3 +125,13 @@ def test_chat_api_uses_deterministic_graph_for_greeting(monkeypatch):
     assert response.status_code == 200
     assert response.json()["route"] == "deterministic_workflow"
     assert "Hello" in response.json()["answer"]
+
+
+def test_chat_api_rejects_removed_persona_aliases():
+    from fastapi.testclient import TestClient
+    from knowledge_hub.api import app
+
+    response = TestClient(app).post(
+        "/chat", json={"question": "policy wording?", "role": "auditor"}
+    )
+    assert response.status_code == 422

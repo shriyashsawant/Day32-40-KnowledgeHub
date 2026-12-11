@@ -26,6 +26,8 @@ def test_active_comprehensive_policy_routes_to_review():
 def test_document_search_role_gate_and_empty_index(monkeypatch):
     with pytest.raises(PermissionError):
         claims_service.search_claim_documents("policy wording", role="unknown")
+    with pytest.raises(PermissionError):
+        claims_service.search_claim_documents("policy wording", role="auditor")
     class EmptyStore:
         def get(self, include):
             return {"ids": []}

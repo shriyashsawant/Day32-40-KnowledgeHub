@@ -12,7 +12,7 @@ This repository focuses on local RAG, typed tool execution, and human-reviewed s
 
 ## Not production features
 
-The API has no authentication. The reviewer role selector is a local training convenience and is not authorization. Conversation history is not durable, graph checkpoints are in memory, and Chroma is a local index. Redis, distributed checkpoints, persistent cross-session memory, and production identity are outside scope.
+The API has no authentication. The Customer, Claims Officer, and Claims Reviewer selectors are local training conveniences, not authorization. Conversation history is not durable, graph checkpoints are in memory, and Chroma is a local index. Redis, distributed checkpoints, persistent cross-session memory, and production identity are outside scope.
 
 ## Short SME explanation
 

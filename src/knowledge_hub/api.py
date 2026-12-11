@@ -41,7 +41,7 @@ class ChatRequest(BaseModel):
     """A single stateless chat turn forwarded from the browser UI."""
 
     question: str = Field(min_length=1, max_length=2000)
-    role: str = Field(default="claims_officer", pattern="^(claims_officer|claims_reviewer|reviewer|auditor)$")
+    role: str = Field(default="claims_officer", pattern="^(customer|claims_officer|claims_reviewer)$")
 
 
 # Allow a caller to reuse one thread ID for pause and resume.
