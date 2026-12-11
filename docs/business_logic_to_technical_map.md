@@ -13,7 +13,7 @@ This guide follows a claim from a user's question through the business action, a
 | Check coverage | Chat or Claims | Apply date, cancellation, policy-type, and damage rules | `coverage_check` worker / `lookup_policy_coverage()` | Claims, policies, `coverage_rules.json` |
 | Find wording or procedure | Customer / Officer / Reviewer Chat | Retrieve relevant policy or SOP passages with citations; reviewers can also search historical claim examples | `document_retrieval` worker → `search_claim_documents()` → hybrid retrieval | Indexed PDFs in Chroma |
 | Prepare a case for human review | Claims Reviewer / Review | Build a preliminary report, then pause for a reviewer decision | `assessment.py` LangGraph, `MemorySaver`, review interrupt | JSON data, retrieved evidence, SQLite review ledger |
-| Inspect review history | Claims Reviewer / History | Display decisions recorded for a synthetic claim | `review_audit_for_claim()` and Streamlit history page | `data/knowledgehub_reviews.sqlite` |
+| Inspect review history | Claims Reviewer / History | Display prepared review requests and any decisions recorded for a synthetic claim | `review_audit_for_claim()` and Streamlit history page | `data/knowledgehub_reviews.sqlite` |
 
 ## Chat: intent to answer
 

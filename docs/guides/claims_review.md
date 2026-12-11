@@ -54,6 +54,8 @@ The release checker covers 20 retrieval questions, 10 tool cases, 8 routing case
 
 The first report status is `preliminary_only`. The graph pauses until review is supplied. After saving a decision, the final status and SQLite audit trail appear. The rate-card result is indicative only and does not authorize repairs or settlement.
 
+The History page lists assessment requests as well as decisions. A request with no decision means a report was prepared but no reviewer outcome was saved; these entries remain visible as audit history.
+
 ## Keep in mind
 
 The data is synthetic. The API has no login, the graph checkpoint is in memory, and the SQLite audit is local. Keep the server on localhost. These choices keep the classroom example short; they are not production security or durability features.

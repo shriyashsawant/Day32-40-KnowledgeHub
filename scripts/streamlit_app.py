@@ -414,20 +414,44 @@ def render_history_page(user_id: str) -> None:
         st.write("No chat sessions found.")
 
     st.divider()
-    st.subheader("Claim review decisions")
+    st.subheader("Claim review history")
+    st.caption(
+        "Each review is a prepared assessment request. Requests without a decision "
+        "were started but have no reviewer outcome recorded."
+    )
     claim_id = st.text_input("Claim ID for history", value="", placeholder="e.g. CLM-1004")
     if st.button("Show claim history"):
         history = review_audit_for_claim(claim_id.strip())
         reviews = history.get("reviews", []) if history.get("ok") else []
         if reviews:
             for review in reviews:
-                st.write("Review " + str(review.get("review_id")) + " — " + review.get("created_at", ""))
                 request = review.get("request", {})
-                st.write("  Claim: " + request.get("claim_id", "") + " | Recommendation: " + request.get("recommendation", ""))
-                for decision in review.get("decisions", []):
-                    st.write("  Decision: " + decision.get("decision", "") + " | Reviewer: " + decision.get("reviewer_id", "") + " | Status: " + decision.get("new_status", "") + " | " + decision.get("created_at", ""))
+                decisions = review.get("decisions", [])
+                status = decisions[-1].get("new_status", "decision_not_recorded") if decisions else "decision_not_recorded"
+                with st.expander(
+                    f"Review {review.get('review_id')} · {status.replace('_', ' ').title()} · "
+                    f"{review.get('created_at', '')}"
+                ):
+                    st.markdown(f"**Claim:** {request.get('claim_id', '')}")
+                    recommendation = request.get("recommendation", "not recorded")
+                    st.markdown(
+                        f"**Recommendation:** {recommendation.replace('_', ' ').title()}"
+                    )
+                    if not decisions:
+                        st.info("No reviewer decision has been recorded for this request.")
+                    for decision in decisions:
+                        st.markdown("---")
+                        st.markdown(
+                            f"**Decision:** {decision.get('decision', '').replace('_', ' ').title()}"
+                        )
+                        st.markdown(f"**Reviewer:** {decision.get('reviewer_id', '—')}")
+                        st.markdown(
+                            f"**Status:** {decision.get('new_status', '—').replace('_', ' ').title()}"
+                        )
+                        st.markdown(f"**Date:** {decision.get('created_at', '—')}")
+                        st.markdown(f"**Reason:** {decision.get('reason', '—')}")
         else:
-            st.write("No review decisions found for this claim.")
+            st.write("No review requests found for this claim.")
 
 
 # ---------------------------------------------------------------------------
