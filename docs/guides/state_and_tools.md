@@ -24,9 +24,9 @@ flowchart TD
 
 ## Main code and run
 
-- `src/knowledge_hub/chat/graph.py` defines the `MessagesState` agent/tool loop.
-- `src/knowledge_hub/chat/tools.py` defines bound deterministic functions.
-- `src/knowledge_hub/chat/chat.py` loads history, invokes the graph, and stores the turn.
+- `backend/src/knowledge_hub/chat/graph.py` defines the `MessagesState` agent/tool loop.
+- `backend/src/knowledge_hub/chat/tools.py` defines bound deterministic functions.
+- `backend/src/knowledge_hub/chat/chat.py` loads history, invokes the graph, and stores the turn.
 - `tests/test_chat_graph.py` covers tool calling and grounded answers.
 
 ```bash

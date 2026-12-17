@@ -1,7 +1,7 @@
 import streamlit as st
 
 from knowledge_hub.data.claims_data import get_all_claims
-from knowledge_hub.ui.client import post
+from frontend.ui.client import post
 
 
 def _paused_review_fields(graph_result: dict) -> tuple[dict, dict]:

@@ -28,13 +28,13 @@ flowchart TD
 
 ## Main code and commands
 
-- `src/knowledge_hub/retrieve/retrieval.py` runs dense/BM25 search and RRF.
-- `src/knowledge_hub/retrieve/rag.py` builds a prompt with source-backed context.
+- `backend/src/knowledge_hub/retrieve/retrieval.py` runs dense/BM25 search and RRF.
+- `backend/src/knowledge_hub/retrieve/rag.py` builds a prompt with source-backed context.
 - The current tree has no standalone evaluation or answer-judge command.
 
 ```bash
-python -m scripts.ask --question "How long may a customer return an item?"
-python -m scripts.search --query "How long may a customer return an item?"
+python -m backend.scripts.ask --question "How long may a customer return an item?"
+python -m backend.scripts.search --query "How long may a customer return an item?"
 ```
 
 ## Why the answer is grounded

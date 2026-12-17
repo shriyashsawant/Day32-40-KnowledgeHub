@@ -15,8 +15,16 @@ data/*.sqlite-shm
 __pycache__/
 # Keep pytest's local cache out of the project history.
 .pytest_cache/
+# Keep Ruff's local cache out of the project history.
+.ruff_cache/
+# Keep test coverage output out of the project history.
+.coverage
+htmlcov/
 # Keep downloaded cross-encoder model files out of the project history.
 .cache/
+# Keep generated build and distribution output out of Git.
+build/
+dist/
 # Keep generated Python package metadata out of Git.
 *.egg-info/
 # Keep macOS folder view settings out of Git.

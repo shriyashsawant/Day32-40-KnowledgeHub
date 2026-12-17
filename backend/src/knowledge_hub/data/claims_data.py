@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 # Resolve the project root from this module's stable src/package location.
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 # Point to the extracted cleaned synthetic package from the source repository.
 DATA_ROOT = PROJECT_ROOT / "data" / "KnowledgeHub_Synthetic_Data_Pack"
 

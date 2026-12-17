@@ -3,9 +3,9 @@
 Run from the repository root after setup. These commands use the [20 synthetic questions](../data/KnowledgeHub_Synthetic_Data_Pack/evaluation/rag_golden_questions.json), read the original PDFs and require no model.
 
 ```bash
-.venv/bin/python -m scripts.evaluate_claims
-.venv/bin/python -m scripts.evaluate_claims --role claims_officer
-.venv/bin/python -m scripts.evaluate_claims --role customer
+.venv/bin/python -m backend.scripts.evaluate_claims
+.venv/bin/python -m backend.scripts.evaluate_claims --role claims_officer
+.venv/bin/python -m backend.scripts.evaluate_claims --role customer
 ```
 
 A hit means at least one expected document visible to that role appeared among the first five returned passages. A question with multiple expected documents can pass with incomplete evidence. The live chat tool uses hybrid search. The default benchmark measures offline keyword search.
@@ -22,7 +22,7 @@ The reviewer initially missed Q18. Giving explicit document IDs priority fixed t
 
 ## Optional Gemini checks
 
-After configuring Gemini and ingesting the claims PDFs, run `python -m scripts.evaluate_claims --mode hybrid` to evaluate the same indexed search used by the document tool. Query embeddings use the configured provider. Adding `--generate` sends the questions and retrieved evidence through the grounded answer chain for 20 generated answers. It does not test chat tool selection. The report is written under `data/evaluation/`, separately for each role, mode and generation option.
+After configuring Gemini and ingesting the claims PDFs, run `python -m backend.scripts.evaluate_claims --mode hybrid` to evaluate the same indexed search used by the document tool. Query embeddings use the configured provider. Adding `--generate` sends the questions and retrieved evidence through the grounded answer chain for 20 generated answers. It does not test chat tool selection. The report is written under `data/evaluation/`, separately for each role, mode and generation option.
 
 For each generated answer, compare the text with the expected facts and open the cited page. Record any unsupported assertion. Q19 and Q20 should acknowledge missing evidence. For restricted cases check that no historical details are disclosed. Report these checks separately from source hit rate.
 

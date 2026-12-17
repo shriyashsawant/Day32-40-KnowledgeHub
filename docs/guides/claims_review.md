@@ -35,11 +35,8 @@ flowchart TD
 
 ## Run the local application
 
-```bash
-python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
-```
-
-In a second terminal, run `python -m streamlit run scripts/streamlit_app.py` and open the Streamlit URL. The reviewer persona can open Review and History.
+Run `./run.sh` from the repository root and open the Streamlit URL it prints.
+The reviewer persona can open Review and History.
 
 The API can listen on port 8000 or 8001. Streamlit defaults to port 8001; if using 8000, set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` when launching Streamlit.
 

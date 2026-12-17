@@ -23,26 +23,26 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| `scripts/streamlit_app.py` | Sidebar, session setup and page selection |
-| `src/knowledge_hub/ui/` | Chat, claims, intake, review, history and shared HTTP client |
-| `src/knowledge_hub/chat/prompt.py` | Gemini instructions |
-| `src/knowledge_hub/chat/graph.py` | Agent and tool nodes, conditional routing |
-| `src/knowledge_hub/chat/tools.py` | Tool descriptions and access scope |
-| `src/knowledge_hub/api/api.py` | FastAPI request validation, chat/assessment/review/audit routes, SQLite-checkpointed assessment graph |
-| `src/knowledge_hub/chat/chat.py` | Prepare messages, run Gemini and collect citations |
-| `src/knowledge_hub/data/chat_history.py` | Full SQL conversation history |
-| `src/knowledge_hub/claims/checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
-| `src/knowledge_hub/claims/claims_service.py` | Claim lookup and policy rules |
-| `src/knowledge_hub/retrieve/search.py` | Indexed search and offline PDF fallback |
-| `src/knowledge_hub/claims/assessment.py` | Claim assessment graph, report creation, review interrupt, graph resume |
-| `src/knowledge_hub/data/claims_data.py` | Read-only JSON access and adapters that combine seed claims with registered claims |
-| `src/knowledge_hub/data/claim_intake.py` | Customer submissions, evidence checks, ownership, officer registration and SQLite persistence |
-| `src/knowledge_hub/retrieve/retrieval.py` | Dense retrieval, BM25 retrieval and Reciprocal Rank Fusion |
-| `src/knowledge_hub/retrieve/metadata.py` | Exact metadata filter construction and optional fail-closed source-group filter |
-| `src/knowledge_hub/retrieve/reliability.py` | Retrieval fallback and retry helpers |
-| `src/knowledge_hub/data/reviews.py` | Review requests and decision history |
-| `src/knowledge_hub/ingest/` | PDF/text loading, chunking, embedding and persistent Chroma helpers |
-| `src/knowledge_hub/config/settings.py` | Project paths, model names, Chroma settings and chunk settings from environment |
+| `frontend/app.py` | Sidebar, session setup and page selection |
+| `frontend/ui/` | Chat, claims, intake, review, history and shared HTTP client |
+| `backend/src/knowledge_hub/chat/prompt.py` | Gemini instructions |
+| `backend/src/knowledge_hub/chat/graph.py` | Agent and tool nodes, conditional routing |
+| `backend/src/knowledge_hub/chat/tools.py` | Tool descriptions and access scope |
+| `backend/src/knowledge_hub/api/api.py` | FastAPI request validation, chat/assessment/review/audit routes, SQLite-checkpointed assessment graph |
+| `backend/src/knowledge_hub/chat/chat.py` | Prepare messages, run Gemini and collect citations |
+| `backend/src/knowledge_hub/data/chat_history.py` | Full SQL conversation history |
+| `backend/src/knowledge_hub/claims/checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
+| `backend/src/knowledge_hub/claims/claims_service.py` | Claim lookup and policy rules |
+| `backend/src/knowledge_hub/retrieve/search.py` | Indexed search and offline PDF fallback |
+| `backend/src/knowledge_hub/claims/assessment.py` | Claim assessment graph, report creation, review interrupt, graph resume |
+| `backend/src/knowledge_hub/data/claims_data.py` | Read-only JSON access and adapters that combine seed claims with registered claims |
+| `backend/src/knowledge_hub/data/claim_intake.py` | Customer submissions, evidence checks, ownership, officer registration and SQLite persistence |
+| `backend/src/knowledge_hub/retrieve/retrieval.py` | Dense retrieval, BM25 retrieval and Reciprocal Rank Fusion |
+| `backend/src/knowledge_hub/retrieve/metadata.py` | Exact metadata filter construction and optional fail-closed source-group filter |
+| `backend/src/knowledge_hub/retrieve/reliability.py` | Retrieval fallback and retry helpers |
+| `backend/src/knowledge_hub/data/reviews.py` | Review requests and decision history |
+| `backend/src/knowledge_hub/ingest/` | PDF/text loading, chunking, embedding and persistent Chroma helpers |
+| `backend/src/knowledge_hub/config/settings.py` | Project paths, model names, Chroma settings and chunk settings from environment |
 
 ### External/local services
 
@@ -53,7 +53,7 @@ flowchart TD
 
 ## 3. Startup and configuration
 
-`src/knowledge_hub/config/settings.py` resolves the project root relative to the source tree, loads an optional root `.env`, and reads:
+`backend/src/knowledge_hub/config/settings.py` resolves the project root relative to the source tree, loads an optional root `.env`, and reads:
 
 | Setting | Default / purpose |
 |---|---|
@@ -71,21 +71,23 @@ Start from the repository root:
 
 ```bash
 python -m pip install -e .
-python -m scripts.ingest_claims_pack
+python -m backend.scripts.ingest_claims_pack
 ```
 
-Run the API and Streamlit in separate terminals:
+Start both services with one command:
 
 ```bash
-python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
-python -m streamlit run scripts/streamlit_app.py
+./run.sh
 ```
+
+The launcher sets the backend/frontend import paths, starts FastAPI and Streamlit,
+and stops both services when you press Ctrl+C.
 
 The API handles all Streamlit assessment requests using the SQLite checkpointer in `data/knowledgehub.sqlite`; paused workflows can resume after process restarts using the same execution ID. Chroma persists independently.
 
 ## 4. Document ingestion: source to Chroma
 
-The integrated ingestion entry point is `scripts/ingest_claims_pack.py`.
+The integrated ingestion entry point is `backend/scripts/ingest_claims_pack.py`.
 
 ```mermaid
 flowchart TD

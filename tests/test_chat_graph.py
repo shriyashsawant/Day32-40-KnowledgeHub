@@ -12,7 +12,7 @@ from knowledge_hub.chat.tools import (
     build_tools,
 )
 from knowledge_hub.ingest.chunking import recursive_chunks
-from scripts.ingest_claims_pack import load_claims_pdfs
+from backend.scripts.ingest_claims_pack import load_claims_pdfs
 
 
 def test_chat_graph_is_a_single_agent_tools_loop_with_message_reducer():

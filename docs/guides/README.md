@@ -26,10 +26,10 @@ These guides explain the live tool-calling and state patterns. The agent-team pa
 Build the PDF index once, then start the API and Streamlit together:
 
 ```bash
-python -m scripts.ingest_claims_pack
+python -m backend.scripts.ingest_claims_pack
 ./run.sh
 ```
 
-Press Ctrl+C to stop both. To run them separately or use port 8000, see the [release guide](../release_guide.md).
+Press Ctrl+C to stop both. `./run.sh` is the supported app startup command.
 
 Everything in the claims pack is synthetic. The local API is unauthenticated and is for training use only.

@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from knowledge_hub.api import app
 from knowledge_hub.data.chat_history import load_messages
 from knowledge_hub.ingest import vector_store
-from scripts import ingest_claims_pack
+from backend.scripts import ingest_claims_pack
 
 
 def test_chat_search_uses_real_index_and_saves_citations(tmp_path, monkeypatch):

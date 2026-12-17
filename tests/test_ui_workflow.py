@@ -5,7 +5,7 @@ from streamlit.testing.v1 import AppTest
 
 from knowledge_hub.api import api
 from knowledge_hub.claims import assessment
-from knowledge_hub.ui import review
+from frontend.ui import review
 
 
 def test_pages_and_review(monkeypatch):
@@ -19,7 +19,7 @@ def test_pages_and_review(monkeypatch):
         return response.json()
 
     monkeypatch.setattr(review, "post", post)
-    app = AppTest.from_file("../scripts/streamlit_app.py", default_timeout=15).run()
+    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
     assert not app.exception
     for role, pages in [
         ("customer", ["File a claim"]),

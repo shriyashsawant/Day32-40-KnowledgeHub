@@ -132,17 +132,17 @@ sequenceDiagram
 
 | Concern | Implementation |
 |---|---|
-| Persona choices, visible pages, and document groups | `scripts/streamlit_app.py` → `main()`, `allowed_groups_for_user()` |
-| Persona sent to chat API | `src/knowledge_hub/ui/client.py` → `run_rag_agent()` |
-| Customer intake and officer registration | `src/knowledge_hub/ui/intake.py` → `render_file_claim_page()`, `render_intake_page()`; `src/knowledge_hub/data/claim_intake.py` |
+| Persona choices, visible pages, and document groups | `frontend/app.py` → `main()`, `allowed_groups_for_user()` |
+| Persona sent to chat API | `frontend/ui/client.py` → `run_rag_agent()` |
+| Customer intake and officer registration | `frontend/ui/intake.py` → `render_file_claim_page()`, `render_intake_page()`; `backend/src/knowledge_hub/data/claim_intake.py` |
 | Runtime intake and registered claims | `claim_submissions` table in `data/knowledgehub.sqlite` via `knowledge_hub.data.claim_intake`; seeded JSON remains unchanged |
-| Request role validation | `src/knowledge_hub/api/api.py` → `ChatRequest.role` |
-| Chat state, bound tools, and agent/tool loop | `src/knowledge_hub/chat/chat.py` → `MessagesState`, `build_tools()`, `build_chat_graph()`, `answer_chat()` |
-| Chat transcript and full session | `src/knowledge_hub/data/chat_history.py` → SQLite session/message/context functions |
-| Document source-type restriction | `src/knowledge_hub/retrieve/search.py` → `search_claim_documents()` |
-| Metadata filters | `src/knowledge_hub/retrieve/metadata.py` |
-| Metadata attached during indexing | `scripts/ingest_claims_pack.py` → `load_claims_pdfs()` |
-| Review decision validation and persistence | `src/knowledge_hub/api/api.py` → `ReviewDecisionRequest`, `/reviews/{review_id}/decision`; `src/knowledge_hub/data/reviews.py` → `record_review_decision()` |
+| Request role validation | `backend/src/knowledge_hub/api/api.py` → `ChatRequest.role` |
+| Chat state, bound tools, and agent/tool loop | `backend/src/knowledge_hub/chat/chat.py` → `MessagesState`, `build_tools()`, `build_chat_graph()`, `answer_chat()` |
+| Chat transcript and full session | `backend/src/knowledge_hub/data/chat_history.py` → SQLite session/message/context functions |
+| Document source-type restriction | `backend/src/knowledge_hub/retrieve/search.py` → `search_claim_documents()` |
+| Metadata filters | `backend/src/knowledge_hub/retrieve/metadata.py` |
+| Metadata attached during indexing | `backend/scripts/ingest_claims_pack.py` → `load_claims_pdfs()` |
+| Review decision validation and persistence | `backend/src/knowledge_hub/api/api.py` → `ReviewDecisionRequest`, `/reviews/{review_id}/decision`; `backend/src/knowledge_hub/data/reviews.py` → `record_review_decision()` |
 
 The general-purpose `metadata_search()` helper can combine requested metadata filters with a fail-closed `source_group` filter when the caller supplies `allowed_groups`. It is **not** the retrieval function used by the current claims chat API. The claims index stores `access_level` and `source_group`, but `search_claim_documents()` currently filters on `source_type` only.
 
@@ -221,7 +221,7 @@ stateDiagram-v2
     MoreInformationRequested --> AuditLedger
 ```
 
-The implementation is in `src/knowledge_hub/claims/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `src/knowledge_hub/data/reviews.py` in review tables in `data/knowledgehub.sqlite`. The original recommendation is retained separately from the later reviewer decision. Streamlit calls the API, whose assessment graph uses the SQLite `SqliteSaver` in that same database, so paused runs can resume after a process restart when the same execution ID is used.
+The implementation is in `backend/src/knowledge_hub/claims/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `backend/src/knowledge_hub/data/reviews.py` in review tables in `data/knowledgehub.sqlite`. The original recommendation is retained separately from the later reviewer decision. Streamlit calls the API, whose assessment graph uses the SQLite `SqliteSaver` in that same database, so paused runs can resume after a process restart when the same execution ID is used.
 
 ### Where a bumper estimate comes from
 
@@ -236,10 +236,10 @@ The shared calculator is `assessment.calculate_estimate(damage_type, vehicle_typ
 
 ## Start points for exploring the code
 
-1. Start with `scripts/streamlit_app.py` → `main()`; pages shown depend on whether the demo persona is Customer, Claims Officer, or Claims Reviewer.
+1. Start with `frontend/app.py` → `main()`; pages shown depend on whether the demo persona is Customer, Claims Officer, or Claims Reviewer.
 2. Follow chat through `ui.client.run_rag_agent()` → FastAPI `/chat` → `chat.chat_turn()` → `chat.answer_chat()`.
 3. Follow role-based document filtering through `claims_service.search_claim_documents()`.
-4. Inspect source inventory in `metadata/document_metadata.json`; read PDF ingestion in `scripts/ingest_claims_pack.py`.
+4. Inspect source inventory in `metadata/document_metadata.json`; read PDF ingestion in `backend/scripts/ingest_claims_pack.py`.
 5. Follow structured claim lookup and rule checks in `claims_data.py` and `claims_service.py`.
 6. Follow review pause/resume in `assessment.py`, `api.py`, and `reviews.py`.
 

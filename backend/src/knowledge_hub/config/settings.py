@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Find the project root from this file's location.
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 # Load the optional private .env file from the project root.
 load_dotenv(PROJECT_ROOT / ".env")
 # Read the Gemini embedding model or use the documented default.

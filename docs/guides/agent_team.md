@@ -4,7 +4,7 @@
 
 This page describes a conceptual multi-agent pattern for comparison. KnowledgeHub does not implement an agent team.
 
-The live chat path is one LangGraph agent with bound deterministic tools in `src/knowledge_hub/chat/`; see [Local tool routing](local_tool_routing.md).
+The live chat path is one LangGraph agent with bound deterministic tools in `backend/src/knowledge_hub/chat/`; see [Local tool routing](local_tool_routing.md).
 
 ## What was implemented
 

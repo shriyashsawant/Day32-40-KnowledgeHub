@@ -25,16 +25,16 @@ flowchart LR
 
 ## Main code
 
-- `src/knowledge_hub/ingest/loaders.py` reads supported files and standardizes source/page metadata.
-- `src/knowledge_hub/ingest/chunking.py` contains recursive and semantic chunking.
-- `src/knowledge_hub/ingest/vector_store.py` opens the persistent Chroma collection.
-- `scripts/ingest.py` and `scripts/search.py` are the two basic commands.
+- `backend/src/knowledge_hub/ingest/loaders.py` reads supported files and standardizes source/page metadata.
+- `backend/src/knowledge_hub/ingest/chunking.py` contains recursive and semantic chunking.
+- `backend/src/knowledge_hub/ingest/vector_store.py` opens the persistent Chroma collection.
+- `backend/scripts/ingest.py` and `backend/scripts/search.py` are the two basic commands.
 
 ## Run it
 
 ```bash
-python -m scripts.ingest --path sample_docs --chunking recursive
-python -m scripts.search --query "How long may a customer return an item?"
+python -m backend.scripts.ingest --path sample_docs --chunking recursive
+python -m backend.scripts.search --query "How long may a customer return an item?"
 ```
 
 Gemini embeddings need `GOOGLE_API_KEY`; keep the real key private.
@@ -45,4 +45,4 @@ Ingestion prints how many files and chunks were stored. Search prints matching p
 
 ## Keep in mind
 
-Chunks that are too small lose context; chunks that are too large mix unrelated details. Semantic splitting is an experiment, not an automatic guarantee of better retrieval. The full synthetic insurance pack is also ingested by `scripts/ingest_claims_pack.py` for the integrated claims demo.
+Chunks that are too small lose context; chunks that are too large mix unrelated details. Semantic splitting is an experiment, not an automatic guarantee of better retrieval. The full synthetic insurance pack is also ingested by `backend/scripts/ingest_claims_pack.py` for the integrated claims demo.

@@ -2,7 +2,7 @@
 
 ## Tool execution
 
-The project uses local Python tools and LangGraph; it does not include an MCP server/client. Chat in `src/knowledge_hub/chat/chat.py` is one LangGraph tool-calling agent with typed deterministic RAG and lookup tools, an `add_messages` reducer, and no nested worker agents.
+The project uses local Python tools and LangGraph; it does not include an MCP server/client. Chat in `backend/src/knowledge_hub/chat/chat.py` is one LangGraph tool-calling agent with typed deterministic RAG and lookup tools, an `add_messages` reducer, and no nested worker agents.
 
 The Streamlit client posts to FastAPI `/chat` with its session ID. FastAPI returns the answer plus citations. The model is not exposed to arbitrary Python or filesystem access. General coverage questions retrieve policy wording without requiring a claim ID; an exact claim-specific coverage check uses an identified claim.
 
@@ -16,9 +16,8 @@ The Streamlit client posts to FastAPI `/chat` with its session ID. FastAPI retur
 ## Local run
 
 ```bash
-python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
-python -m streamlit run scripts/streamlit_app.py
+python -m backend.scripts.ingest_claims_pack
+./run.sh
 ```
 
 Port 8000 is also supported when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for Streamlit when selecting it.

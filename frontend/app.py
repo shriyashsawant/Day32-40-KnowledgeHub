@@ -1,14 +1,14 @@
-"""Streamlit entry point. Each page lives in knowledge_hub.ui."""
+"""Streamlit entry point. Each page lives in frontend.ui."""
 
 import uuid
 
 import streamlit as st
 
-from knowledge_hub.ui.chat import render_chat_page
-from knowledge_hub.ui.claims import render_claims_page
-from knowledge_hub.ui.history import render_history_page
-from knowledge_hub.ui.intake import render_file_claim_page, render_intake_page
-from knowledge_hub.ui.review import render_review_page
+from frontend.ui.chat import render_chat_page
+from frontend.ui.claims import render_claims_page
+from frontend.ui.history import render_history_page
+from frontend.ui.intake import render_file_claim_page, render_intake_page
+from frontend.ui.review import render_review_page
 
 
 def allowed_groups_for_user(user_id: str) -> list[str]:

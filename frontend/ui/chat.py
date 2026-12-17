@@ -1,7 +1,7 @@
 import streamlit as st
 
 from knowledge_hub.data.chat_history import load_messages as load_chat_messages
-from knowledge_hub.ui.client import run_rag_agent
+from frontend.ui.client import run_rag_agent
 from knowledge_hub.sources import source_label
 
 

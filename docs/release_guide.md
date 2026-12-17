@@ -10,7 +10,7 @@ Install from the repository root with `python -m pip install -e .`. Set `GOOGLE_
 
 ```bash
 # Rebuild the dedicated synthetic claims collection from the included PDFs.
-python -m scripts.ingest_claims_pack
+python -m backend.scripts.ingest_claims_pack
 
 # Run the automated tests.
 python -m pytest -q
@@ -46,12 +46,12 @@ flowchart TD
 
 | Component | Responsibility |
 |---|---|
-| `src/knowledge_hub/claims/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
-| `src/knowledge_hub/data/claim_intake.py` | Local SQLite customer submission queue and officer registration |
-| `scripts/streamlit_app.py` | Persona-specific Chat, File a claim, Claims, Claim intake, Review, and History screens |
-| `src/knowledge_hub/api/api.py` | FastAPI backend for search, assessment, review, audit, and health |
-| `src/knowledge_hub/data/reviews.py` | Idempotent review request and durable SQLite decision audit |
-| `scripts/ingest_claims_pack.py` | Rebuild only the dedicated synthetic claims Chroma collection |
+| `backend/src/knowledge_hub/claims/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
+| `backend/src/knowledge_hub/data/claim_intake.py` | Local SQLite customer submission queue and officer registration |
+| `frontend/app.py`, `frontend/ui/` | Streamlit entry point and persona-specific Chat, File a claim, Claims, Claim intake, Review, and History screens |
+| `backend/src/knowledge_hub/api/api.py` | FastAPI backend for search, assessment, review, audit, and health |
+| `backend/src/knowledge_hub/data/reviews.py` | Idempotent review request and durable SQLite decision audit |
+| `backend/scripts/ingest_claims_pack.py` | Rebuild only the dedicated synthetic claims Chroma collection |
 
 | Method | Use |
 |---|---|

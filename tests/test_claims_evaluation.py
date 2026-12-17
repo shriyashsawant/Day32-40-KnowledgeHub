@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.evaluate_claims import evaluate
+from backend.scripts.evaluate_claims import evaluate
 from knowledge_hub.claims import search_synthetic_pack
 
 
@@ -27,7 +27,7 @@ def test_explicit_document_id_wins_without_bypassing_role():
 def test_hybrid_generation_uses_claims_evidence_without_a_live_model(monkeypatch):
     from langchain_core.runnables import RunnableLambda
     from knowledge_hub.retrieve import rag
-    from scripts import evaluate_claims
+    from backend.scripts import evaluate_claims
 
     calls = []
 

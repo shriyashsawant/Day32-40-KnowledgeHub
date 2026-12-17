@@ -41,7 +41,9 @@ def search_claim_documents(
     store = vector_store.open_vector_store(collection_name=vector_store.CLAIMS_COLLECTION)
     records = store.get(include=[])
     if not records.get("ids"):
-        raise RuntimeError("Claims document index is empty; run scripts.ingest_claims_pack")
+        raise RuntimeError(
+            "Claims document index is empty; run backend.scripts.ingest_claims_pack"
+        )
     docs = hybrid_search(
         query,
         limit=top_k,

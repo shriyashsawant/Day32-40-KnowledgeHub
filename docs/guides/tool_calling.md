@@ -6,7 +6,7 @@ Expose a small set of typed Python functions to Gemini and let LangGraph run req
 
 ## What was implemented
 
-The live chat tool flow is implemented in `src/knowledge_hub/chat/`.
+The live chat tool flow is implemented in `backend/src/knowledge_hub/chat/`.
 
 ## Why
 
@@ -24,9 +24,9 @@ flowchart LR
 
 ## Main code and run
 
-- `src/knowledge_hub/chat/graph.py` defines the agent/tool graph.
-- `src/knowledge_hub/chat/tools.py` defines available operations.
-- `src/knowledge_hub/chat/chat.py` prepares messages and processes the result.
+- `backend/src/knowledge_hub/chat/graph.py` defines the agent/tool graph.
+- `backend/src/knowledge_hub/chat/tools.py` defines available operations.
+- `backend/src/knowledge_hub/chat/chat.py` prepares messages and processes the result.
 - `tests/test_chat_graph.py` covers tool selection and chat behavior.
 
 ```bash

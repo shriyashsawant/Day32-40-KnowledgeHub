@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from scripts import streamlit_app as app
-from knowledge_hub.ui import client, review
+from frontend import app
+from frontend.ui import client, review
 
 
 @pytest.mark.parametrize("api_url", ["http://127.0.0.1:8000", "http://127.0.0.1:8001"])

@@ -31,10 +31,13 @@ dependencies = [
   "streamlit>=1.40,<2",
 ]
 
-# Tell setuptools that application code lives under src/.
+# Keep backend Python code under backend/src/.
 [tool.setuptools]
-package-dir = {"" = "src"}
+package-dir = {"" = "backend/src"}
 
-# Discover the package within the src/ folder.
+# Discover the backend package within backend/src/.
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["backend/src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["backend/src", "backend", "."]

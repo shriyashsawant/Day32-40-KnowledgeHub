@@ -1,7 +1,7 @@
 import pytest
 
 from knowledge_hub.data.claims_data import get_claim
-from scripts.explain_claim import explain
+from backend.scripts.explain_claim import explain
 
 
 @pytest.mark.parametrize("claim_id, rule, recommendation, detail", [

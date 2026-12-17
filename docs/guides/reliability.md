@@ -6,7 +6,7 @@ Show a few practical reliability habits around bounded calls and review records.
 
 ## What was implemented
 
-`src/knowledge_hub/data/reviews.py` provides idempotent review request creation, reviewer decision validation, and a SQLite audit timeline. The former optional ADK comparison was removed.
+`backend/src/knowledge_hub/data/reviews.py` provides idempotent review request creation, reviewer decision validation, and a SQLite audit timeline. The former optional ADK comparison was removed.
 
 ## Why
 
@@ -26,7 +26,7 @@ flowchart TD
 
 ## Main code and run
 
-- `src/knowledge_hub/data/reviews.py` contains review audit persistence.
+- `backend/src/knowledge_hub/data/reviews.py` contains review audit persistence.
 - `tests/test_reliability.py` covers idempotency and decision validation.
 
 ```bash
