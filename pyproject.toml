@@ -11,7 +11,6 @@ description = "A simple, source-aware document ingestion and retrieval learning 
 requires-python = ">=3.11"
 dependencies = [
   "SQLAlchemy>=2.0,<3",
-  "langchain>=1.0,<2",
   "langchain-core>=0.3",
   "langchain-community>=0.3",
   "langchain-text-splitters>=0.3",

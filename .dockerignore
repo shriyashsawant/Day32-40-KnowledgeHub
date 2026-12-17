@@ -5,8 +5,14 @@
 .git
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+.venv/
+tests/
+docs/
 # Rebuild Chroma and review records from the included fictional sources.
 data/chroma/
 data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
 # Skip downloaded cross-encoder model files.
 .cache/

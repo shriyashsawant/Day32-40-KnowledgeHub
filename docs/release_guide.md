@@ -19,8 +19,8 @@ python -m pytest -q
 ./run.sh
 ```
 
-Press Ctrl+C in that terminal to stop both. To run services separately or use
-port 8000, start Uvicorn and set `KNOWLEDGEHUB_API_URL` for Streamlit.
+Press Ctrl+C in that terminal to stop both services. `./run.sh` is the
+supported local startup command.
 
 Customers submit a request in Streamlit. A claims officer screens its evidence and policy flags, then registers it for assessment or returns it for more information. Registered claims use the existing assessment graph, which prepares an indicative report and pauses for a reviewer decision. The estimate is deterministic and is not an offer or payment authorization.
 
