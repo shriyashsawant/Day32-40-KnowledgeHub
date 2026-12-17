@@ -1,8 +1,7 @@
 """Ingest all KnowledgeHub documents into Chroma.
 
-Loads both:
-1. KnowledgeHub_Synthetic_Data_Pack/rag_documents/ PDFs (with metadata from document_metadata.json)
-2. sample_docs/ folder (PDF, TXT, Markdown)
+Loads the PDFs from KnowledgeHub_Synthetic_Data_Pack/rag_documents/ with
+metadata from document_metadata.json.
 
 Chunks them and persists to the Chroma collection with proper metadata.
 """
@@ -14,16 +13,12 @@ from langchain_core.documents import Document
 from langchain_community.document_loaders import PyPDFLoader
 
 from knowledge_hub.ingest.chunking import recursive_chunks
-from knowledge_hub.ingest.loaders import load_folder
 from knowledge_hub.config.settings import CHROMA_COLLECTION, CHROMA_PATH, CHUNK_OVERLAP, CHUNK_SIZE
 from knowledge_hub.ingest.embeddings import make_embeddings
 from knowledge_hub.ingest.vector_store import open_vector_store, replace_collection
 
 PACK_ROOT = Path("data") / "KnowledgeHub_Synthetic_Data_Pack"
 METADATA_FILE = PACK_ROOT / "metadata" / "document_metadata.json"
-SAMPLE_DOCS = Path("sample_docs")
-
-
 def load_manifest() -> list[dict]:
     path = METADATA_FILE
     if not path.is_file():
@@ -71,10 +66,8 @@ def load_pack_documents() -> tuple[list[Document], list[str]]:
 
 def main() -> None:
     pack_docs, pack_failures = load_pack_documents()
-    sample_docs, sample_failures = load_folder(SAMPLE_DOCS)
-
-    documents = pack_docs + sample_docs
-    failures = pack_failures + sample_failures
+    documents = pack_docs
+    failures = pack_failures
 
     if not documents:
         print("No documents were loaded. Failures:")

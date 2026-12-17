@@ -33,9 +33,11 @@ flowchart LR
 ## Run it
 
 ```bash
-python -m backend.scripts.ingest --path sample_docs --chunking recursive
+python -m backend.scripts.ingest --path /path/to/your/documents --chunking recursive
 python -m backend.scripts.search --query "How long may a customer return an item?"
 ```
+
+The folder is supplied by the user and is not bundled with the project.
 
 Gemini embeddings need `GOOGLE_API_KEY`; keep the real key private.
 

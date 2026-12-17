@@ -1,4 +1,4 @@
-"""Load, split and index a folder of sample documents."""
+"""Load, split and index a user-supplied folder of documents."""
 
 from pathlib import Path
 
