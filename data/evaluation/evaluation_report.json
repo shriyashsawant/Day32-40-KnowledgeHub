@@ -1,0 +1,76 @@
+{
+  "total_questions": 5,
+  "source_hits": 4,
+  "source_hit_rate": 0.8,
+  "top_k": 5,
+  "results": [
+    {
+      "question": "How many days do customers have to return unused clothing with original tags?",
+      "expected_sources": [
+        "sample_docs/return_policy.md"
+      ],
+      "retrieved_sources": [
+        "sample_docs/return_policy.md",
+        "sample_docs/shipping_guide.txt",
+        "sample_docs/enterprise/hr/remote_work.md",
+        "SOP-005",
+        "SOP-005"
+      ],
+      "hit": true
+    },
+    {
+      "question": "Can I send back an unworn shirt a few weeks after delivery?",
+      "expected_sources": [
+        "sample_docs/return_policy.md"
+      ],
+      "retrieved_sources": [
+        "sample_docs/return_policy.md",
+        "sample_docs/shipping_guide.txt",
+        "POL-006",
+        "SOP-005",
+        "POL-003"
+      ],
+      "hit": true
+    },
+    {
+      "question": "When does the tracking link arrive after the carrier gets the package?",
+      "expected_sources": [
+        "sample_docs/shipping_guide.txt"
+      ],
+      "retrieved_sources": [
+        "sample_docs/shipping_guide.txt",
+        "sample_docs/return_policy.md",
+        "POL-006",
+        "SOP-003",
+        "sample_docs/enterprise/claims/claim_coverage.md"
+      ],
+      "hit": true
+    },
+    {
+      "question": "My package tracking has not moved for five business days. Who should contact the carrier?",
+      "expected_sources": [
+        "sample_docs/shipping_guide.txt"
+      ],
+      "retrieved_sources": [
+        "sample_docs/shipping_guide.txt",
+        "sample_docs/return_policy.md",
+        "sample_docs/enterprise/claims/claim_coverage.md",
+        "POL-002",
+        "POL-001"
+      ],
+      "hit": true
+    },
+    {
+      "question": "Can a customer exchange a damaged item at a physical store?",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "sample_docs/return_policy.md",
+        "sample_docs/shipping_guide.txt",
+        "SOP-002",
+        "HIST-005",
+        "POL-004"
+      ],
+      "hit": false
+    }
+  ]
+}
