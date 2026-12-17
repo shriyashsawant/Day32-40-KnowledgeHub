@@ -5,6 +5,7 @@ import json
 import pytest
 
 from scripts import streamlit_app as app
+from knowledge_hub.ui import client, review
 
 
 @pytest.mark.parametrize("api_url", ["http://127.0.0.1:8000", "http://127.0.0.1:8001"])
@@ -31,11 +32,11 @@ def test_streamlit_chat_posts_to_either_api_port_and_returns_sources(monkeypatch
         captured["timeout"] = timeout
         return FakeResponse()
 
-    monkeypatch.setattr(app.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(client.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setenv("KNOWLEDGEHUB_API_URL", api_url)
-    result = app.run_rag_agent(
+    result = client.run_rag_agent(
         "repair validation?", "claims_reviewer",
-        ["shared", "claims_reviewer"], "customer-1001",
+        "customer-1001",
         "session-test",
     )
     assert captured["url"] == api_url + "/chat"
@@ -73,14 +74,14 @@ def test_paused_review_reads_top_level_langgraph_state():
         "review_request": request,
     }
 
-    assert app._paused_review_fields(result) == (report, request)
+    assert review._paused_review_fields(result) == (report, request)
 
 
 def test_paused_review_supports_nested_state_shape():
     report = {"claim_id": "CLM-1007"}
     request = {"review_id": 123}
 
-    assert app._paused_review_fields({
+    assert review._paused_review_fields({
         "__interrupt__": [{}],
         "state": {"report": report, "review_request": request},
     }) == (report, request)

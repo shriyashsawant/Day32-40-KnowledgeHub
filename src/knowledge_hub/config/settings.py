@@ -15,6 +15,10 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
 # Read the database folder or use the project's local data folder.
 CHROMA_PATH = Path(os.getenv("CHROMA_PATH", str(PROJECT_ROOT / "data" / "chroma")))
+# Store app-owned SQLite tables and LangGraph checkpoints in one database file.
+SQLITE_DB_PATH = Path(
+    os.getenv("SQLITE_DB_PATH", str(PROJECT_ROOT / "data" / "knowledgehub.sqlite"))
+)
 # Read the collection name or use the stable project default.
 CHROMA_COLLECTION = os.getenv("CHROMA_COLLECTION", "knowledgehub")
 # Read the splitter choice or default to the simple recursive splitter.

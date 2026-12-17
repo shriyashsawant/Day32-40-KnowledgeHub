@@ -15,8 +15,9 @@ from langchain_community.document_loaders import PyPDFLoader
 
 from knowledge_hub.ingest.chunking import recursive_chunks
 from knowledge_hub.ingest.loaders import load_folder
-from knowledge_hub.config.settings import CHROMA_COLLECTION, CHROMA_PATH, CHUNK_OVERLAP, CHUNK_SIZE, EMBEDDING_MODEL
-from knowledge_hub.ingest.vector_store import make_embeddings, open_vector_store, replace_collection
+from knowledge_hub.config.settings import CHROMA_COLLECTION, CHROMA_PATH, CHUNK_OVERLAP, CHUNK_SIZE
+from knowledge_hub.ingest.embeddings import make_embeddings
+from knowledge_hub.ingest.vector_store import open_vector_store, replace_collection
 
 PACK_ROOT = Path("data") / "KnowledgeHub_Synthetic_Data_Pack"
 METADATA_FILE = PACK_ROOT / "metadata" / "document_metadata.json"

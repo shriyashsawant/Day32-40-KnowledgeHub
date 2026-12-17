@@ -1,8 +1,9 @@
 # Ingestion layer: load, chunk, embed, and persist documents.
 from knowledge_hub.ingest.chunking import recursive_chunks, semantic_chunks
+from knowledge_hub.ingest.embeddings import make_embeddings
 from knowledge_hub.ingest.loaders import SUPPORTED_SUFFIXES, load_folder, load_one_file
-from knowledge_hub.ingest.service import ingest_folder, search_collection
-from knowledge_hub.ingest.vector_store import make_embeddings, open_vector_store, replace_collection
+from knowledge_hub.ingest.service import ingest_folder
+from knowledge_hub.ingest.vector_store import open_vector_store, replace_collection
 
 __all__ = [
     "SUPPORTED_SUFFIXES",
@@ -13,6 +14,5 @@ __all__ = [
     "open_vector_store",
     "recursive_chunks",
     "replace_collection",
-    "search_collection",
     "semantic_chunks",
 ]

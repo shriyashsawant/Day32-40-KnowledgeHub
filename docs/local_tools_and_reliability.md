@@ -2,7 +2,7 @@
 
 ## Tool execution
 
-The project uses local Python tools and LangGraph; it does not include an MCP server/client. Chat in `src/knowledge_hub/api/chat.py` is one LangGraph tool-calling agent with typed deterministic RAG and lookup tools, an `add_messages` reducer, and no nested worker agents.
+The project uses local Python tools and LangGraph; it does not include an MCP server/client. Chat in `src/knowledge_hub/chat/chat.py` is one LangGraph tool-calling agent with typed deterministic RAG and lookup tools, an `add_messages` reducer, and no nested worker agents.
 
 The Streamlit client posts to FastAPI `/chat` with its session ID. FastAPI returns the answer plus citations. The model is not exposed to arbitrary Python or filesystem access. General coverage questions retrieve policy wording without requiring a claim ID; an exact claim-specific coverage check uses an identified claim.
 
@@ -23,4 +23,4 @@ python -m streamlit run scripts/streamlit_app.py
 
 Port 8000 is also supported when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for Streamlit when selecting it.
 
-SQLite chat history and rolling summaries persist locally in `knowledgehub_chat.sqlite`; assessment checkpoints persist in `knowledgehub_checkpoints.sqlite`, and review audit events persist separately. No authentication is configured, so the API is for local fictional-data training only.
+Chat, intake, review audit, and LangGraph checkpoint tables share `data/knowledgehub.sqlite`. The application does not read or migrate the former split database files; keep any needed records in the shared database before removing those legacy files. No authentication is configured, so the API is for local fictional-data training only.

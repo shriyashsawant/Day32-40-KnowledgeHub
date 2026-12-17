@@ -1,34 +1,33 @@
-# Stateful tool workflows
+# Chat state and tools
 
 ## Goal
 
-Practice three LangGraph building blocks: state reducers, a tool loop, and a bounded plan with safe failure paths.
+See how the live chat uses LangGraph message state, bound tools, and a short agent/tool loop.
 
 ## What was implemented
 
-The standalone `stateful_workflow.py`, `tool_agent.py`, and notebook exercises were removed in the refactor. The live chat path is now a simple Python orchestrator in `src/knowledge_hub/api/chat.py`; the assessment workflow remains a separate LangGraph.
+Chat uses `MessagesState`, whose message reducer appends model and tool messages. `build_chat_graph()` connects one agent node to a `ToolNode`; `tools_condition` routes tool calls back to the agent and ends when the model returns a final reply. There is no separate intent planner, worker team, or chat checkpointer. The assessment workflow is a separate LangGraph and persists checkpoints in the shared SQLite database.
 
 ## Why
 
-State carries the data between graph steps. Reducers explain whether new data gets appended or replaces an old value. Checkpoints let a graph continue on the same thread. A tool loop provides a predictable place to validate results. A step cap prevents an open-ended plan.
+The message reducer keeps the current turn and tool results together. Typed tools expose the available Python operations; Python enforces record access and performs deterministic lookups/calculations. The graph recursion limit bounds repeated tool calls. Full user/assistant conversation history is stored by the API in SQLite and loaded for the next turn.
 
 ## Flow
 
 ```mermaid
 flowchart TD
-    S[Typed state] --> A[Agent]
-    A -->|tool needed| T[Allowed tool]
-    T --> A
-    A -->|answer ready| E[End]
-    P[Validated action plan] --> X[Run one allowed step]
-    X -->|under step limit| P
-    X -->|complete, invalid, or limit| R[Return safe result]
+    Q[Question + stored history] --> A[Gemini bound to tools]
+    A -->|tool call| T[LangGraph ToolNode]
+    T -->|ToolMessage appended| A
+    A -->|final reply| E[End]
 ```
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat.py` contains the message-reducer state, bound tools, and LangGraph agent/tool loop.
-- `tests/test_chat_graph.py` verifies the current plan validation and tool workflow.
+- `src/knowledge_hub/chat/graph.py` defines the `MessagesState` agent/tool loop.
+- `src/knowledge_hub/chat/tools.py` defines bound deterministic functions.
+- `src/knowledge_hub/chat/chat.py` loads history, invokes the graph, and stores the turn.
+- `tests/test_chat_graph.py` covers tool calling and grounded answers.
 
 ```bash
 python -m pytest tests/test_chat_graph.py -q
@@ -36,8 +35,8 @@ python -m pytest tests/test_chat_graph.py -q
 
 ## What to check
 
-The current tests show plan normalization, missing-identifier handling, and bounded tool behavior. The removed exercises are not runnable from this checkout.
+The tests show a no-tool conversational turn and tool-assisted lookup. Run `python -m pytest tests/test_chat_graph.py -q`.
 
 ## Keep in mind
 
-The checkpoint is in memory and resets when the process ends. The planner validates a fixed action set; it is not open-ended planning.
+Chat history survives process restarts in SQLite. Assessment checkpoints also persist in SQLite; chat itself is not checkpointed as a long-running graph.

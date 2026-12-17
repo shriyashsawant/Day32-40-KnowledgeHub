@@ -13,9 +13,9 @@ For the business story, personas, and access behavior, see [Project, data, roles
 - [Metadata and conversation context](metadata_and_conversation.md)
 - [Reliability](reliability.md)
 
-## Refactor notes
+## Learning concepts
 
-The following guides preserve concepts from earlier standalone examples. Their original lesson modules and notebooks were removed; each guide points to the current implementation where applicable:
+These guides explain the live tool-calling and state patterns. The agent-team page is conceptual only; the app does not use a multi-agent team.
 
 - [Tool calling](tool_calling.md)
 - [State and tools](state_and_tools.md)
@@ -23,17 +23,13 @@ The following guides preserve concepts from earlier standalone examples. Their o
 
 ## Start the application
 
-Build the PDF index, then run the services in separate terminals:
+Build the PDF index once, then start the API and Streamlit together:
 
 ```bash
 python -m scripts.ingest_claims_pack
-python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
+./run.sh
 ```
 
-```bash
-python -m streamlit run scripts/streamlit_app.py
-```
-
-Port 8000 is also supported when it is free. Set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` before launching Streamlit if the API uses that port.
+Press Ctrl+C to stop both. To run them separately or use port 8000, see the [release guide](../release_guide.md).
 
 Everything in the claims pack is synthetic. The local API is unauthenticated and is for training use only.

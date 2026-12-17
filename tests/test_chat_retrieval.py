@@ -1,0 +1,53 @@
+"""Run a chat turn through the graph, a temporary Chroma index and SQL history."""
+
+from unittest.mock import Mock
+
+from fastapi.testclient import TestClient
+from langchain_core.embeddings import DeterministicFakeEmbedding
+from langchain_core.messages import AIMessage, ToolMessage
+
+from knowledge_hub.api import app
+from knowledge_hub.data.chat_history import load_messages
+from knowledge_hub.ingest import vector_store
+from scripts import ingest_claims_pack
+
+
+def test_chat_search_uses_real_index_and_saves_citations(tmp_path, monkeypatch):
+    embeddings = DeterministicFakeEmbedding(size=16)
+    monkeypatch.setattr(vector_store, "CHROMA_PATH", tmp_path / "index")
+    monkeypatch.setattr(vector_store, "make_embeddings", lambda: embeddings)
+    monkeypatch.setattr(ingest_claims_pack, "make_embeddings", lambda: embeddings)
+    ingest_claims_pack.main()
+
+    model = Mock()
+    invoke = model.bind_tools.return_value.invoke
+    invoke.side_effect = [
+        AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "search_policy_documents",
+                    "args": {"query": "accident photographs of damage"},
+                    "id": "search-1",
+                }
+            ],
+        ),
+        AIMessage(content="Review the evidence checklist."),
+    ]
+    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: model)
+    response = TestClient(app).post(
+        "/chat",
+        json={
+            "role": "customer",
+            "customer_id": "customer-1001",
+            "question": "What photos do I need?",
+        },
+    )
+    assert response.is_success
+    result = response.json()
+    assert isinstance(invoke.call_args.args[0][-1], ToolMessage)
+    assert result["sources"]
+    assert all(ref["source"].startswith(("POL-", "SOP-")) for ref in result["sources"])
+    rows = load_messages(result["session_id"])
+    assert [row["role"] for row in rows] == ["user", "assistant"]
+    assert rows[-1]["sources"] == result["sources"]

@@ -1,6 +1,6 @@
 # Release and operations
 
-For the chat orchestration, conversation summary, assessment checkpoint, and detailed technology rationale, see [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).
+For the chat orchestration, conversation history, assessment checkpoint, and detailed technology rationale, see [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).
 
 The current application joins customer claim intake, officer screening, synthetic claims data, policy lookup, estimates, and a reviewer decision. It is a local learning project, not an insurance decision system.
 
@@ -49,14 +49,14 @@ flowchart TD
 | `src/knowledge_hub/claims/assessment.py` | Typed LangGraph state, deterministic claim/policy/evidence/estimate steps, interrupt and resume |
 | `src/knowledge_hub/data/claim_intake.py` | Local SQLite customer submission queue and officer registration |
 | `scripts/streamlit_app.py` | Persona-specific Chat, File a claim, Claims, Claim intake, Review, and History screens |
-| `src/knowledge_hub/api/api.py` | Optional FastAPI wrapper for search, assessment, review, audit, and health |
-| `src/knowledge_hub/retrieve/reliability.py` | Idempotent review request and durable SQLite decision audit |
+| `src/knowledge_hub/api/api.py` | FastAPI backend for search, assessment, review, audit, and health |
+| `src/knowledge_hub/data/reviews.py` | Idempotent review request and durable SQLite decision audit |
 | `scripts/ingest_claims_pack.py` | Rebuild only the dedicated synthetic claims Chroma collection |
 
 | Method | Use |
 |---|---|
 | `GET /health` | Local process, synthetic-data, and index availability indicators |
-| `POST /chat` | Run the LangGraph tool-calling chat agent; return answer/citations |
+| `POST /chat` | Run the Gemini tool loop; return answer/citations |
 | `POST /knowledge/search` | Cited synthetic knowledge search |
 | `POST /claims/{claim_id}/preliminary-assessment` | Run assessment and pause for human review |
 | `POST /reviews/{review_id}/decision` | Resume the checkpoint with a reviewer decision |
@@ -81,6 +81,6 @@ Run `python -m pytest -q` for the current automated checks. The suite covers ret
 
 ## Limits and extension points
 
-All included records are synthetic. Coverage decisions and estimates are deterministic educational examples. The API has no identity provider, rate limiting, or production authorization. Assessment checkpoints and the review audit are stored separately in SQLite. The offline retrieval score does not evaluate generated answer quality. These limits are explicit so the demo cannot be mistaken for a production claims workflow.
+All included records are synthetic. Coverage decisions and estimates are deterministic educational examples. The API has no identity provider, rate limiting, or production authorization. Assessment checkpoints and the review audit are stored in separate tables in the same SQLite file. The offline retrieval score does not evaluate generated answer quality. These limits are explicit so the demo cannot be mistaken for a production claims workflow.
 
 The project intentionally does not add cross-encoder reranking, Redis caching, or knowledge-graph retrieval.

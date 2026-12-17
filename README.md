@@ -4,7 +4,7 @@ A small document-search and synthetic claims-review application. Customers can f
 
 ## Start with one claim
 
-Read the [five-minute SME walkthrough](docs/SME_WALKTHROUGH.md) for the demo, code map and suggested improvements. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
+Read the [five-minute SME walkthrough](docs/SME_WALKTHROUGH.md) for the demo, code map and verification steps. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
 
 ```bash
 python3 -m venv .venv
@@ -14,7 +14,7 @@ python3 -m venv .venv
 
 ## Run locally
 
-After the setup above, set `GOOGLE_API_KEY` in your environment or local `.env` file. Activate the environment and build the PDF index once:
+Set `GOOGLE_API_KEY` in your environment or local `.env` for chat. Build the PDF index once for document search.
 
 ```bash
 . .venv/bin/activate
@@ -46,29 +46,26 @@ python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8000
 KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000 python -m streamlit run scripts/streamlit_app.py
 ```
 
-## When does chat use Gemini?
+## How chat works
 
-Python checks for explicit commands first. Try these with the Claims Officer persona.
+Every chat message goes to Gemini. The model can reply directly or request tools for claim lookup, policy lookup, coverage, repair estimates or document search. Python checks the customer scope and runs the tools. Gemini then explains the result.
 
-| Example | How it works | Model calls |
-|---|---|---|
-| `list claims`, `CLM-1001`, `show POLICY-5001` | Read visible records | 0 |
-| `check coverage for CLM-1005` | Compare dates and coverage rules | 0 |
-| `estimate repair cost for CLM-1001` | Apply the rate card | 0 |
-| `estimate front bumper for a hatchback` | Use moderate severity | 0 |
-| `search accident photographs` | Show role-filtered PDF excerpts by keyword | 0 |
-| `Explain the difference between these two policies` | Gemini can call tools and compose an answer | 1 or more |
+```text
+Streamlit → POST /chat → load history → Gemini → reply → save in SQLite
+                                           ↕
+                                      Python tools
+```
 
-Use `./run.sh` after dependency installation to try local commands without an index or key.
-Open-ended chat and indexed semantic search require Gemini. Indexed search also uses
-query embeddings. Streamlit labels new answers with the route used. SQLite keeps
-the transcript. Every 20 new messages, Python retains the last 12 claim or policy
-ID mentions alongside the 20 recent messages for follow-ups. Older preferences
-and details may need to be repeated. Assessment checkpoints use a separate database.
+FastAPI stores each question and answer once. It passes the full conversation to Gemini on the next turn. Reuse the returned `session_id` for follow-ups. Long conversations cost more and can exceed the model context limit.
 
-## Other useful commands
+Without a key, use the offline demo, file a claim or review it with keyword evidence. Chat requires a key. See [how tool selection works](docs/guides/local_tool_routing.md).
+
+## Verification
+
+Run the [20-question claims benchmark](docs/evaluation.md) offline and the regression suite.
 
 ```bash
+python -m scripts.evaluate_claims
 python -m pytest -q
 ```
 

@@ -11,11 +11,13 @@ Start with the [five-minute SME walkthrough](SME_WALKTHROUGH.md) for an offline 
 ## 2. Understand the system
 
 4. [Architecture and data flow](ARCHITECTURE.md) — components and end-to-end request paths.
-5. [Technical guide](TECHNICAL_GUIDE.md) — chat orchestration, deterministic tools, retrieval, summaries, and assessment persistence.
+5. [Technical guide](TECHNICAL_GUIDE.md) — chat orchestration, deterministic tools, retrieval, conversation history, and assessment persistence.
 6. [Decisions and known limits](DECISIONS.md) — design choices and constraints.
 7. [Scope and boundaries](ADVANCED_TOPICS.md) — what is and is not production-ready.
 
 ## 3. Run and verify it
+
+[Claims evaluation](evaluation.md) covers the 20 golden questions, role filtering and optional generation.
 
 8. [Release and local operation guide](release_guide.md) — startup, ingestion, API routes, and checks.
 9. [Local tools and reliability](local_tools_and_reliability.md) — tool boundaries, retries, and operational limitations.

@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 
 from knowledge_hub.retrieve.retrieval import hybrid_search
-from knowledge_hub.retrieve.metadata import metadata_search
 
 GOLDEN_SET = Path("data") / "evaluation" / "golden_set.json"
 REPORT_PATH = Path("data") / "evaluation" / "evaluation_report.json"

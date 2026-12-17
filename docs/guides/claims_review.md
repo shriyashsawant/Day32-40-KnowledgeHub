@@ -59,4 +59,4 @@ The History page lists assessment requests as well as decisions. A request with 
 
 ## Keep in mind
 
-The data is synthetic. The API has no login, the graph checkpoint is in memory, and the SQLite audit is local. Keep the server on localhost. These choices keep the classroom example short; they are not production security or durability features.
+The data is synthetic. The API has no login, the API stores graph checkpoints in the shared SQLite database, and the SQLite audit is local. Keep the server on localhost. These choices keep the classroom example short; they are not production security or durability features.

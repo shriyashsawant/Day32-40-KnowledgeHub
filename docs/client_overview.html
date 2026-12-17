@@ -1,278 +1,425 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KnowledgeHub | Client Overview</title>
-  <style>
-    @page { size: A4; margin: 15mm 16mm 17mm; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; color: #172b3a; background: #fff;
-      font: 10pt/1.42 Arial, Helvetica, sans-serif;
-    }
-    .page { min-height: 264mm; page-break-after: always; position: relative; }
-    .page:last-child { page-break-after: auto; }
-    h1, h2, h3, p { margin-top: 0; }
-    h1 { font-size: 30pt; line-height: 1.08; margin: 0 0 8mm; letter-spacing: -.5pt; }
-    h2 { color: #123c5a; font-size: 19pt; margin: 0 0 5mm; }
-    h3 { color: #176b72; font-size: 11pt; margin: 0 0 2mm; }
-    p { margin-bottom: 3mm; }
-    .eyebrow { color: #16808a; font-size: 9pt; font-weight: bold; letter-spacing: 1.8pt; text-transform: uppercase; }
-    .subtitle { color: #476274; font-size: 15pt; max-width: 155mm; line-height: 1.35; }
-    .cover { padding-top: 32mm; }
-    .cover-band { height: 3mm; width: 38mm; background: #18a0a6; margin: 0 0 12mm; }
-    .cover-card { margin-top: 22mm; padding: 8mm; background: #f0f6f8; border-left: 4px solid #18a0a6; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 5mm 0; }
-    .card { border: 1px solid #d7e3e9; border-radius: 3mm; padding: 4mm; background: #fbfdfe; }
-    .card p:last-child { margin-bottom: 0; }
-    .stat { color: #123c5a; font-size: 18pt; font-weight: bold; }
-    .muted { color: #587080; }
-    .small { font-size: 8.2pt; }
-    .tag { display: inline-block; padding: 1mm 2mm; border-radius: 2mm; background: #e7f3f4; color: #176b72; font-size: 8pt; font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 8.4pt; }
-    th { color: #fff; background: #123c5a; text-align: left; padding: 2.4mm; vertical-align: top; }
-    td { border: 1px solid #d7e3e9; padding: 2.2mm; vertical-align: top; }
-    tr:nth-child(even) td { background: #f4f8fa; }
-    .flow { display: flex; align-items: stretch; gap: 2mm; margin: 5mm 0; }
-    .step { flex: 1; border: 1px solid #cfe0e6; border-radius: 2mm; padding: 3mm 2mm; background: #f5fafb; text-align: center; font-size: 8pt; }
-    .arrow { align-self: center; color: #18a0a6; font-weight: bold; font-size: 15pt; }
-    .callout { padding: 3mm 4mm; background: #fff6e4; border-left: 3px solid #e6a12a; margin: 4mm 0; }
-    .blue-callout { padding: 3mm 4mm; background: #edf5fa; border-left: 3px solid #287da5; margin: 4mm 0; }
-    .diagram { width: 100%; height: 125mm; border: 1px solid #d7e3e9; border-radius: 2mm; }
-    .legend { display: flex; gap: 5mm; margin: 3mm 0; font-size: 8pt; color: #587080; }
-    .dot { display: inline-block; width: 3mm; height: 3mm; margin-right: 1mm; border-radius: 50%; vertical-align: middle; }
-    .cols { columns: 2; column-gap: 8mm; }
-    .cols p { break-inside: avoid; }
-    .footer { position: absolute; bottom: 0; left: 0; right: 0; border-top: 1px solid #d7e3e9; padding-top: 2mm; color: #708592; font-size: 7.5pt; }
-    .footer span:last-child { float: right; }
-    .kicker { color: #16808a; font-weight: bold; }
-    .nowrap { white-space: nowrap; }
-    .tech-page h2 { margin-bottom: 3mm; }
-    .tech-page table { font-size: 7.7pt; margin: 2mm 0 3mm; line-height: 1.25; }
-    .tech-page th, .tech-page td { padding: 1.5mm; }
-    .tech-page .grid { gap: 2mm; margin: 2mm 0; }
-    .tech-page .card { padding: 2.5mm; }
-    .tech-page .card p { margin-bottom: 1mm; }
-    @media screen {
-      body { background: #eaf0f3; padding: 10mm; }
-      .page { width: 210mm; min-height: 297mm; margin: 0 auto 8mm; padding: 15mm 16mm 17mm; background: white; box-shadow: 0 2mm 7mm #b8c6cc; }
-      .cover { padding-top: 32mm; }
-    }
-  </style>
-</head>
+<meta charset="utf-8">
+<title>KnowledgeHub | Motor claims from intake to human review</title>
+<style>
+@page{size:1280px 720px;margin:0}*{box-sizing:border-box}body{margin:0;background:#dfe6e6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+svg{display:block;width:100%;height:auto;break-after:page}svg:last-child{break-after:auto}
+@media screen{svg{max-width:1280px;margin:22px auto;box-shadow:0 5px 24px #132e3d22}}
+</style>
 <body>
-  <section class="page cover">
-    <div class="cover-band"></div>
-    <div class="eyebrow">Client overview · Synthetic training application</div>
-    <h1>KnowledgeHub</h1>
-    <p class="subtitle">A simple, traceable journey from customer claim intake to human review—supported by policy evidence, deterministic checks and an indicative estimate.</p>
-    <div class="cover-card">
-      <h3>What the demo demonstrates</h3>
-      <p>Customers submit a claim request. A Claims Officer checks completeness and sample policy indicators, then registers it for assessment or returns it for information. The system prepares a preliminary report; a Claims Reviewer records the human outcome.</p>
-    </div>
-    <div class="grid" style="margin-top:15mm">
-      <div class="card"><div class="stat">3</div><div>demo personas: Customer, Claims Officer, Claims Reviewer</div></div>
-      <div class="card"><div class="stat">1</div><div>shared assessment workflow with an explicit human-review pause</div></div>
-      <div class="card"><div class="stat">JSON + PDFs</div><div>structured rules plus cited policy and procedure evidence</div></div>
-      <div class="card"><div class="stat">Human-led</div><div>no automated final coverage, settlement or repair authorization</div></div>
-    </div>
-    <div class="callout"><strong>Important:</strong> All records are fictional. This is a local training demo, not a production claims platform. Its selectable demo identity is not authentication.</div>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>01</span></div>
-  </section>
-
-  <section class="page">
-    <div class="eyebrow">01 · Business logic</div>
-    <h2>Business problem & intended flow</h2>
-    <p>Claim intake and review need a clear handoff: gather the reported facts, identify missing evidence, make an initial policy check, assess the case consistently, and keep the final human decision separate from the system’s preliminary recommendation.</p>
-    <div class="flow">
-      <div class="step"><strong>Customer</strong><br>Files request + evidence checklist</div><div class="arrow">›</div>
-      <div class="step"><strong>Claims Officer</strong><br>Checks completeness + policy indicators</div><div class="arrow">›</div>
-      <div class="step"><strong>Assessment</strong><br>Evidence + rules + indicative estimate</div><div class="arrow">›</div>
-      <div class="step"><strong>Claims Reviewer</strong><br>Records human review outcome</div>
-    </div>
-    <div class="grid">
-      <div class="card"><h3>Customer intake</h3><p>Capture policy number, incident date, vehicle, damage, description, claimed amount and available documents. Allow correction if more information is requested.</p></div>
-      <div class="card"><h3>Officer triage</h3><p>Show policy-period/coverage flags and checklist gaps. The officer manually holds the request or registers a sufficiently complete request for assessment.</p></div>
-      <div class="card"><h3>Assessment</h3><p>Combine structured claim facts, deterministic sample rules, policy/SOP passages and a fixed rate-card calculation into a preliminary report.</p></div>
-      <div class="card"><h3>Human review & audit</h3><p>Pause for a reviewer to approve progression, override the preliminary recommendation, or request information. Record the reason and preserve the original recommendation.</p></div>
-    </div>
-    <h3>Representative scenarios</h3>
-    <table>
-      <thead><tr><th>Scenario</th><th>Business handling</th><th>System contribution</th></tr></thead>
-      <tbody>
-        <tr><td>Active comprehensive policy; accidental damage<br><span class="muted">Example: CLM-1004</span></td><td>Do not treat a preliminary check as final approval; send for human review.</td><td>Policy-period and coverage rule result; evidence retrieval; indicative estimate; preliminary report.</td></tr>
-        <tr><td>Evidence incomplete<br><span class="muted">Example: theft/fire evidence gaps</span></td><td>Ask the customer for required items or keep the case pending.</td><td>Checklist flags missing documents; officer can return intake; assessment can identify explicit gaps.</td></tr>
-        <tr><td>Third-party-only policy with own-vehicle damage<br><span class="muted">Example: CLM-1002</span></td><td>Escalate for human interpretation; do not silently auto-reject.</td><td>Deterministic rule flags the case; report shows rule reference and retrieved wording.</td></tr>
-        <tr><td>Policy period/cancellation/exclusion concern<br><span class="muted">Example: CLM-1005 / CLM-1007 / CLM-1009</span></td><td>Route for review of dates, facts and applicable terms.</td><td>Coverage service applies sample rules and passes its result into the reviewer report.</td></tr>
-      </tbody>
-    </table>
-    <div class="blue-callout"><strong>Business guardrail:</strong> “Register for assessment” means the case is ready for evaluation—not that coverage is accepted, repairs are authorized, or payment is approved.</div>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>02</span></div>
-  </section>
-
-  <section class="page">
-    <div class="eyebrow">02 · Scope and requirements</div>
-    <h2>Epic & user stories</h2>
-    <div class="card" style="margin-bottom:5mm">
-      <span class="tag">EPIC</span>
-      <p style="margin-top:2mm"><strong>Support a traceable synthetic motor-claim journey</strong> from customer-submitted information through officer registration, structured assessment and a recorded human review outcome.</p>
-    </div>
-    <table>
-      <thead><tr><th>Persona</th><th>User story</th><th>Value / acceptance outcome</th></tr></thead>
-      <tbody>
-        <tr><td>Customer</td><td>As a customer, I want to file a claim request with incident and evidence details so that the insurer can begin intake.</td><td>Form validates basic fields, saves a pending submission and displays a submission reference.</td></tr>
-        <tr><td>Customer</td><td>As a customer, I want to update a request returned for information so that the officer can review the corrected details.</td><td>Customer can edit only a request associated with the selected demo customer ID and waiting for information.</td></tr>
-        <tr><td>Claims Officer</td><td>As an officer, I want to see policy-period indicators and required evidence gaps so that I can decide whether the request is ready for assessment.</td><td>Officer sees a preliminary—not final—policy result and a checklist; missing required items block registration.</td></tr>
-        <tr><td>Claims Officer</td><td>As an officer, I want to register a complete request or hold it with a note so that cases move through intake deliberately.</td><td>Registration assigns a claim ID; hold records the reason and returns the request for customer updates.</td></tr>
-        <tr><td>Claims Officer</td><td>As an officer, I want an indicative estimate and structured claim facts so that I can prepare a consistent case file.</td><td>Rate-card calculation is deterministic and clearly labelled as indicative.</td></tr>
-        <tr><td>Claims Reviewer</td><td>As a reviewer, I want a report with policy results, citations, evidence and estimate so that I can make an informed human decision.</td><td>Assessment pauses before a decision; original system recommendation remains separate from reviewer outcome.</td></tr>
-        <tr><td>Claims Reviewer</td><td>As a reviewer, I want my decision and reason recorded so that the case has a readable audit history.</td><td>Approve/override/request-information choices are validated and stored with reviewer label, reason and time.</td></tr>
-        <tr><td>Any demo user</td><td>As a user, I want to ask a policy/procedure question and see the supporting source so that I can verify the answer.</td><td>Chat uses bounded tools, role-filtered document retrieval and citations from actual returned records.</td></tr>
-      </tbody>
-    </table>
-    <h3>Out of scope for this demo</h3>
-    <p class="small">Real identity verification, production RBAC, real customer records, automated coverage acceptance, fraud decisions, claim settlement, repair authorization, payment, durable distributed workflow checkpoints, and production SLAs.</p>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>03</span></div>
-  </section>
-
-  <section class="page">
-    <div class="eyebrow">03 · Technical architecture</div>
-    <h2>How information moves</h2>
-    <p class="small muted">Chat runs through FastAPI. In the main Streamlit UI, the reviewer page invokes and resumes the assessment graph directly; FastAPI also exposes optional assessment/review endpoints.</p>
-    <svg class="diagram" viewBox="0 0 900 600" role="img" aria-label="Customer and staff use Streamlit; chat passes through FastAPI; assessment runs in the review page and reads local stores">
-      <defs>
-        <marker id="arr" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#547588"/></marker>
-        <style>
-          .box{fill:#f4f9fb;stroke:#5c8799;stroke-width:2;rx:12}
-          .ui{fill:#e8f5f5;stroke:#16808a;stroke-width:2;rx:12}
-          .graph{fill:#eaf1fa;stroke:#346b9b;stroke-width:2;rx:12}
-          .store{fill:#fff4df;stroke:#bd8424;stroke-width:2;rx:12}
-          .person{fill:#f2edf8;stroke:#8054a5;stroke-width:2;rx:12}
-          .t{font: bold 16px Arial; fill:#173a50; text-anchor:middle}
-          .s{font: 13px Arial; fill:#456172; text-anchor:middle}
-          .line{stroke:#547588;stroke-width:2;fill:none;marker-end:url(#arr)}
-          .dash{stroke:#8098a4;stroke-width:2;stroke-dasharray:6 5;fill:none;marker-end:url(#arr)}
-        </style>
-      </defs>
-      <!-- people and UI -->
-      <rect class="person" x="30" y="125" width="155" height="90"/><text class="t" x="107" y="157">Demo personas</text><text class="s" x="107" y="180">Customer · Officer</text><text class="s" x="107" y="199">Reviewer</text>
-      <rect class="ui" x="235" y="105" width="190" height="120"/><text class="t" x="330" y="137">Streamlit UI</text><text class="s" x="330" y="160">Chat · File claim</text><text class="s" x="330" y="182">Officer intake</text><text class="s" x="330" y="204">Review + decision form</text>
-      <!-- chat path -->
-      <rect class="box" x="485" y="55" width="155" height="75"/><text class="t" x="562" y="84">FastAPI</text><text class="s" x="562" y="107">chat / optional routes</text>
-      <rect class="graph" x="690" y="45" width="185" height="95"/><text class="t" x="782" y="74">Chat LangGraph</text><text class="s" x="782" y="97">plan → validate → workers</text><text class="s" x="782" y="119">writer → cited answer</text>
-      <!-- claim intake and assessment -->
-      <rect class="store" x="235" y="285" width="190" height="75"/><text class="t" x="330" y="314">Intake SQLite</text><text class="s" x="330" y="337">customer · status · claim ID</text>
-      <rect class="graph" x="535" y="285" width="210" height="105"/><text class="t" x="640" y="315">Assessment LangGraph</text><text class="s" x="640" y="338">policy → evidence → estimate</text><text class="s" x="640" y="360">report → pause → resume</text><text class="s" x="640" y="379">review UI supplies decision</text>
-      <rect class="store" x="690" y="465" width="185" height="75"/><text class="t" x="782" y="494">Review SQLite</text><text class="s" x="782" y="517">request + decision audit</text>
-      <!-- shared source stores -->
-      <rect class="store" x="235" y="430" width="190" height="75"/><text class="t" x="330" y="459">Synthetic JSON</text><text class="s" x="330" y="482">claims · policies · rules · rates</text>
-      <rect class="store" x="30" y="430" width="155" height="75"/><text class="t" x="107" y="459">Chroma index</text><text class="s" x="107" y="482">PDF chunks + citations</text>
-      <!-- primary movement -->
-      <path class="line" d="M185 170 H235"/>
-      <path class="line" d="M425 145 C455 145 455 92 485 92"/>
-      <path class="line" d="M640 92 H690"/>
-      <path class="line" d="M330 225 V285"/>
-      <path class="dash" d="M425 322 H535"/>
-      <path class="dash" d="M425 192 C500 225 500 285 560 300"/>
-      <path class="line" d="M640 390 C675 420 730 430 760 465"/>
-      <path class="line" d="M425 467 C480 455 485 385 535 370"/>
-      <path class="dash" d="M185 450 C370 250 590 175 690 125"/>
-      <path class="dash" d="M185 490 C355 535 470 430 535 370"/>
-      <text class="s" x="480" y="267">registered claim</text>
-      <text class="s" x="476" y="420">review decision saved</text>
-    </svg>
-    <div class="legend">
-      <span><i class="dot" style="background:#e8f5f5"></i>UI</span>
-      <span><i class="dot" style="background:#eaf1fa"></i>workflow graph</span>
-      <span><i class="dot" style="background:#fff4df"></i>persistent data</span>
-      <span><i class="dot" style="background:#f2edf8"></i>person / decision</span>
-    </div>
-    <p class="small muted">Chat calls FastAPI. The main Streamlit review page runs its assessment graph locally and keeps its checkpoint in Streamlit session state; optional API assessment calls use an API-process checkpoint. SQLite and Chroma persist locally.</p>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>04</span></div>
-  </section>
-
-  <section class="page">
-    <div class="eyebrow">04 · Business logic to code</div>
-    <h2>What the architecture does</h2>
-    <table>
-      <thead><tr><th>Business need</th><th>Technical implementation</th><th>Data / result</th></tr></thead>
-      <tbody>
-        <tr><td>Capture customer claim</td><td>Streamlit form → <code>submit_claim()</code></td><td>Validated submission row in intake SQLite; checklist gaps calculated.</td></tr>
-        <tr><td>Screen completeness</td><td>Officer queue → <code>lookup_policy_coverage()</code> + evidence checklist</td><td>Sample coverage flag and missing items; officer note/action controls the handoff.</td></tr>
-        <tr><td>Register for evaluation</td><td><code>register_submission()</code> → registered-claim adapter</td><td>New claim ID; seed JSON remains unchanged; common claim shape used downstream.</td></tr>
-        <tr><td>Answer operational questions</td><td><code>answer_chat()</code> → supervisor plan → bounded worker tool</td><td>Structured claim/policy results, coverage result, estimate, or cited passages.</td></tr>
-        <tr><td>Find policy/SOP wording</td><td><code>search_claim_documents()</code> → dense + BM25 → RRF</td><td>Relevant passages with document ID and section citations.</td></tr>
-        <tr><td>Assess a registered claim</td><td><code>build_assessment_graph()</code> nodes: load, policy, evidence, estimate, report</td><td>Preliminary report and idempotent review request; graph pauses for human input.</td></tr>
-        <tr><td>Record a human outcome</td><td><code>interrupt()</code> / resume → <code>record_review_decision()</code></td><td>Decision, reviewer label, reason, status transition and audit history in SQLite.</td></tr>
-      </tbody>
-    </table>
-    <h3>Key functions in plain language</h3>
-    <div class="cols small">
-      <p><span class="kicker">submit_claim()</span><br>Checks form fields, computes evidence gaps and inserts or updates a customer-owned intake request.</p>
-      <p><span class="kicker">register_submission()</span><br>Requires an officer note and complete required evidence, assigns a claim ID and marks the request registered.</p>
-      <p><span class="kicker">get_claim() / get_all_claims()</span><br>Read bundled sample JSON and adapt registered SQLite claims to the same claim interface.</p>
-      <p><span class="kicker">lookup_policy_coverage()</span><br>Applies explicit sample policy dates, status and coverage rules; returns a rule ID and explanation.</p>
-      <p><span class="kicker">calculate_estimate()</span><br>Calculates sample parts + labour × severity + tax from the rate card.</p>
-      <p><span class="kicker">search_claim_documents()</span><br>Finds role-permitted policy/SOP/history passages and preserves citations.</p>
-      <p><span class="kicker">_validate_plan()</span><br>Checks model-extracted actions and identifiers before any chat worker runs.</p>
-      <p><span class="kicker">specialist_report_node()</span><br>Combines assessment facts into a preliminary report and idempotent review request.</p>
-    </div>
-    <div class="callout"><strong>Decision separation:</strong> language models help interpret questions and summarize supplied results. Python owns data access, validation, sample coverage rules, rate calculations, workflow transitions and audit writes. A human reviewer makes the recorded case decision.</div>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>05</span></div>
-  </section>
-
-  <section class="page tech-page">
-    <div class="eyebrow">05 · Technology choices</div>
-    <h2>What is used—and why</h2>
-    <table>
-      <thead><tr><th>Technology / pattern</th><th>Why it is used here</th><th>Role in the flow</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Streamlit</strong></td><td>Fast way to provide role-specific forms and review screens for a local demo.</td><td>Customer intake, officer queue, chat, reviewer and history UI.</td></tr>
-        <tr><td><strong>FastAPI + Pydantic</strong></td><td>Typed HTTP boundary with request validation and clear endpoint contracts.</td><td>Accepts chat, assessment and reviewer-decision requests.</td></tr>
-        <tr><td><strong>LangGraph</strong></td><td>Explicit nodes and transitions make workflow state and human pause/resume visible.</td><td>Sequential chat supervisor/workers; separate interruptible assessment graph.</td></tr>
-        <tr><td><strong>LangChain agents/tools</strong></td><td>Small bounded model-to-function handoff; each worker receives only one scoped tool.</td><td>Executes validated chat actions with a one-tool-call limit.</td></tr>
-        <tr><td><strong>Gemini models</strong></td><td>Understand natural-language questions, produce structured intent and embeddings for search.</td><td>Intent extraction, bounded worker invocation, final wording and document vectors.</td></tr>
-        <tr><td><strong>Chroma</strong></td><td>Local persistent vector index suited to a small synthetic document corpus.</td><td>Stores PDF chunks and supports dense semantic lookup.</td></tr>
-        <tr><td><strong>BM25 + RRF</strong></td><td>Combines exact keyword matches with semantic matches without comparing raw score scales.</td><td>Improves policy/SOP passage retrieval and source discovery.</td></tr>
-        <tr><td><strong>JSON fixtures</strong></td><td>Keep training claims, policy terms, rules and rates inspectable and deterministic.</td><td>Source of truth for exact lookups and calculation inputs.</td></tr>
-        <tr><td><strong>SQLite</strong></td><td>Simple local persistence with no separate database server.</td><td>Stores intake, chat history and review/audit records.</td></tr>
-        <tr><td><strong>Pytest</strong></td><td>Repeatable offline checks using synthetic fixtures and temporary SQLite files.</td><td>Verifies routing, intake, assessment, services and UI contracts.</td></tr>
-      </tbody>
-    </table>
-    <h3>Why use both language models and deterministic code?</h3>
-    <p>Natural language is flexible, so a model is useful for recognizing whether a person asks for a claim lookup, estimate, policy answer or document search. Business-critical values and state changes need predictable behavior, so the application validates the model’s plan and performs exact lookups, rules, arithmetic, registration and audit writes in Python.</p>
-    <h3>Operational assumptions</h3>
-    <div class="grid">
-      <div class="card"><h3>Local persistence</h3><p>SQLite and Chroma are files on the local host. Backups, retention, concurrency and shared deployment storage need separate design.</p></div>
-      <div class="card"><h3>Workflow checkpoint</h3><p>Assessment pause/resume uses process/session memory; restarting its Streamlit or API host loses pending work, though completed audit rows persist.</p></div>
-      <div class="card"><h3>Identity</h3><p>Selectable role/customer IDs are demo inputs, not verified identities. Real deployment needs login and server-side, case-level authorization.</p></div>
-      <div class="card"><h3>Decision authority</h3><p>Outputs are preliminary training aids. The demo does not accept real claims or settle, reject, pay or authorize repairs.</p></div>
-    </div>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>06</span></div>
-  </section>
-
-  <section class="page">
-    <div class="eyebrow">06 · Client takeaway</div>
-    <h2>Business value demonstrated</h2>
-    <div class="grid">
-      <div class="card"><h3>Clear handoffs</h3><p>Separates customer reporting, officer intake, technical assessment and reviewer decision into understandable steps.</p></div>
-      <div class="card"><h3>Earlier completeness check</h3><p>Evidence gaps are visible before a request is registered for assessment; returned requests can be updated.</p></div>
-      <div class="card"><h3>Explainable support</h3><p>Structured rules and source citations give staff a way to inspect the facts behind preliminary outputs.</p></div>
-      <div class="card"><h3>Traceable decisions</h3><p>The original recommendation and human review outcome are stored separately for a local audit timeline.</p></div>
-    </div>
-    <h3>What would be required before production</h3>
-    <div class="cols">
-      <p>1. Authenticated customer, officer and reviewer identities; server-side role and claim ownership checks.</p>
-      <p>2. Production-grade policy/rule governance, versioning, legal review and a clear exception/escalation process.</p>
-      <p>3. Durable shared workflow checkpoints, production database, backups, retention and deletion controls.</p>
-      <p>4. Secure document uploads, malware scanning, access controls and protection of sensitive evidence.</p>
-      <p>5. Monitoring, audit controls, rate limits, incident handling, availability targets and tested recovery.</p>
-      <p>6. Evaluation of retrieval quality, model responses, bias, safety and human override behavior using approved data.</p>
-    </div>
-    <div class="blue-callout"><strong>Summary:</strong> KnowledgeHub demonstrates how a claim-support process can move from intake to evidence-backed assessment and an auditable human review. It is a technical proof of concept built on fictional records—not a production insurance decision service.</div>
-    <p class="small muted" style="margin-top:12mm">Prepared from the KnowledgeHub refactored codebase and documentation. Technical source map: <code>docs/ARCHITECTURE.md</code>. Verification: automated tests run against synthetic data.</p>
-    <div class="footer"><span>KnowledgeHub · Business and technical overview</span><span>07</span></div>
-  </section>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Who needs what after a car is damaged?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#ffad75" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#9ce6cd">BUSINESS NEED  /  PEOPLE</text>
+<path d="M60 72L1220 72" fill="none" stroke="#204653" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">Who needs what after a car is damaged?</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">A customer reports a cracked windscreen. Three people need different answers before the claim can move forward.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#204653" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#ffffff">01 / 07</text>
+<circle cx="87" cy="263" r="27" fill="#204653"/>
+<g transform="translate(87 263) scale(0.86)">
+<path d="M-17 17V13Q-17 3 0 3T17 13V17 M-8 -9A8 8 0 1 0 8 -9A8 8 0 1 0 -8 -9" fill="none" stroke="#9ce6cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="130" y="269.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">CUSTOMER</text>
+<text x="60" y="346.0" font-family="Liberation Serif" font-size="29" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">“What do I need to send?”</text>
+<text x="60" y="400" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">I can mark which documents</text>
+<text x="60" y="433" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">I have and update my request</text>
+<text x="60" y="466" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">if the officer asks for more.</text>
+<path d="M435 239L435 520" fill="none" stroke="#41616a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<circle cx="482" cy="263" r="27" fill="#204653"/>
+<g transform="translate(482 263) scale(0.86)">
+<path d="M-7 -14H-15V18H15V-14H7M-7 -18H7V-10H-7Z M-8 4L-2 10L9 -2" fill="none" stroke="#9ce6cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="525" y="269.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">CLAIMS OFFICER</text>
+<text x="455" y="346.0" font-family="Liberation Serif" font-size="29" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">“Is the request complete?”</text>
+<text x="455" y="400" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">I see missing items and policy</text>
+<text x="455" y="433" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">dates together. I can return the</text>
+<text x="455" y="466" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">request or register the claim.</text>
+<path d="M830 239L830 520" fill="none" stroke="#41616a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<circle cx="877" cy="263" r="27" fill="#204653"/>
+<g transform="translate(877 263) scale(0.86)">
+<path d="M0 -19L16 -13V-1Q16 11 0 19Q-16 11 -16 -1V-13Z M-8 -1L-2 5L8 -6" fill="none" stroke="#ffad75" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="920" y="269.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#ffad75">CLAIMS REVIEWER</text>
+<text x="850" y="346.0" font-family="Liberation Serif" font-size="29" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">“Why should this proceed?”</text>
+<text x="850" y="400" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">I can compare the policy check,</text>
+<text x="850" y="433" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">evidence and repair estimate,</text>
+<text x="850" y="466" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">then record my decision.</text>
+<path d="M60 546L1220 546" fill="none" stroke="#41616a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="601.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#ffad75">THE PROBLEM</text>
+<text x="240" y="602.0" font-family="Liberation Sans" font-size="25" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">A missing photo can delay a claim when nobody knows who should act next.</text>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One request, with a clear next step">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#9f471a" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#006e66">BUSINESS SOLUTION  /  CLAIM JOURNEY</text>
+<path d="M60 72L1220 72" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">One request, with a clear next step</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">KnowledgeHub shows what is missing, who acts next and why the reviewer made a decision.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#102f3d">02 / 07</text>
+<path d="M102 259L346 259" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(346 259) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<circle cx="83" cy="259" r="23" fill="#006e66"/>
+<text x="83" y="267.0" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">1</text>
+<text x="60" y="326.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">CUSTOMER</text>
+<text x="60" y="367.0" font-family="Liberation Sans" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">File a request</text>
+<text x="60" y="406" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Describe the damage</text>
+<text x="60" y="434" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">and tick the evidence</text>
+<text x="60" y="462" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">available.</text>
+<path d="M400 259L644 259" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(644 259) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<circle cx="381" cy="259" r="23" fill="#006e66"/>
+<text x="381" y="267.0" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">2</text>
+<text x="358" y="326.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">CLAIMS OFFICER</text>
+<text x="358" y="367.0" font-family="Liberation Sans" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Check the request</text>
+<text x="358" y="406" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Ask for missing items</text>
+<text x="358" y="434" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">or register the claim</text>
+<text x="358" y="462" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">and assign an ID.</text>
+<path d="M698 259L942 259" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(942 259) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<circle cx="679" cy="259" r="23" fill="#006e66"/>
+<text x="679" y="267.0" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">3</text>
+<text x="656" y="326.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">KNOWLEDGEHUB</text>
+<text x="656" y="367.0" font-family="Liberation Sans" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Prepare a report</text>
+<text x="656" y="406" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Bring together policy</text>
+<text x="656" y="434" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">checks, documents and</text>
+<text x="656" y="462" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">an estimated cost.</text>
+<circle cx="977" cy="259" r="23" fill="#9f471a"/>
+<text x="977" y="267.0" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">4</text>
+<text x="954" y="326.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9f471a">CLAIMS REVIEWER</text>
+<text x="954" y="367.0" font-family="Liberation Sans" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Record a decision</text>
+<text x="954" y="406" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Choose the next step</text>
+<text x="954" y="434" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">and explain the reason</text>
+<text x="954" y="462" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">in the claim history.</text>
+<rect x="60" y="520" width="1160" height="113" rx="13" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<g transform="translate(92 543)">
+<path d="M0 58L16 6Q71 -4 126 6L142 58Q72 49 0 58Z" fill="none" stroke="#9ce6cd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M89 3L81 18L91 24L76 33L82 39L64 54M81 18L67 16L61 10M76 33L58 37M91 24L105 21L115 29" fill="none" stroke="#ffad75" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M23 33L37 16M29 40L49 16" fill="none" stroke="#9ce6cd" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="270" y="562.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">EXAMPLE   /   CLM-1001</text>
+<text x="270" y="601.0" font-family="Liberation Sans" font-size="21" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">Road debris cracks a windscreen. What does the policy cover, and what might repairs cost?</text>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How the parts work together">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#9f471a" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#006e66">ARCHITECTURE  /  COMPLETE VIEW</text>
+<path d="M60 72L1220 72" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">How the parts work together</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Streamlit displays the screens. FastAPI handles chat and review requests. All three roles can use chat.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#102f3d">03 / 07</text>
+<text x="60" y="232.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">CLAIM WORKFLOW</text>
+<rect x="60" y="252" width="243" height="113" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="181.5" y="289.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">01   Intake</text>
+<text x="181.5" y="319.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Customer submits</text>
+<text x="181.5" y="343.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">a request in the app.</text>
+<rect x="359" y="252" width="244" height="113" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="481.0" y="289.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">Officer check</text>
+<text x="481.0" y="319.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Ask for details or</text>
+<text x="481.0" y="343.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">register a claim.</text>
+<rect x="659" y="252" width="250" height="113" rx="13" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="784.0" y="289.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#006e66">02   Assessment</text>
+<text x="784.0" y="319.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Python checks rules</text>
+<text x="784.0" y="343.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">and prepares a report.</text>
+<rect x="965" y="252" width="255" height="113" rx="13" fill="#ffeadb" stroke="none" stroke-width="1.6"/>
+<text x="1092.5" y="289.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">03   Human review</text>
+<text x="1092.5" y="319.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Reviewer records a</text>
+<text x="1092.5" y="343.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">decision and reason.</text>
+<path d="M310 308L351 308" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(351 308) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<path d="M610 308L651 308" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(651 308) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<path d="M916 308L957 308" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(957 308) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<text x="714" y="230.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="start" letter-spacing="0" fill="#006e66">LangGraph pauses the assessment for human review</text>
+<path d="M481 365L481 392L181 392L181 365" fill="none" stroke="#9f471a" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(181 365) rotate(-90.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#9f471a"/>
+<text x="333" y="416.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">Return for corrections</text>
+<text x="60" y="466.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">04   CHAT SUPPORT</text>
+<rect x="60" y="485" width="310" height="125" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="215.0" y="528.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">Question in Streamlit</text>
+<text x="215.0" y="558.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">FastAPI loads the</text>
+<text x="215.0" y="582.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">conversation history.</text>
+<path d="M377 547L416 547" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(416 547) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="424" y="485" width="335" height="125" rx="13" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="591.5" y="528.5" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#006e66">Gemini selects tools</text>
+<text x="591.5" y="558.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Python finds records or</text>
+<text x="591.5" y="582.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">policy passages to cite.</text>
+<rect x="823" y="422" width="397" height="188" rx="13" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<text x="850" y="456.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">SHARED INFORMATION</text>
+<text x="850" y="496.0" font-family="Liberation Sans" font-size="19" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">SQLite</text>
+<text x="951" y="496.0" font-family="Liberation Sans" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Requests and decisions</text>
+<text x="850" y="535.0" font-family="Liberation Sans" font-size="19" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">JSON</text>
+<text x="951" y="535.0" font-family="Liberation Sans" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Policies, rules and prices</text>
+<text x="850" y="574.0" font-family="Liberation Sans" font-size="19" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">Chroma</text>
+<text x="951" y="574.0" font-family="Liberation Sans" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Indexed PDF passages</text>
+<path d="M769 547L814 547" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(814 547) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<path d="M784 373L784 390L878 390L878 415" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(878 415) rotate(90.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<path d="M1092 373L1092 415" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(1092 415) rotate(90.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="When does a request become a claim?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#9f471a" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#006e66">FLOW 01  /  INTAKE AND REGISTRATION</text>
+<path d="M60 72L1220 72" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">When does a request become a claim?</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">The officer decides whether there is enough information to register the request.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#102f3d">04 / 07</text>
+<rect x="60" y="260" width="265" height="140" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="192.5" y="311.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">Customer submits</text>
+<text x="192.5" y="341.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Policy, incident date,</text>
+<text x="192.5" y="365.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">damage and checklist</text>
+<path d="M334 330L384 330" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(384 330) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="393" y="260" width="305" height="140" rx="13" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<text x="545.5" y="311.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">Officer checks</text>
+<text x="545.5" y="341.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">Are the details and</text>
+<text x="545.5" y="365.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">evidence sufficient?</text>
+<path d="M705 330L796 330L796 268L903 268" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(903 268) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<text x="734" y="253.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">YES</text>
+<rect x="912" y="216" width="308" height="104" rx="13" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="1066.0" y="262.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#006e66">Register the claim</text>
+<text x="1066.0" y="292.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Assign a claim ID.</text>
+<path d="M705 330L796 330L796 416L903 416" fill="none" stroke="#9f471a" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(903 416) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#9f471a"/>
+<text x="741" y="430.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9f471a">NO</text>
+<rect x="912" y="364" width="308" height="104" rx="13" fill="#ffeadb" stroke="none" stroke-width="1.6"/>
+<text x="1066.0" y="410.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">Ask for details</text>
+<text x="1066.0" y="440.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Add an officer’s note.</text>
+<path d="M1066 469L1066 507L191 507L191 410" fill="none" stroke="#9f471a" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(191 410) rotate(-90.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#9f471a"/>
+<rect x="393" y="483" width="455" height="43" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<text x="620" y="514.0" font-family="Liberation Sans" font-size="21" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">Customer updates and resubmits</text>
+<rect x="60" y="568" width="1160" height="64" rx="10" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="82" y="606.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">EXAMPLE</text>
+<text x="299" y="607.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">If damage photos are missing, the officer can ask the customer to update the checklist.</text>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="What goes into the report?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#9f471a" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#006e66">FLOW 02  /  PRELIMINARY ASSESSMENT</text>
+<path d="M60 72L1220 72" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">What goes into the report?</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">When the reviewer starts an assessment, KnowledgeHub brings three checks together in one preliminary report.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#102f3d">05 / 07</text>
+<rect x="60" y="220" width="586" height="92" rx="12" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<g transform="translate(98 266) scale(0.83)">
+<path d="M-7 -14H-15V18H15V-14H7M-7 -18H7V-10H-7Z M-8 4L-2 10L9 -2" fill="none" stroke="#006e66" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="138" y="257.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Check the policy</text>
+<text x="138" y="288.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Compare the incident date and damage with the rules.</text>
+<path d="M646 266L691 266" fill="none" stroke="#006e66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<rect x="60" y="329" width="586" height="92" rx="12" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<g transform="translate(98 375) scale(0.83)">
+<path d="M-17 -5A12 12 0 1 0 7 -5A12 12 0 1 0 -17 -5 M4 4L17 17" fill="none" stroke="#006e66" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="138" y="366.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Find supporting documents</text>
+<text x="138" y="397.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Retrieve policy wording and evidence requirements.</text>
+<path d="M646 375L691 375" fill="none" stroke="#006e66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<rect x="60" y="438" width="586" height="92" rx="12" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<g transform="translate(98 484) scale(0.83)">
+<path d="M-14 -18H14V18H-14Z M-8 -11H8V-5H-8Z M-8 2H-6M-1 2H1M6 2H8M-8 10H-6M-1 10H1M6 10H8" fill="none" stroke="#006e66" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="138" y="475.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">Calculate repair cost</text>
+<text x="138" y="506.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Apply the rate card to parts, labour and tax.</text>
+<path d="M646 484L691 484" fill="none" stroke="#006e66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M691 266L691 484" fill="none" stroke="#006e66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M691 375L741 375" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(741 375) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="750" y="220" width="470" height="310" rx="13" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<text x="781" y="260.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">EXAMPLE REPORT   /   CLM-1001</text>
+<text x="781" y="305.0" font-family="Liberation Serif" font-size="32" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">Cracked windscreen</text>
+<path d="M781 326L1189 326" fill="none" stroke="#45646e" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="781" y="366.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Coverage check</text>
+<text x="1187" y="366.0" font-family="Liberation Sans" font-size="21" font-weight="700" text-anchor="end" letter-spacing="0" fill="#ffffff">Needs review</text>
+<text x="781" y="408.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Missing items</text>
+<text x="1187" y="408.0" font-family="Liberation Sans" font-size="21" font-weight="700" text-anchor="end" letter-spacing="0" fill="#ffffff">None listed</text>
+<text x="781" y="450.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Repair estimate</text>
+<text x="1187" y="450.0" font-family="Liberation Sans" font-size="21" font-weight="700" text-anchor="end" letter-spacing="0" fill="#ffffff">INR 10,089</text>
+<text x="781" y="499.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#9ce6cd">Parts 7,050  +  labour 1,500  +  tax 1,539</text>
+<rect x="60" y="568" width="1160" height="64" rx="10" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="82" y="606.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">WHAT IT MEANS</text>
+<text x="299" y="607.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">The estimated repair cost does not determine coverage or how much the insurer will pay.</text>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Who decides what happens next?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#f7f7f1" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#9f471a" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#102f3d">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#006e66">FLOW 03  /  HUMAN REVIEW</text>
+<path d="M60 72L1220 72" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">Who decides what happens next?</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">The workflow pauses until a Claims Reviewer chooses an action and gives a reason.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#c8d8d4" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#435f69">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#006e66" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#c8d8d4" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#102f3d">06 / 07</text>
+<rect x="60" y="300" width="255" height="142" rx="13" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<text x="187.5" y="352.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffffff">Read the report</text>
+<text x="187.5" y="382.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">Check the facts and</text>
+<text x="187.5" y="406.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">the recommendation.</text>
+<path d="M315 371L365 371" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M365 258L365 484" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M881 258L881 484" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M365 258L404 258" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(404 258) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="413" y="214" width="421" height="88" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="623.5" y="252.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">Approve progression</text>
+<text x="623.5" y="282.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Allow the case to move forward.</text>
+<path d="M834 258L881 258" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M365 371L404 371" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(404 371) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="413" y="327" width="421" height="88" rx="13" fill="#ffffff" stroke="#c8d8d4" stroke-width="1.6"/>
+<text x="623.5" y="365.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#102f3d">Override the recommendation</text>
+<text x="623.5" y="395.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Record a different next step.</text>
+<path d="M834 371L881 371" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M365 484L404 484" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(404 484) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="413" y="440" width="421" height="88" rx="13" fill="#ffeadb" stroke="none" stroke-width="1.6"/>
+<text x="623.5" y="478.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">Request more information</text>
+<text x="623.5" y="508.0" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">List the evidence still needed.</text>
+<path d="M834 484L881 484" fill="none" stroke="#006e66" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path d="M881 371L922 371" fill="none" stroke="#006e66" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(922 371) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#006e66"/>
+<rect x="931" y="246" width="289" height="249" rx="13" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<g transform="translate(973 291) scale(0.88)">
+<path d="M-16 -12C-16 -20 16 -20 16 -12S-16 -4 -16 -12V12C-16 20 16 20 16 12V-12 M-16 0C-16 8 16 8 16 0" fill="none" stroke="#006e66" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="958" y="350.0" font-family="Liberation Sans" font-size="25" font-weight="700" text-anchor="start" letter-spacing="0" fill="#006e66">Review history</text>
+<text x="958" y="386" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">Keep the original</text>
+<text x="958" y="413" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">recommendation, decision,</text>
+<text x="958" y="440" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">reviewer, reason and time.</text>
+<rect x="60" y="568" width="1160" height="64" rx="10" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="82" y="606.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#006e66">EXAMPLE</text>
+<text x="299" y="607.0" font-family="Liberation Sans" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0" fill="#102f3d">The reviewer could request an inspection of the windscreen before the case proceeds.</text>
+</svg>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How does Gemini answer a question?">
+<rect x="0" y="0" width="1280" height="720" rx="0" fill="#102f3d" stroke="none" stroke-width="1.6"/>
+<rect x="60" y="37" width="6" height="14" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<rect x="69" y="27" width="6" height="24" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<rect x="78" y="32" width="6" height="19" rx="2" fill="#ffad75" stroke="none" stroke-width="1.6"/>
+<text x="96" y="50.0" font-family="Liberation Sans" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">KnowledgeHub</text>
+<text x="1220" y="49.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="end" letter-spacing="1.65" fill="#9ce6cd">FLOW 04  /  CHAT AND AI</text>
+<path d="M60 72L1220 72" fill="none" stroke="#204653" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="58" y="139.0" font-family="Liberation Serif" font-size="54" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">How does Gemini answer a question?</text>
+<text x="61" y="180.0" font-family="Liberation Sans" font-size="22" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Every question goes to Gemini. It can ask Python for a calculation or use retrieved text to explain a policy.</text>
+<path d="M60 658L1220 658" fill="none" stroke="#204653" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<text x="60" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0" fill="#c6dedf">Motor claims   /   Fictional training data</text>
+<rect x="1045" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1060" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1075" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1090" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1105" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1120" y="681" width="10" height="5" rx="2" fill="#204653" stroke="none" stroke-width="1.6"/>
+<rect x="1135" y="681" width="10" height="5" rx="2" fill="#9ce6cd" stroke="none" stroke-width="1.6"/>
+<text x="1220" y="691.0" font-family="Liberation Sans" font-size="17" font-weight="700" text-anchor="end" letter-spacing="0" fill="#ffffff">07 / 07</text>
+<text x="60" y="256.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#9ce6cd">REPAIR ESTIMATE</text>
+<text x="60" y="304" font-family="Liberation Serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">“Estimate CLM-1001”</text>
+<path d="M388 292L437 292" fill="none" stroke="#9ce6cd" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(437 292) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#9ce6cd"/>
+<rect x="446" y="221" width="320" height="143" rx="13" fill="#204653" stroke="none" stroke-width="1.6"/>
+<text x="606.0" y="273.5" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9ce6cd">Gemini calls a tool</text>
+<text x="606.0" y="303.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">Python reads the claim</text>
+<text x="606.0" y="327.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">and applies the rate card.</text>
+<path d="M776 292L828 292" fill="none" stroke="#9ce6cd" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(828 292) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#9ce6cd"/>
+<rect x="837" y="221" width="383" height="143" rx="13" fill="#daeee7" stroke="none" stroke-width="1.6"/>
+<text x="1028.5" y="273.5" font-family="Liberation Sans" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#006e66">INR 10,089</text>
+<text x="1028.5" y="303.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Gemini reports the result</text>
+<text x="1028.5" y="327.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">with the rate card source.</text>
+<text x="60" y="429.0" font-family="Liberation Sans" font-size="15" font-weight="700" text-anchor="start" letter-spacing="1.65" fill="#ffad75">POLICY QUESTION   /   RAG</text>
+<text x="60" y="477" font-family="Liberation Serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">“Which photos do I need</text>
+<text x="60" y="511" font-family="Liberation Serif" font-size="27" font-weight="400" text-anchor="start" letter-spacing="0" fill="#ffffff">for accident damage?”</text>
+<path d="M388 465L437 465" fill="none" stroke="#ffad75" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(437 465) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#ffad75"/>
+<rect x="446" y="394" width="320" height="143" rx="13" fill="#204653" stroke="none" stroke-width="1.6"/>
+<text x="606.0" y="446.5" font-family="Liberation Sans" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#ffad75">Gemini requests search</text>
+<text x="606.0" y="476.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">Find relevant passages by</text>
+<text x="606.0" y="500.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#c6dedf">meaning and keywords.</text>
+<path d="M776 465L828 465" fill="none" stroke="#ffad75" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<path transform="translate(828 465) rotate(0.0)" d="M-11 -6 L1 0 L-11 6Z" fill="#ffad75"/>
+<rect x="837" y="394" width="383" height="143" rx="13" fill="#ffeadb" stroke="none" stroke-width="1.6"/>
+<text x="1028.5" y="433.5" font-family="Liberation Sans" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="0" fill="#9f471a">Gemini explains</text>
+<text x="1028.5" y="463.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Show each damaged area</text>
+<text x="1028.5" y="487.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">up close and in context.</text>
+<text x="1028.5" y="511.5" font-family="Liberation Sans" font-size="19" font-weight="400" text-anchor="middle" letter-spacing="0" fill="#435f69">Source: SOP-002, page 1.</text>
+<path d="M60 573L1220 573" fill="none" stroke="#41616a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+<g transform="translate(84 612) scale(0.82)">
+<path d="M0 -19L16 -13V-1Q16 11 0 19Q-16 11 -16 -1V-13Z M-8 -1L-2 5L8 -6" fill="none" stroke="#9ce6cd" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="none"/>
+</g>
+<text x="126" y="621.0" font-family="Liberation Sans" font-size="27" font-weight="700" text-anchor="start" letter-spacing="0" fill="#ffffff">The assistant helps explain the evidence. The reviewer owns the decision.</text>
+</svg>
 </body>
 </html>

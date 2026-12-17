@@ -9,6 +9,8 @@
 data/chroma/
 # Keep the Day 39 local idempotency ledger out of Git.
 data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
 # Keep Python cache files out of the project history.
 __pycache__/
 # Keep pytest's local cache out of the project history.

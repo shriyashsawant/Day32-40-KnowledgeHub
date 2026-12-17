@@ -1,0 +1,212 @@
+from datetime import date
+
+import streamlit as st
+
+from knowledge_hub.claims import lookup_policy_coverage
+from knowledge_hub.data.claims_data import get_policy, load_json
+from knowledge_hub.data.claim_intake import (
+    EVIDENCE_OPTIONS,
+    list_submissions,
+    register_submission,
+    submit_claim,
+    update_submission_status,
+)
+
+
+def render_file_claim_page(customer_id: str) -> None:
+    """Collect a small fictional claim-intake request from the customer."""
+    st.header("File a claim")
+    st.write("Enter the incident details and mark the documents currently available.")
+    st.info("Training demo only. Do not enter real names, contact details, or claim information.")
+
+    policies = load_json("structured_data/policies.json")
+    rate_card = load_json("structured_data/rate_card.json")
+    returned = list_submissions(
+        status="needs_information", customer_id=customer_id
+    )
+    submission_id = st.selectbox(
+        "Request to update (or start a new one)",
+        [None, *[item["id"] for item in returned]],
+        format_func=lambda value: (
+            "New claim request" if value is None else f"SUB-{value:05d}"
+        ),
+    )
+    existing = next(
+        (item for item in returned if item["id"] == submission_id), None
+    )
+    if existing:
+        st.info("Officer's note: " + (existing.get("officer_note") or "Please update the details."))
+
+    policy_numbers = [policy["policy_number"] for policy in policies]
+    vehicle_types = list(rate_card["labour_rate_per_hour"])
+    damage_types = list(rate_card["damage_types"])
+    severities = list(rate_card["severity_multiplier"])
+    evidence_defaults = [
+        item for item in (existing or {}).get("evidence_present", [])
+        if item in EVIDENCE_OPTIONS
+    ]
+    with st.form(f"customer_claim_form_{submission_id or 'new'}"):
+        policy_number = st.selectbox(
+            "Policy number",
+            policy_numbers,
+            index=policy_numbers.index(existing["policy_number"]) if existing else 0,
+        )
+        incident_date = st.date_input(
+            "Incident date",
+            value=date.fromisoformat(existing["incident_date"]) if existing else date.today(),
+            max_value=date.today(),
+        )
+        vehicle_type = st.selectbox(
+            "Vehicle type",
+            vehicle_types,
+            index=vehicle_types.index(existing["vehicle_type"]) if existing else 0,
+        )
+        damage_type = st.selectbox(
+            "Damage type",
+            damage_types,
+            index=damage_types.index(existing["damage_type"]) if existing else 0,
+        )
+        severity = st.selectbox(
+            "Reported severity",
+            severities,
+            index=severities.index(existing["severity"]) if existing else 0,
+        )
+        description = st.text_area(
+            "Describe what happened", max_chars=1000,
+            value=(existing or {}).get("description", ""),
+            help="Use at least 20 characters and three words. The officer will review the description.",
+        )
+        claimed_amount = st.number_input(
+            "Amount claimed (INR)", min_value=0.0, step=500.0,
+            value=float((existing or {}).get("claimed_amount", 0)),
+        )
+        evidence = st.multiselect(
+            "Documents available",
+            list(EVIDENCE_OPTIONS),
+            format_func=lambda key: EVIDENCE_OPTIONS[key],
+            default=evidence_defaults,
+        )
+        submit_label = (
+            "Update and resubmit" if existing else "Submit claim request"
+        )
+        submitted = st.form_submit_button(submit_label, type="primary")
+
+    if submitted:
+        try:
+            submission = submit_claim(
+                policy_number=policy_number,
+                incident_date=incident_date.isoformat(),
+                vehicle_type=vehicle_type,
+                damage_type=damage_type,
+                severity=severity,
+                description=description,
+                claimed_amount=claimed_amount,
+                evidence_present=evidence,
+                submission_id=submission_id,
+                customer_id=customer_id,
+            )
+            result_text = (
+                "updated and returned to the officer queue"
+                if submission_id else
+                "submitted for officer review"
+            )
+            st.success(
+                f"Request SUB-{submission['id']:05d} {result_text}. "
+                "An officer must check it before it becomes a registered claim."
+            )
+            if submission["evidence_missing"]:
+                labels = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_missing"]]
+                st.warning("Evidence not marked as available: " + ", ".join(labels))
+        except (ValueError, FileNotFoundError) as error:
+            st.error(str(error))
+
+
+def render_intake_page() -> None:
+    """Let an officer check a submission and explicitly register or hold it."""
+    st.header("Claim intake")
+    st.write("Review the policy check and evidence checklist before registering a claim for assessment.")
+    submissions = list_submissions(status="submitted")
+    if not submissions:
+        st.info("No new customer submissions are waiting for officer review.")
+        return
+
+    selected_id = st.selectbox(
+        "Submission",
+        [item["id"] for item in submissions],
+        format_func=lambda value: f"SUB-{value:05d}",
+    )
+    submission = next(item for item in submissions if item["id"] == selected_id)
+    policy = get_policy(submission["policy_number"])
+    coverage = lookup_policy_coverage(
+        submission["policy_number"],
+        submission["incident_date"],
+        submission["damage_type"],
+    )
+
+    st.subheader("Customer-submitted details")
+    st.write(f"Policy: {submission['policy_number']} · {policy['policy_type'] if policy else 'not found'}")
+    st.write(f"Customer ID: {submission['customer_id']}")
+    st.write(f"Incident date: {submission['incident_date']}")
+    st.write(
+        f"Vehicle: {submission['vehicle_type']} · Damage: {submission['damage_type']} · "
+        f"Reported severity: {submission['severity']}"
+    )
+    st.write(f"Amount claimed: INR {submission['claimed_amount']:,.2f}")
+    st.write("Description: " + submission["description"])
+    present = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_present"]]
+    missing = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_missing"]]
+    st.write("Marked available: " + (", ".join(present) if present else "None"))
+    st.write("Checklist gaps: " + (", ".join(missing) if missing else "None"))
+    if missing:
+        st.warning(
+            "This request cannot be registered while required evidence is missing. "
+            "Hold it and ask the customer to update the request."
+        )
+
+    st.subheader("Preliminary policy check")
+    st.write(f"Policy period: {coverage.get('policy_period', {})}")
+    result = coverage.get("coverage_result", "unknown")
+    if result == "not_covered":
+        st.warning(
+            f"Sample rules indicate '{result}': {coverage.get('reason', '')} "
+            "This is a review flag, not an automatic rejection."
+        )
+    else:
+        st.info(
+            f"Sample rules indicate '{result}': {coverage.get('reason', '')} "
+            "This is not a final coverage decision."
+        )
+
+    with st.form(f"officer_intake_{selected_id}"):
+        officer_note = st.text_area(
+            "Officer's check / note",
+            help="Record what you checked before registration or follow-up.",
+        )
+        confirm = st.checkbox(
+            "I reviewed the policy check and submitted details; this may proceed to assessment."
+        )
+        action = st.radio(
+            "Intake action",
+            ["register", "needs_information"],
+            format_func=lambda value: {
+                "register": "Register and send for assessment",
+                "needs_information": "Hold and request more information",
+            }[value],
+        )
+        save_action = st.form_submit_button("Save intake decision", type="primary")
+
+    if save_action:
+        try:
+            if action == "register":
+                if not confirm:
+                    raise ValueError("Confirm that you reviewed the details before registration.")
+                claim = register_submission(selected_id, officer_note)
+                st.success(
+                    f"Registered as {claim['claim_id']}. It is now available in Claims "
+                    "and the Review workflow."
+                )
+            else:
+                update_submission_status(selected_id, "needs_information", officer_note)
+                st.success("Request held for manual information follow-up.")
+        except ValueError as error:
+            st.error(str(error))

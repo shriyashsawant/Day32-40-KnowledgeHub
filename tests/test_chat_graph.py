@@ -2,24 +2,23 @@
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from knowledge_hub.api.chat import (
-    _build_chat_graph,
+from knowledge_hub.chat.chat import _content_as_text, answer_chat
+from knowledge_hub.chat.graph import build_chat_graph
+from knowledge_hub.chat.tools import (
     _claim_lookup,
-    _content_as_text,
     _coverage_check,
     _policy_lookup,
     _rate_card_estimate,
-    _build_tools,
-    answer_chat,
+    build_tools,
 )
 from knowledge_hub.ingest.chunking import recursive_chunks
 from scripts.ingest_claims_pack import load_claims_pdfs
 
 
 def test_chat_graph_is_a_single_agent_tools_loop_with_message_reducer():
-    graph = _build_chat_graph("claims_officer", None, "")
+    graph = build_chat_graph(None, build_tools("claims_officer", None))
     assert {"agent", "tools"}.issubset(set(graph.get_graph().nodes))
-    assert {tool.name for tool in _build_tools("claims_officer", None)} == {
+    assert {tool.name for tool in build_tools("claims_officer", None)} == {
         "search_policy_documents",
         "lookup_claims",
         "lookup_policy",
@@ -41,18 +40,18 @@ def test_agent_binds_tools_executes_lookup_and_writes_reply(monkeypatch):
             if not any(isinstance(message, ToolMessage) for message in messages):
                 return AIMessage(
                     content="",
-                    tool_calls=[{
-                        "name": "lookup_claims",
-                        "args": {"damage_type": "fire damage"},
-                        "id": "call-1",
-                        "type": "tool_call",
-                    }],
+                    tool_calls=[
+                        {
+                            "name": "lookup_claims",
+                            "args": {"damage_type": "fire damage"},
+                            "id": "call-1",
+                            "type": "tool_call",
+                        }
+                    ],
                 )
             return AIMessage(content="The fire-damage sample claim uses POLICY-5010.")
 
-    monkeypatch.setattr(
-        "langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel()
-    )
+    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("what policy is linked to fire damage?")
 
     assert len(model_calls) == 2
@@ -60,7 +59,7 @@ def test_agent_binds_tools_executes_lookup_and_writes_reply(monkeypatch):
     assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
 
 
-def test_agent_includes_recent_messages_and_sqlite_summary_in_system_context(monkeypatch):
+def test_agent_includes_conversation_after_system_prompt(monkeypatch):
     seen = {}
 
     class FakeModel:
@@ -71,17 +70,14 @@ def test_agent_includes_recent_messages_and_sqlite_summary_in_system_context(mon
             seen["messages"] = messages
             return AIMessage(content="The estimate uses moderate severity.")
 
-    monkeypatch.setattr(
-        "langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel()
-    )
+    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     answer_chat(
         "how much?",
         history=[{"role": "user", "content": "my bumper is damaged"}],
-        summary="The user has a damaged front bumper.",
     )
 
     assert isinstance(seen["messages"][0], SystemMessage)
-    assert "damaged front bumper" in seen["messages"][0].content
+    assert "claims_officer" in seen["messages"][0].content
     assert any(
         isinstance(message, HumanMessage) and message.content == "my bumper is damaged"
         for message in seen["messages"]
@@ -106,9 +102,7 @@ def test_missing_estimate_vehicle_type_is_reported_and_severity_defaults():
     assert missing_vehicle["ok"] is False
     assert "Vehicle type is required" in missing_vehicle["message"]
 
-    estimate = _rate_card_estimate(
-        damage_type="front_bumper", vehicle_type="hatchback"
-    )
+    estimate = _rate_card_estimate(damage_type="front_bumper", vehicle_type="hatchback")
     assert estimate["ok"] is True
     assert estimate["estimate"]["total"] == 29500.0
 
@@ -126,8 +120,16 @@ def test_all_manifest_pdf_pages_have_required_metadata_after_chunking():
         f"HIST-{number:03d}" for number in range(1, 9)
     }
     required = {
-        "document_id", "source_type", "title", "version", "department",
-        "access_level", "source_group", "source_id", "page_number", "section",
+        "document_id",
+        "source_type",
+        "title",
+        "version",
+        "department",
+        "access_level",
+        "source_group",
+        "source_id",
+        "page_number",
+        "section",
     }
     assert all(required.issubset(chunk.metadata) for chunk in chunks)
     assert all(chunk.metadata["source_id"] == chunk.metadata["document_id"] for chunk in chunks)

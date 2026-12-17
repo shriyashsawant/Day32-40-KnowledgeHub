@@ -1,18 +1,18 @@
-# Agent team
+# Agent team pattern (not used by the app)
 
 ## Goal
 
-Use a supervisor to route a request through three deterministic workers and record the handoffs.
+This page describes a conceptual multi-agent pattern for comparison. KnowledgeHub does not implement an agent team.
 
-The former standalone `agent_team.py` and notebook example were removed in the refactor. The live chat path is a single bound-tool LangGraph agent in `src/knowledge_hub/api/chat.py`; see [Local tool routing](local_tool_routing.md).
+The live chat path is one LangGraph agent with bound deterministic tools in `src/knowledge_hub/chat/`; see [Local tool routing](local_tool_routing.md).
 
 ## What was implemented
 
-The old deterministic Researcher/Analyst/Writer walkthrough is no longer included. The current chat flow extracts a validated request plan, runs selected deterministic Python tools, and writes a grounded answer.
+No supervisor or Researcher/Analyst/Writer workers are part of the application. The current agent decides whether to call one or more bound tools, receives their results, and writes a grounded answer.
 
 ## Why
 
-Named workers make responsibilities clear. Shared typed state shows how a result passes between them. A trace makes the order visible. A recursion limit is a simple safety brake if the supervisor routes in circles.
+In a larger system, named workers can separate responsibilities. They add orchestration complexity, so this starter project intentionally uses one agent and a small tool set instead.
 
 ## Flow
 
@@ -30,8 +30,8 @@ flowchart LR
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat.py` contains the current chat implementation.
-- `tests/test_chat_graph.py` contains focused tests.
+- The diagram below is conceptual only; it does not correspond to current source files.
+- The live implementation is covered by `tests/test_chat_graph.py`.
 
 ```bash
 python -m pytest tests/test_chat_graph.py -q
@@ -39,8 +39,8 @@ python -m pytest tests/test_chat_graph.py -q
 
 ## What to check
 
-See how the current graph validates a plan and dispatches approved worker actions.
+Compare the conceptual supervisor loop below with the simpler live flow in [Local tool routing](local_tool_routing.md).
 
 ## Keep in mind
 
-The workers are plain deterministic functions. They do not run separate models, call external systems, or make unsupervised decisions.
+Do not interpret the diagram below as a description of KnowledgeHub's runtime.

@@ -1,117 +1,54 @@
-"""SQLite persistence for chat transcripts and rolling conversation summaries."""
+"""Save and read complete conversations in chronological order."""
 
-import json
-import sqlite3
-from datetime import datetime, timezone
-from pathlib import Path
+from sqlalchemy import select
 
-from knowledge_hub.config.settings import PROJECT_ROOT
-
-CHAT_DB = PROJECT_ROOT / "data" / "knowledgehub_chat.sqlite"
-SUMMARY_AFTER_MESSAGES = 20
-RECENT_MESSAGES = 20
-
-
-def _connect() -> sqlite3.Connection:
-    Path(CHAT_DB).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(CHAT_DB, timeout=5)
-    connection.execute(
-        """CREATE TABLE IF NOT EXISTS chat_sessions (
-            session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
-            created_at TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '',
-            summarized_message_id INTEGER NOT NULL DEFAULT 0)"""
-    )
-    columns = {row[1] for row in connection.execute("PRAGMA table_info(chat_sessions)")}
-    if "summary" not in columns:
-        connection.execute("ALTER TABLE chat_sessions ADD COLUMN summary TEXT NOT NULL DEFAULT ''")
-    if "summarized_message_id" not in columns:
-        connection.execute(
-            "ALTER TABLE chat_sessions ADD COLUMN summarized_message_id INTEGER NOT NULL DEFAULT 0"
-        )
-    connection.execute(
-        """CREATE TABLE IF NOT EXISTS chat_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL,
-            role TEXT NOT NULL, content TEXT NOT NULL, sources TEXT,
-            created_at TEXT NOT NULL)"""
-    )
-    connection.commit()
-    return connection
+from knowledge_hub.data.database import SessionLocal
+from knowledge_hub.data.models import ChatMessage, ChatSession
 
 
 def save_session(session_id: str, user_id: str) -> None:
-    with _connect() as db:
-        db.execute(
-            "INSERT OR IGNORE INTO chat_sessions (session_id,user_id,created_at) VALUES (?,?,?)",
-            (session_id, user_id, datetime.now(timezone.utc).isoformat()),
-        )
+    """Create a conversation or verify it belongs to this demo identity."""
+    with SessionLocal.begin() as db:
+        session = db.get(ChatSession, session_id)
+        if session:
+            if session.user_id != user_id:
+                raise PermissionError("This conversation belongs to another demo user.")
+            return
+
+        # Old messages without an owner must never be attached to a new user.
+        if db.scalar(select(ChatMessage.id).filter_by(session_id=session_id).limit(1)):
+            raise PermissionError("This conversation has no recorded owner. Start a new session.")
+        db.add(ChatSession(session_id=session_id, user_id=user_id))
 
 
-def save_message(session_id: str, role: str, content: str, sources: list | None = None) -> None:
-    with _connect() as db:
-        db.execute(
-            """INSERT INTO chat_messages (session_id,role,content,sources,created_at)
-               VALUES (?,?,?,?,?)""",
-            (session_id, role, content, json.dumps(sources or []),
-             datetime.now(timezone.utc).isoformat()),
-        )
+def save_message(session_id: str, role: str, content: str, sources=None) -> None:
+    """Append one user or assistant message, with any citations."""
+    with SessionLocal.begin() as db:
+        db.add(ChatMessage(session_id=session_id, role=role, content=content, sources=sources or []))
 
 
 def load_messages(session_id: str) -> list[dict]:
-    with _connect() as db:
-        rows = db.execute(
-            """SELECT role,content,sources,created_at FROM chat_messages
-               WHERE session_id=? ORDER BY id""", (session_id,),
-        ).fetchall()
-    return [
-        {"role": role, "content": content, "sources": json.loads(sources or "[]"),
-         "created_at": created}
-        for role, content, sources, created in rows
-    ]
-
-
-def chat_context(session_id: str) -> dict:
-    """Return prior summary and recent messages, without deleting transcript."""
-    with _connect() as db:
-        row = db.execute(
-            "SELECT summary,summarized_message_id FROM chat_sessions WHERE session_id=?",
-            (session_id,),
-        ).fetchone()
-        if not row:
-            return {"summary": "", "messages": [], "unsummarized": []}
-        summary, summarized_id = row
-        recent = db.execute(
-            """SELECT id,role,content FROM chat_messages WHERE session_id=?
-               ORDER BY id DESC LIMIT ?""", (session_id, RECENT_MESSAGES),
-        ).fetchall()
-        unsummarized = db.execute(
-            """SELECT id,role,content FROM chat_messages WHERE session_id=? AND id>?
-               ORDER BY id""", (session_id, summarized_id),
-        ).fetchall()
-    return {
-        "summary": summary,
-        "messages": [{"role": r, "content": c} for _, r, c in reversed(recent)],
-        "unsummarized": [{"id": i, "role": r, "content": c} for i, r, c in unsummarized],
-    }
-
-
-def save_summary(session_id: str, summary: str, through_message_id: int) -> None:
-    with _connect() as db:
-        db.execute(
-            """UPDATE chat_sessions SET summary=?,summarized_message_id=?
-               WHERE session_id=?""", (summary, through_message_id, session_id),
-        )
+    """Read all messages in the session, oldest first."""
+    query = select(ChatMessage).filter_by(session_id=session_id).order_by(ChatMessage.id)
+    with SessionLocal() as db:
+        return [
+            {
+                "role": row.role,
+                "content": row.content,
+                "sources": row.sources or [],
+                "created_at": row.created_at,
+            }
+            for row in db.scalars(query)
+        ]
 
 
 def list_sessions(user_id: str | None = None) -> list[dict]:
-    with _connect() as db:
-        if user_id:
-            rows = db.execute(
-                """SELECT session_id,user_id,created_at FROM chat_sessions
-                   WHERE user_id=? ORDER BY created_at DESC""", (user_id,),
-            ).fetchall()
-        else:
-            rows = db.execute(
-                "SELECT session_id,user_id,created_at FROM chat_sessions ORDER BY created_at DESC"
-            ).fetchall()
-    return [{"session_id": sid, "user_id": uid, "created_at": created}
-            for sid, uid, created in rows]
+    """List conversations for the history page."""
+    query = select(ChatSession).order_by(ChatSession.created_at.desc())
+    if user_id:
+        query = query.filter_by(user_id=user_id)
+    with SessionLocal() as db:
+        return [
+            {"session_id": row.session_id, "user_id": row.user_id, "created_at": row.created_at}
+            for row in db.scalars(query)
+        ]

@@ -3,9 +3,8 @@
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from knowledge_hub.data import claim_intake
-from knowledge_hub.retrieve import reliability
 from knowledge_hub.claims.assessment import build_assessment_graph
+from knowledge_hub.data import claim_intake
 from knowledge_hub.data.claims_data import get_all_claims, get_claim
 
 
@@ -22,8 +21,7 @@ def _submit_sample():
     )
 
 
-def test_customer_submission_is_held_until_officer_registers(tmp_path, monkeypatch):
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
+def test_customer_submission_is_held_until_officer_registers():
 
     submission = _submit_sample()
 
@@ -42,13 +40,13 @@ def test_customer_submission_is_held_until_officer_registers(tmp_path, monkeypat
     assert claim_intake.list_submissions("submitted") == []
 
 
-def test_customer_records_and_policies_are_scoped_by_selected_user(tmp_path, monkeypatch):
-    from knowledge_hub.api.chat import _claim_lookup, _policy_lookup
+def test_customer_records_and_policies_are_scoped_by_selected_user():
+    from knowledge_hub.chat.tools import _claim_lookup, _policy_lookup
 
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
     first = _submit_sample()
     own_claim = claim_intake.register_submission(
-        first["id"], "Policy and submitted details checked.",
+        first["id"],
+        "Policy and submitted details checked.",
     )
     second = claim_intake.submit_claim(
         policy_number="POLICY-5010",
@@ -61,32 +59,22 @@ def test_customer_records_and_policies_are_scoped_by_selected_user(tmp_path, mon
         evidence_present=["policy_schedule", "damage_photos"],
         customer_id="customer-1002",
     )
-    other_claim = claim_intake.register_submission(
-        second["id"], "Policy and submitted details checked."
-    )
+    other_claim = claim_intake.register_submission(second["id"], "Policy and submitted details checked.")
 
-    assert claim_intake.get_registered_claim(
-        own_claim["claim_id"], "customer-1001"
-    ) == own_claim
-    assert claim_intake.get_registered_claim(
-        other_claim["claim_id"], "customer-1001"
-    ) is None
+    assert claim_intake.get_registered_claim(own_claim["claim_id"], "customer-1001") == own_claim
+    assert claim_intake.get_registered_claim(other_claim["claim_id"], "customer-1001") is None
     assert _claim_lookup(claim_id=other_claim["claim_id"], customer_id="customer-1001") == {
-        "ok": False, "claims": []
+        "ok": False,
+        "claims": [],
     }
     own_claims = _claim_lookup(customer_id="customer-1001", list_all=True)
-    assert own_claim["claim_id"] in {
-        claim["claim_id"] for claim in own_claims["claims"]
-    }
-    assert other_claim["claim_id"] not in {
-        claim["claim_id"] for claim in own_claims["claims"]
-    }
+    assert own_claim["claim_id"] in {claim["claim_id"] for claim in own_claims["claims"]}
+    assert other_claim["claim_id"] not in {claim["claim_id"] for claim in own_claims["claims"]}
     assert _policy_lookup("POLICY-5010", "customer-1001")["ok"] is False
     assert _policy_lookup("POLICY-5010", "customer-1002")["ok"] is True
 
 
-def test_submission_flags_evidence_and_officer_can_hold_for_follow_up(tmp_path, monkeypatch):
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
+def test_submission_flags_evidence_and_officer_can_hold_for_follow_up():
     submission = claim_intake.submit_claim(
         policy_number="POLICY-5010",
         incident_date="2026-12-01",
@@ -99,7 +87,10 @@ def test_submission_flags_evidence_and_officer_can_hold_for_follow_up(tmp_path, 
     )
 
     assert set(submission["evidence_missing"]) == {
-        "policy_schedule", "damage_photos", "fire_authority_report", "inspection_findings"
+        "policy_schedule",
+        "damage_photos",
+        "fire_authority_report",
+        "inspection_findings",
     }
     with pytest.raises(ValueError, match="Cannot register yet"):
         claim_intake.register_submission(submission["id"], "Officer checked policy.")
@@ -112,8 +103,7 @@ def test_submission_flags_evidence_and_officer_can_hold_for_follow_up(tmp_path, 
         claim_intake.register_submission(submission["id"], "Checked by officer.")
 
 
-def test_customer_description_must_have_basic_detail(tmp_path, monkeypatch):
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
+def test_customer_description_must_have_basic_detail():
     with pytest.raises(ValueError, match="three words"):
         claim_intake.submit_claim(
             policy_number="POLICY-5004",
@@ -127,8 +117,7 @@ def test_customer_description_must_have_basic_detail(tmp_path, monkeypatch):
         )
 
 
-def test_customer_can_update_a_request_returned_for_information(tmp_path, monkeypatch):
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
+def test_customer_can_update_a_request_returned_for_information():
     submission = claim_intake.submit_claim(
         policy_number="POLICY-5010",
         incident_date="2026-12-01",
@@ -160,15 +149,9 @@ def test_customer_can_update_a_request_returned_for_information(tmp_path, monkey
     assert updated["evidence_missing"] == ["inspection_findings"]
 
 
-def test_registered_customer_claim_can_enter_existing_assessment_graph(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
-    monkeypatch.setattr(reliability, "REVIEW_DB", tmp_path / "reviews.sqlite")
+def test_registered_customer_claim_can_enter_existing_assessment_graph():
     submission = _submit_sample()
-    claim = claim_intake.register_submission(
-        submission["id"], "Policy and submitted details checked."
-    )
+    claim = claim_intake.register_submission(submission["id"], "Policy and submitted details checked.")
 
     graph = build_assessment_graph(checkpointer=MemorySaver())
     result = graph.invoke(

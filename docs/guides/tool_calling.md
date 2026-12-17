@@ -2,33 +2,32 @@
 
 ## Goal
 
-Expose a small set of named Python functions to the model, validate requests, and show how a simple workflow moves between steps.
+Expose a small set of typed Python functions to Gemini and let LangGraph run requested tools.
 
 ## What was implemented
 
-The earlier standalone `business_tools.py`, `agent.py`, and `workflow.py` lesson files were removed in the refactor. The live chat tool flow is in `src/knowledge_hub/api/chat.py`.
-
-This is an earlier focused tool-calling lesson, not the live chat implementation. The current application flow is documented in [Local tool routing](local_tool_routing.md).
+The live chat tool flow is implemented in `src/knowledge_hub/chat/`.
 
 ## Why
 
-A model is good at understanding what a person asks for, but application code should perform exact actions and validate inputs. A small allowlist makes the handoff visible and keeps the lesson understandable. A step limit prevents an accidental endless tool cycle.
+The model interprets the question and chooses among tools bound by the application. `ToolNode` executes only those registered functions. Python functions perform deterministic work and enforce customer scope; the graph recursion limit bounds the loop.
 
 ## Flow
 
 ```mermaid
 flowchart LR
-    Q[User question] --> M[Model chooses from allowed tools]
-    M --> V[Validate tool name and arguments]
-    V --> T[Run Python function]
-    T --> M
-    M --> A[Return final answer]
+    Q[Question + history] --> M[Gemini bound with tools]
+    M -->|tool call| T[LangGraph ToolNode]
+    T -->|ToolMessage| M
+    M -->|final reply| A[Return answer and sources]
 ```
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat.py` contains the active plan validation and deterministic tool dispatch.
-- `tests/test_chat_graph.py` covers plan normalization and chat behavior.
+- `src/knowledge_hub/chat/graph.py` defines the agent/tool graph.
+- `src/knowledge_hub/chat/tools.py` defines available operations.
+- `src/knowledge_hub/chat/chat.py` prepares messages and processes the result.
+- `tests/test_chat_graph.py` covers tool selection and chat behavior.
 
 ```bash
 python -m pytest tests/test_chat_graph.py -q
@@ -38,8 +37,8 @@ Live chat needs the configured Google model key. The focused tests use fixed mod
 
 ## What to check
 
-The output shows which safe tool was called and what result it returned. Try a question that needs no tool and one that needs a lookup.
+Try a greeting that needs no tool, a general policy question that needs document search, and a claim question that needs structured lookup.
 
 ## Keep in mind
 
-This is a teaching example, not a fully autonomous agent. Only registered functions are callable, and code should validate every argument even if the model supplied it.
+This is one small tool-calling agent, not a team of agents. The model cannot access arbitrary Python or files; it can call only the tools supplied to it.
