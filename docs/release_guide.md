@@ -1,6 +1,6 @@
 # Release and operations
 
-For the full LangGraph diagram, memory explanation, and detailed technology selection rationale, see [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).
+For the chat orchestration, conversation summary, assessment checkpoint, and detailed technology rationale, see [TECHNICAL_GUIDE.md](TECHNICAL_GUIDE.md).
 
 The current application joins customer claim intake, officer screening, synthetic claims data, policy lookup, estimates, and a reviewer decision. It is a local learning project, not an insurance decision system.
 
@@ -15,13 +15,12 @@ python -m scripts.ingest_claims_pack
 # Run the automated tests.
 python -m pytest -q
 
-# Run the optional local HTTP API.
-python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
+# Start the API and frontend together.
+./run.sh
 ```
 
-Port 8000 is an alternative when available; set `KNOWLEDGEHUB_API_URL=http://127.0.0.1:8000` for the Streamlit process if you choose it.
-
-Run the primary Streamlit UI with `python -m streamlit run scripts/streamlit_app.py`.
+Press Ctrl+C in that terminal to stop both. To run services separately or use
+port 8000, start Uvicorn and set `KNOWLEDGEHUB_API_URL` for Streamlit.
 
 Customers submit a request in Streamlit. A claims officer screens its evidence and policy flags, then registers it for assessment or returns it for more information. Registered claims use the existing assessment graph, which prepares an indicative report and pauses for a reviewer decision. The estimate is deterministic and is not an offer or payment authorization.
 
@@ -57,7 +56,7 @@ flowchart TD
 | Method | Use |
 |---|---|
 | `GET /health` | Local process, synthetic-data, and index availability indicators |
-| `POST /chat` | Route a chat turn through LangGraph and return answer/citations |
+| `POST /chat` | Run the LangGraph tool-calling chat agent; return answer/citations |
 | `POST /knowledge/search` | Cited synthetic knowledge search |
 | `POST /claims/{claim_id}/preliminary-assessment` | Run assessment and pause for human review |
 | `POST /reviews/{review_id}/decision` | Resume the checkpoint with a reviewer decision |
@@ -78,10 +77,10 @@ Run `python -m pytest -q` for the current automated checks. The suite covers ret
 - Protect and back up the SQLite audit file and Chroma index. Rebuild the synthetic Chroma collection from the included source PDFs if needed.
 - Use only the cleaned synthetic pack; define retention and deletion rules before using real personal or claims data.
 - Review Docker base image and dependencies, add non-root runtime and deployment secrets, and configure an external persistent volume before production use.
-- The workflow checkpoint for pause/resume is currently in memory. Use a durable LangGraph checkpointer and shared store before process restarts or multiple replicas.
+- Assessment pause/resume uses a local SQLite LangGraph checkpointer. For multi-replica production use, configure a shared production-grade checkpointer.
 
 ## Limits and extension points
 
-All included records are synthetic. Coverage decisions and estimates are deterministic educational examples. The API runs with a local claims-officer role and no identity provider, rate limiting, or production authorization. The graph uses an in-memory checkpoint; the review audit is stored separately in SQLite. The offline retrieval score does not evaluate generated answer quality. These limits are explicit so the demo cannot be mistaken for a production claims workflow.
+All included records are synthetic. Coverage decisions and estimates are deterministic educational examples. The API has no identity provider, rate limiting, or production authorization. Assessment checkpoints and the review audit are stored separately in SQLite. The offline retrieval score does not evaluate generated answer quality. These limits are explicit so the demo cannot be mistaken for a production claims workflow.
 
-The project intentionally does not add query rewriting, cross-encoder reranking, persistent conversational memory, Redis caching, or knowledge-graph retrieval.
+The project intentionally does not add cross-encoder reranking, Redis caching, or knowledge-graph retrieval.

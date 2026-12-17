@@ -4,11 +4,11 @@
 
 Use a supervisor to route a request through three deterministic workers and record the handoffs.
 
-The former standalone `agent_team.py` and notebook example were removed in the refactor. The live supervisor/worker graph remains in `src/knowledge_hub/api/chat_graph.py`; see [Local supervisor/worker chat routing](local_tool_routing.md).
+The former standalone `agent_team.py` and notebook example were removed in the refactor. The live chat path is a single bound-tool LangGraph agent in `src/knowledge_hub/api/chat.py`; see [Local tool routing](local_tool_routing.md).
 
 ## What was implemented
 
-The old deterministic Researcher/Analyst/Writer walkthrough is no longer included. The current chat graph extracts a validated request plan and dispatches only the allowed workers.
+The old deterministic Researcher/Analyst/Writer walkthrough is no longer included. The current chat flow extracts a validated request plan, runs selected deterministic Python tools, and writes a grounded answer.
 
 ## Why
 
@@ -30,7 +30,7 @@ flowchart LR
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat_graph.py` contains the current supervisor/worker implementation.
+- `src/knowledge_hub/api/chat.py` contains the current chat implementation.
 - `tests/test_chat_graph.py` contains focused tests.
 
 ```bash

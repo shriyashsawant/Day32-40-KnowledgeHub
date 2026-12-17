@@ -6,9 +6,9 @@ Expose a small set of named Python functions to the model, validate requests, an
 
 ## What was implemented
 
-The earlier standalone `business_tools.py`, `agent.py`, and `workflow.py` lesson files were removed in the refactor. The active bounded chat/tool workflow now lives in `src/knowledge_hub/api/chat_graph.py`.
+The earlier standalone `business_tools.py`, `agent.py`, and `workflow.py` lesson files were removed in the refactor. The live chat tool flow is in `src/knowledge_hub/api/chat.py`.
 
-This is an earlier focused tool-calling lesson, not the live chat implementation. The current application flow is documented in [Local supervisor/worker chat routing](local_tool_routing.md).
+This is an earlier focused tool-calling lesson, not the live chat implementation. The current application flow is documented in [Local tool routing](local_tool_routing.md).
 
 ## Why
 
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat_graph.py` contains the active plan validation and worker dispatch.
+- `src/knowledge_hub/api/chat.py` contains the active plan validation and deterministic tool dispatch.
 - `tests/test_chat_graph.py` covers plan normalization and chat behavior.
 
 ```bash

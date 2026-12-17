@@ -7,15 +7,20 @@ Chat turns are sent to the FastAPI LangGraph service.
 
 import json
 import os
-import sqlite3
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
-from pathlib import Path
+from datetime import date
 
 import streamlit as st
 
 from knowledge_hub.config.settings import PROJECT_ROOT
+from knowledge_hub.data.chat_history import (
+    CHAT_DB,
+    list_sessions as list_chat_sessions,
+    load_messages as load_chat_messages,
+    save_message as save_chat_message,
+    save_session as save_chat_session,
+)
 from knowledge_hub.data.claims_data import get_all_claims, get_policy, load_json
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.claims.assessment import build_assessment_graph, calculate_estimate
@@ -33,74 +38,13 @@ from knowledge_hub.retrieve.reliability import (
     review_audit,
     review_audit_for_claim,
 )
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
+from knowledge_hub.claims.checkpoints import get_checkpointer
 
 # ---------------------------------------------------------------------------
 # Simple path helpers
 # ---------------------------------------------------------------------------
 DATA_ROOT = PROJECT_ROOT / "data" / "KnowledgeHub_Synthetic_Data_Pack"
-CHAT_DB = PROJECT_ROOT / "data" / "knowledgehub_chat.sqlite"
-
-
-def _connect_chat_db() -> sqlite3.Connection:
-    Path(CHAT_DB).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(CHAT_DB, timeout=5)
-    connection.execute(
-        "CREATE TABLE IF NOT EXISTS chat_sessions (session_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL)"
-    )
-    connection.execute(
-        "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, sources TEXT, created_at TEXT NOT NULL)"
-    )
-    connection.commit()
-    return connection
-
-
-def save_chat_session(session_id: str, user_id: str) -> None:
-    with _connect_chat_db() as connection:
-        if not connection.execute("SELECT 1 FROM chat_sessions WHERE session_id = ?", (session_id,)).fetchone():
-            connection.execute(
-                "INSERT INTO chat_sessions (session_id, user_id, created_at) VALUES (?, ?, ?)",
-                (session_id, user_id, datetime.now(timezone.utc).isoformat()),
-            )
-            connection.commit()
-
-
-def save_chat_message(session_id: str, role: str, content: str, sources: list | None = None) -> None:
-    with _connect_chat_db() as connection:
-        connection.execute(
-            "INSERT INTO chat_messages (session_id, role, content, sources, created_at) VALUES (?, ?, ?, ?, ?)",
-            (session_id, role, content, json.dumps(sources or []), datetime.now(timezone.utc).isoformat()),
-        )
-        connection.commit()
-
-
-def load_chat_messages(session_id: str) -> list[dict]:
-    with _connect_chat_db() as connection:
-        rows = connection.execute(
-            "SELECT role, content, sources, created_at FROM chat_messages WHERE session_id = ? ORDER BY id",
-            (session_id,),
-        ).fetchall()
-    return [
-        {"role": row[0], "content": row[1], "sources": json.loads(row[2]) if row[2] else []}
-        for row in rows
-    ]
-
-
-def list_chat_sessions(user_id: str | None = None) -> list[dict]:
-    with _connect_chat_db() as connection:
-        if user_id:
-            rows = connection.execute(
-                "SELECT session_id, user_id, created_at FROM chat_sessions WHERE user_id = ? ORDER BY created_at DESC",
-                (user_id,),
-            ).fetchall()
-        else:
-            rows = connection.execute(
-                "SELECT session_id, user_id, created_at FROM chat_sessions ORDER BY created_at DESC"
-            ).fetchall()
-    return [{"session_id": row[0], "user_id": row[1], "created_at": row[2]} for row in rows]
-
-
 # ---------------------------------------------------------------------------
 # RBAC
 # ---------------------------------------------------------------------------
@@ -117,7 +61,8 @@ def allowed_groups_for_user(user_id: str) -> list[str]:
 
 
 def run_rag_agent(
-    question: str, role: str, allowed_groups: list[str], customer_id: str
+    question: str, role: str, allowed_groups: list[str], customer_id: str,
+    session_id: str,
 ) -> dict:
     """Forward the browser turn to the FastAPI-hosted LangGraph agent."""
     endpoint = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/") + "/chat"
@@ -127,6 +72,7 @@ def run_rag_agent(
             "question": question,
             "role": role,
             "customer_id": customer_id if role == "customer" else None,
+            "session_id": session_id,
         }).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -161,6 +107,7 @@ def render_chat_page(
 ) -> None:
     st.header("Ask a question")
     st.write("Ask about insurance policies, claim procedures, or coverage rules.")
+    st.caption("Try a local command: list claims · coverage CLM-1001 · search accident photographs")
 
     messages = load_chat_messages(session_id)
     for message in messages:
@@ -185,13 +132,19 @@ def render_chat_page(
             st.write(question)
 
         try:
-            result = run_rag_agent(question, role, allowed_groups, customer_id)
+            result = run_rag_agent(
+                question, role, allowed_groups, customer_id, session_id
+            )
             answer = result.get("answer", "No answer generated.")
             sources = result.get("sources", [])
 
             save_chat_message(session_id, "assistant", answer, sources)
             with st.chat_message("assistant"):
                 st.write(answer)
+                if result.get("route") in {"local", "greeting"}:
+                    st.caption("Answered locally · 0 model calls")
+                elif result.get("route") == "tool_agent":
+                    st.caption("Answered with Gemini")
                 if sources:
                     with st.expander("Sources"):
                         seen = set()
@@ -503,7 +456,7 @@ def render_review_page(user_id: str, session_id: str) -> None:
 
     if st.button("Prepare review", type="primary"):
         execution_id = "review-" + session_id + "-" + claim_id
-        graph = build_assessment_graph(checkpointer=MemorySaver())
+        graph = build_assessment_graph(checkpointer=get_checkpointer())
         graph_config = {"configurable": {"thread_id": execution_id}}
         try:
             paused_state = graph.invoke(

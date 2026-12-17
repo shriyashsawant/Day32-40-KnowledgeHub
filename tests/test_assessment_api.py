@@ -7,7 +7,7 @@ from knowledge_hub.data.claims_data import get_claim, load_json
 # Import deterministic policy lookup used by the route contract tests.
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 # Import estimate and route functions plus the resumable assessment runner.
-from knowledge_hub.claims.assessment import calculate_estimate, route_claim, run_release_demo
+from knowledge_hub.claims.assessment import build_assessment_graph, calculate_estimate, route_claim, run_release_demo
 # Import the review ledger module so its path can be isolated in a temp folder.
 from knowledge_hub.retrieve import reliability
 
@@ -74,9 +74,9 @@ def test_health_endpoint_reports_local_status():
     from knowledge_hub.api.api import health
     # Return a safe liveness dictionary with no secret fields.
     result = health()
-    assert result["status"] == "ok"
-    assert result["synthetic_dataset_available"] is True
-    assert "GOOGLE_API_KEY" not in result
+    assert result.status == "ok"
+    assert result.synthetic_dataset_available is True
+    assert "GOOGLE_API_KEY" not in result.model_dump()
 
 
 # Confirm the local API exposes the human pause, resume, and audit endpoints.
@@ -86,6 +86,8 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
     from knowledge_hub import api
     # Keep API decisions isolated from the real local review ledger.
     monkeypatch.setattr(reliability, "REVIEW_DB", tmp_path / "api-reviews.sqlite")
+    # Keep the fixed test execution ID out of the persistent demo checkpoints.
+    monkeypatch.setattr("knowledge_hub.api.api.graph", build_assessment_graph())
     # Use the API through its in-process test client without opening a port.
     client = TestClient(api.app)
     # Start the assessment and confirm the response is paused for review.
@@ -104,26 +106,14 @@ def test_local_api_pause_resume_and_case_audit(tmp_path, monkeypatch):
     assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer-api"
 
 
-def test_chat_api_uses_deterministic_graph_for_greeting(monkeypatch):
-    from langchain_core.messages import AIMessage
+def test_chat_api_greeting_skips_agent(monkeypatch):
     from fastapi.testclient import TestClient
     from knowledge_hub.api.api import app
-    from knowledge_hub.api.chat_graph import RequestPlan
 
-    class FakeModel:
-        def with_structured_output(self, schema):
-            self.extracting = True
-            return self
-
-        def invoke(self, messages):
-            if getattr(self, "extracting", False):
-                return RequestPlan()
-            return AIMessage(content="Hello! How can I help?")
-
-    monkeypatch.setattr("langchain_google_genai.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    monkeypatch.setattr("knowledge_hub.api.chat._build_chat_graph", lambda *args: pytest.fail("agent called"))
     response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
     assert response.status_code == 200
-    assert response.json()["route"] == "deterministic_workflow"
+    assert response.json()["route"] == "greeting"
     assert "Hello" in response.json()["answer"]
 
 

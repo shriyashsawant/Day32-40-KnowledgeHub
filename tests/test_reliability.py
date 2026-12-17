@@ -94,6 +94,40 @@ def test_review_request_idempotency(tmp_path, monkeypatch):
         reliability.create_review_request("key-1", "CLM-1004", "approve", "Different request payload", [])
 
 
+def test_identical_pending_review_is_reused_across_sessions(tmp_path, monkeypatch):
+    monkeypatch.setattr(reliability, "REVIEW_DB", tmp_path / "reviews.sqlite")
+    first = reliability.create_review_request(
+        "session-one", "CLM-1004", "human_review",
+        "Synthetic policy needs inspection", ["POL-001:Coverage"],
+    )
+    replay = reliability.create_review_request(
+        "session-two", "CLM-1004", "human_review",
+        "Synthetic policy needs inspection", ["POL-001:Coverage"],
+    )
+
+    assert replay["review_id"] == first["review_id"]
+    assert replay["reused"] is True
+    assert len(reliability.review_audit_for_claim("CLM-1004")["reviews"]) == 1
+
+
+def test_completed_review_allows_a_new_request_for_same_claim(tmp_path, monkeypatch):
+    monkeypatch.setattr(reliability, "REVIEW_DB", tmp_path / "reviews.sqlite")
+    first = reliability.create_review_request(
+        "session-one", "CLM-1004", "human_review",
+        "Synthetic policy needs inspection", ["POL-001:Coverage"],
+    )
+    reliability.record_review_decision(
+        first["review_id"], "approve", "reviewer-1", "Approved for progression."
+    )
+    second = reliability.create_review_request(
+        "session-two", "CLM-1004", "human_review",
+        "Synthetic policy needs inspection", ["POL-001:Coverage"],
+    )
+
+    assert second["review_id"] != first["review_id"]
+    assert second["reused"] is False
+
+
 # Confirm Gemini fallback preserves citations and is explicitly unsuccessful.
 def test_citation_fallback_is_clear():
     # Preserve a source citation when text generation is unavailable.

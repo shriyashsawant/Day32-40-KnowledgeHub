@@ -12,13 +12,14 @@ KnowledgeHub is a synthetic motor-claims assistant for a fictional insurer. A cl
 flowchart LR
     U[Customer / Claims Officer / Claims Reviewer] --> UI[Role-based demo pages]
     UI --> API[FastAPI]
-    API --> SUP[LangGraph supervisor: extract + validate intent]
-    SUP --> WORKERS[Selected LangChain worker agents]
-    WORKERS -->|claim / policy / coverage / estimate| JSON[Structured JSON]
-    WORKERS -->|wording / procedure| PDF[PDF evidence in Chroma]
-    JSON --> STATE[Shared graph tool results]
-    PDF --> STATE
-    STATE --> ANSWER[Writer: answer with citations]
+    API --> AGENT[LangGraph agent with bound tools]
+    AGENT --> TOOLNODE[Deterministic ToolNode]
+    TOOLNODE --> AGENT
+    TOOLS -->|claim / policy / coverage / estimate| JSON[Structured JSON]
+    TOOLS -->|wording / procedure| PDF[PDF evidence in Chroma]
+    JSON --> ANSWER[LLM grounded answer]
+    PDF --> ANSWER
+    AGENT --> ANSWER[Grounded answer]
     ANSWER --> API
     UI --> ASSESS[Assessment workflow]
     ASSESS --> REPORT[Preliminary report]
@@ -113,19 +114,17 @@ sequenceDiagram
     participant UI as Streamlit
     participant Map as allowed_groups_for_user
     participant API as FastAPI /chat
-    participant Graph as LangGraph
+    participant Chat as LangGraph tool-calling agent
     participant Search as claims_service.search_claim_documents
     Person->>UI: Select a persona (not login)
     UI->>Map: selected persona
     Map-->>UI: document groups and visible pages
-    UI->>API: question + persona role
-    API->>Graph: answer_chat(question, role)
-    Graph->>Graph: supervisor extracts and validates a typed plan
-    Graph->>Graph: dispatch selected worker agents in fixed priority
-    Graph->>Search: model-selected query + role
+    UI->>API: question + role + session ID
+    API->>Chat: answer_chat(question, role, context)
+    Chat->>Search: policy/SOP tool call + role
     Search->>Search: map role to allowed source_type values
-    Search-->>Graph: retrieved snippets
-    Graph-->>API: answer + source references
+    Search-->>Chat: retrieved snippets
+    Chat-->>API: answer + source references
     API-->>UI: response
 ```
 
@@ -138,7 +137,8 @@ sequenceDiagram
 | Customer intake and officer registration | `scripts/streamlit_app.py` → `render_file_claim_page()`, `render_intake_page()`; `src/knowledge_hub/data/claim_intake.py` |
 | Runtime intake and registered claims | `data/knowledgehub_intake.sqlite` via `knowledge_hub.data.claim_intake`; seeded JSON remains unchanged |
 | Request role validation | `src/knowledge_hub/api/api.py` → `ChatRequest.role` |
-| Intent extraction, plan validation, supervisor routing, and worker agents | `src/knowledge_hub/api/chat_graph.py` → `_extract_request()`, `_validate_plan()`, `_supervisor()`, `_run_worker()` |
+| Chat state, bound tools, and agent/tool loop | `src/knowledge_hub/api/chat.py` → `ChatState`, `_build_tools()`, `_build_chat_graph()`, `answer_chat()` |
+| Chat transcript and rolling summary | `src/knowledge_hub/data/chat_history.py` → SQLite session/message/context functions |
 | Document source-type restriction | `src/knowledge_hub/claims/claims_service.py` → `search_claim_documents()` |
 | Metadata filters | `src/knowledge_hub/retrieve/metadata.py` |
 | Metadata attached during indexing | `scripts/ingest_claims_pack.py` → `load_claims_pdfs()` |
@@ -178,43 +178,30 @@ For real RBAC, every protected endpoint must authorize on the server; derive rol
 
 ## What the chat tools do
 
-There is no keyword-based triage. The supervisor reads the complete question once and returns a typed plan; Python validates and normalizes it before any worker runs. LangGraph dispatches selected worker agents in a fixed priority order. Each worker uses LangChain `create_agent` with one scoped tool, a fixed validated input, and a one-call limit. A writer agent produces the final response from collected results. The plan and natural-language answer can vary, but routing and data operations are bounded and predictable.
+Chat uses one LangGraph agent with model-bound typed tools and an `add_messages` reducer. A `ToolNode` executes deterministic RAG and lookup functions; no separate intent planner or nested worker agents are used. A chat session keeps its full transcript in SQLite and passes up to 20 recent messages plus a rolling summary as context; the summary is refreshed after 20 unsummarized messages.
+
+General policy-coverage questions such as “My car’s front bumper is damaged—what policy covers it?” retrieve policy wording without requiring a claim ID. The answer should explain general terms (such as comprehensive cover for accidental damage) and note conditions including the active policy period, exclusions, and inspection. It must not present another claim’s record as the user’s personal coverage decision. Deterministic claim-specific coverage is used when a claim ID is supplied. An explicit policy-ID request returns identifiers only.
 
 | Tool | Data source | What it does |
 |---|---|---|
-| `claim_lookup` | Seeded `claims.json` and registered claim rows | Finds claims by exact ID or extracted damage type |
-| `rate_card_estimate` | Claims and `rate_card.json` | Loads estimate inputs from a claim ID or uses extracted damage, vehicle, and severity fields |
-| `policy_lookup` | `policies.json` | Looks up policy dates, type, status, deductible, and insured value |
-| `coverage_check` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
-| `document_retrieval` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure questions |
+| `lookup_claims` | Seeded `claims.json` and registered claim rows | Finds claims by ID or damage type, or lists role-visible claims |
+| `estimate_repair_cost` | Claims and `rate_card.json` | Calculates an indicative estimate; uses moderate severity by default and requires vehicle type |
+| `lookup_policy` | `policies.json` | Looks up policy dates, type, status, deductible, and insured value |
+| `check_claim_coverage` | `claims.json`, `policies.json`, `coverage_rules.json` | Applies deterministic date, cancellation, policy-type, and coverage-rule checks for a claim |
+| `search_policy_documents` | Indexed policy, SOP, and role-permitted historical PDFs in Chroma | Finds cited source passages for wording/procedure and general coverage questions |
 
-For example, the supervisor extracts `damage_type="fire_damage"` from “What is the policy number for fire damage?” and validates the plan. The claim worker agent invokes its claim-lookup tool against `claims.json`; the matching row contains `POLICY-5010`. For a coverage question, the plan selects claim lookup, coverage, and document retrieval; the supervisor dispatches those selected workers in fixed order and resumes after each result.
+For a general question about accidental bumper damage, the agent can call policy-document retrieval without a claim ID. It should not retrieve another claim just because “front bumper” appears in the question. If a user supplies a claim ID and asks whether it is covered, the deterministic policy-period/rule tool returns the check and its source records.
 
 ```mermaid
 flowchart TD
-    Q[Complete question] --> PLAN[Supervisor extracts + validates plan]
-    PLAN --> C[Claim worker agent]
-    C --> PLAN
-    PLAN --> E[Rate-card worker agent]
-    E --> PLAN
-    PLAN --> P[Policy worker agent]
-    P --> PLAN
-    PLAN --> COVER[Coverage worker agent]
-    COVER --> PLAN
-    PLAN --> K[Document worker agent]
-    K --> PLAN
-    PLAN --> WRITE[Writer agent when queue is empty]
-    C --> DATA[JSON / PDF tools]
-    E --> DATA
-    P --> DATA
-    COVER --> DATA
-    K --> DATA
-    DATA --> STATE[Validated tool results]
-    STATE --> WRITE
-    WRITE --> A[Grounded answer and citations]
+    Q[Question + recent context] --> AGENT[LLM bound to tools]
+    AGENT -->|tool call| TOOLS[LangGraph ToolNode]
+    TOOLS --> DATA[JSON / SQLite / policy PDFs]
+    DATA -->|ToolMessage via add_messages| AGENT
+    AGENT -->|final answer| A[Answer and citations]
 ```
 
-The supervisor uses an LLM for language understanding and field extraction, so its plan/text are not mathematically deterministic. Python validates the plan and fixes worker order before dispatch. Each LangChain worker can invoke only its one assigned tool once; it cannot choose other workers or tools. The application owns data lookup, coverage rules, rate calculation, and role-filtered retrieval. Estimates remain training-only, not personalized quotes.
+Tool selection and generated wording can vary. Python tools own record access, coverage rules, rate calculation, and role-filtered retrieval. Estimates remain training-only, not personalized quotes.
 
 ## Preliminary assessment and review lifecycle
 
@@ -234,7 +221,7 @@ stateDiagram-v2
     MoreInformationRequested --> AuditLedger
 ```
 
-The implementation is in `src/knowledge_hub/claims/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `src/knowledge_hub/retrieve/reliability.py` in `data/knowledgehub_reviews.sqlite`. The original recommendation is retained separately from the later reviewer decision. FastAPI’s checkpoint is in process memory, so an API restart loses pending graph checkpoints even though completed review rows persist in SQLite.
+The implementation is in `src/knowledge_hub/claims/assessment.py`. It loads a claim, checks rules, retrieves evidence, calculates an estimate, and pauses with a LangGraph interrupt. The reviewer choice is validated and recorded by `src/knowledge_hub/retrieve/reliability.py` in `data/knowledgehub_reviews.sqlite`. The original recommendation is retained separately from the later reviewer decision. API and Streamlit assessment graphs use the SQLite `SqliteSaver` at `data/knowledgehub_checkpoints.sqlite`, so paused runs can resume after a process restart when the same execution ID is used.
 
 ### Where a bumper estimate comes from
 

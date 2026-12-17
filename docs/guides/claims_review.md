@@ -12,7 +12,7 @@ Customers file a request from the Streamlit File a claim page. Claims Officers i
 
 ## Why
 
-This feature is separate from the supervisor/worker chat graph. It shows how a fixed assessment workflow passes structured results from one step to another and pauses for a person to decide.
+This feature is separate from the chat orchestration. It shows how a fixed LangGraph assessment workflow passes structured results from one step to another and pauses for a person to decide.
 
 ## Whole flow
 

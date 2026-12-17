@@ -8,12 +8,13 @@ This page describes the current application design. Separate teaching examples m
 | Store customer intake in a separate SQLite database | Accept submissions and register claims without editing bundled seed JSON | Demo identity is not authenticated; local records are shared and synthetic |
 | Keep PDFs in Chroma and structured JSON outside the vector index | Exact claim, policy, coverage, and rate values should come from records, not similarity search | PDF wording still requires retrieval and citation checks |
 | Use dense + BM25 retrieval with RRF | Combines semantic matches and exact terms | No cross-encoder reranker; retrieval may miss relevant passages |
-| Use a LangGraph supervisor/worker chat flow | Makes extracted intent, selected workers, shared results, and handoffs visible | The LLM's intent plan and answer wording are probabilistic |
-| Validate the typed plan before any worker runs | Reject malformed fields and unsupported work; add dependencies in Python | Pydantic validation does not establish user identity or claim entitlement |
-| Give each LangChain `create_agent` worker one scoped, input-bound tool | Keep tool calls attributable to a business responsibility and constrain inputs | Middleware limits each worker to one tool call; a worker can still fail to call it |
-| Fix worker priority in application code | Multi-action requests run in a stable sequence and share prior results | Workers are sequential, not parallel |
-| Keep preliminary assessment separate from the chat graph | Assessment has its own pause/resume and reviewer audit lifecycle | The assessment checkpoint is in process memory; pending runs are lost on restart |
+| Use one LangGraph tool-calling agent for chat | Keeps message state, typed tool calls, and handoff to deterministic Python tools explicit | Tool selection and answer wording are probabilistic |
+| Keep tools typed, deterministic, and small (RAG, claim/policy lookup, coverage, estimate) | Keeps record access and calculations in application code | Tool inputs still require validation and authorization |
+| Route general coverage questions to policy-document retrieval | Explain general policy terms without requiring a claim ID or exposing another claim's record | Exact coverage still depends on the user's policy, incident date, exclusions, and review |
+| Use a deterministic claim-coverage check only with an identified claim | Keep claim-specific calculations tied to the intended claim record | Sample rules are training examples, not final insurance decisions |
+| Keep preliminary assessment separate from chat | Assessment has its own pause/resume and reviewer audit lifecycle | Local SQLite is not a shared production checkpoint service |
+| Store chat history and summaries in SQLite | Retain the full transcript while sending a bounded recent context to the model | After 20 messages Python retains recent IDs only, so older free-form details may be lost from model context |
 | Keep review decisions human-owned | Estimates and rule results are not claim settlements or repair authorizations | Demo reviewer IDs are caller-provided labels, not authenticated identities |
 | Use role labels only as training personas | Demonstrate differing UI pages and document retrieval scopes | No authentication or complete server-side RBAC exists; API stays local |
 
-Deterministic here means stable validation, worker ordering, bounded tool calls, and repeatable local calculations/lookups. It does **not** mean the language model always extracts identical intents or writes identical answers.
+Deterministic here means stable validation, tool execution, and repeatable local calculations/lookups. It does **not** mean the language model always chooses identical tools or writes identical answers.

@@ -43,7 +43,7 @@ def test_customer_submission_is_held_until_officer_registers(tmp_path, monkeypat
 
 
 def test_customer_records_and_policies_are_scoped_by_selected_user(tmp_path, monkeypatch):
-    from knowledge_hub.api.chat_graph import _claim_lookup, _policy_lookup
+    from knowledge_hub.api.chat import _claim_lookup, _policy_lookup
 
     monkeypatch.setattr(claim_intake, "INTAKE_DB", tmp_path / "intake.sqlite")
     first = _submit_sample()
@@ -73,6 +73,13 @@ def test_customer_records_and_policies_are_scoped_by_selected_user(tmp_path, mon
     ) is None
     assert _claim_lookup(claim_id=other_claim["claim_id"], customer_id="customer-1001") == {
         "ok": False, "claims": []
+    }
+    own_claims = _claim_lookup(customer_id="customer-1001", list_all=True)
+    assert own_claim["claim_id"] in {
+        claim["claim_id"] for claim in own_claims["claims"]
+    }
+    assert other_claim["claim_id"] not in {
+        claim["claim_id"] for claim in own_claims["claims"]
     }
     assert _policy_lookup("POLICY-5010", "customer-1001")["ok"] is False
     assert _policy_lookup("POLICY-5010", "customer-1002")["ok"] is True

@@ -1,5 +1,5 @@
-# API layer: FastAPI service and LangGraph chat graph.
+# API layer: FastAPI service and chat orchestration.
 from knowledge_hub.api.api import app
-from knowledge_hub.api.chat_graph import answer_chat
+from knowledge_hub.api.chat import answer_chat
 
 __all__ = ["app", "answer_chat"]

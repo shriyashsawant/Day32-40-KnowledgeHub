@@ -1,6 +1,6 @@
 # KnowledgeHub architecture and end-to-end data flow
 
-This document describes the **current refactored implementation**. It follows the data from source files and customer input through the Streamlit UI, FastAPI, LangGraph, retrieval and deterministic claim services, and the local persistence layer.
+This document describes the current implementation: source files and customer input flow through Streamlit, FastAPI, a single tool-calling chat agent, deterministic claim services, retrieval, and local persistence.
 
 KnowledgeHub is a local training application over fictional data. The demo customer selector scopes demo records, but it is not authentication. Do not expose the API publicly or use this application with real customer information.
 
@@ -8,14 +8,14 @@ KnowledgeHub is a local training application over fictional data. The demo custo
 
 KnowledgeHub has two related paths:
 
-1. **Knowledge/chat path:** a question from Streamlit is sent to FastAPI, planned by a supervisor node, dispatched to bounded workers, then summarized with citations.
-2. **Claim workflow path:** a customer request is persisted, manually screened by a claims officer, registered as a claim, assessed by a deterministic LangGraph, and paused for a reviewer decision.
+1. **Knowledge/chat path:** a question and session ID from Streamlit are sent to FastAPI. One LangGraph agent calls bound tools as needed; deterministic functions perform retrieval/lookups and the agent writes a cited answer.
+2. **Claim workflow path:** a customer request is persisted, manually screened by a claims officer, registered as a claim, assessed and paused for a reviewer decision. In the main Streamlit UI, the review page invokes and resumes the assessment graph directly.
 
-Both paths use the same local synthetic source pack. They do not share the same state machine: chat is a one-turn graph invocation, while assessment is a resumable graph with a human-review interrupt.
+Both paths use the same local synthetic source pack. Chat and assessment are separate LangGraph workflows; chat uses SQLite conversation context and assessment uses a durable interrupt/resume checkpoint.
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Streamlit browser UI"]
+    subgraph UI["Streamlit application"]
       Customer["Customer\nselect demo ID"]
       Officer["Claims Officer"]
       Reviewer["Claims Reviewer"]
@@ -23,17 +23,16 @@ flowchart LR
       File["File a claim form"]
       Intake["Claim intake queue"]
       Review["Review / History"]
+      UIAssessment["Assessment graph\nmain UI path"]
     end
 
     subgraph API["FastAPI process"]
       ChatRoute["POST /chat"]
-      AssessmentRoute["POST preliminary assessment"]
-      DecisionRoute["POST review decision"]
-      AuditRoute["GET case audit"]
-      ChatGraph["Chat LangGraph"]
-      AssessmentGraph["Assessment LangGraph"]
+      ChatFlow["Agent ↔ ToolNode"]
+      OptionalAPIReview["Optional assessment/review routes"]
     end
 
+    APIAssessment["Assessment graph\noptional API path"]
     IntakeDB[("knowledgehub_intake.sqlite")]
     ReviewDB[("knowledgehub_reviews.sqlite")]
     ClaimsJSON["Structured synthetic JSON"]
@@ -45,20 +44,23 @@ flowchart LR
     Officer --> Intake
     Reviewer --> Chat
     Reviewer --> Review
-    Chat --> ChatRoute --> ChatGraph
-    ChatGraph --> ClaimsJSON
-    ChatGraph --> Chroma
+    Chat --> ChatRoute --> ChatFlow
+    ChatFlow --> ClaimsJSON
+    ChatFlow --> Chroma
     File --> IntakeDB
     Intake --> IntakeDB
-    IntakeDB -->|registered claim adapter| AssessmentRoute
-    Reviewer --> AssessmentRoute --> AssessmentGraph
-    AssessmentGraph --> ClaimsJSON
-    AssessmentGraph --> Chroma
-    AssessmentGraph --> ReviewDB
-    AssessmentRoute --> Review
-    Review --> DecisionRoute --> AssessmentGraph
-    DecisionRoute --> ReviewDB
-    Review --> AuditRoute --> ReviewDB
+    IntakeDB -->|registered claim adapter| UIAssessment
+    Review --> UIAssessment
+    UIAssessment --> ClaimsJSON
+    UIAssessment --> Chroma
+    UIAssessment --> ReviewDB
+    OptionalAPIReview --> APIAssessment
+    APIAssessment --> ClaimsJSON
+    APIAssessment --> Chroma
+    APIAssessment --> ReviewDB
+    ChatFlow --> ChatDB[("knowledgehub_chat.sqlite")]
+    UIAssessment --> CheckpointDB[("knowledgehub_checkpoints.sqlite")]
+    APIAssessment --> CheckpointDB
 ```
 
 ## 2. Runtime components and source map
@@ -66,8 +68,10 @@ flowchart LR
 | Component | Responsibility |
 |---|---|
 | `scripts/streamlit_app.py` | Sidebar role/demo-user selection, pages, chat-session storage, claim forms, officer intake, reviewer UI |
-| `src/knowledge_hub/api/api.py` | FastAPI request validation, chat/assessment/review/audit routes, process-local assessment graph |
-| `src/knowledge_hub/api/chat_graph.py` | Chat state, plan extraction/validation, worker scheduling, tool binding, answer writing and citations |
+| `src/knowledge_hub/api/api.py` | FastAPI request validation, chat/assessment/review/audit routes, SQLite-checkpointed assessment graph |
+| `src/knowledge_hub/api/chat.py` | Intent extraction/validation, direct deterministic tool dispatch, answer writing and citations |
+| `src/knowledge_hub/data/chat_history.py` | SQLite chat transcript, session context, and rolling summaries |
+| `src/knowledge_hub/claims/checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
 | `src/knowledge_hub/claims/claims_service.py` | Structured claim lookup, deterministic policy coverage, indexed document search and offline PDF fallback |
 | `src/knowledge_hub/claims/assessment.py` | Claim assessment graph, report creation, review interrupt, graph resume |
 | `src/knowledge_hub/data/claims_data.py` | Read-only JSON access and adapters that combine seed claims with registered claims |
@@ -80,9 +84,9 @@ flowchart LR
 
 ### External/local services
 
-- **Gemini API:** embeddings during indexing and model calls for chat plan extraction, bounded worker tool calls, and final answer wording.
+- **Gemini API:** embeddings during indexing and semantic search, plus tool calling and answer writing for fallback chat.
 - **Chroma:** local persistent vector collection `knowledgehub_claims` for the synthetic document corpus.
-- **SQLite:** local intake, chat-session/message, review-request and review-decision records.
+- **SQLite:** local intake, chat-session/message/summary, assessment checkpoints, review-request and review-decision records.
 - **Filesystem JSON/PDF:** bundled fictional claims/policies/rules/rate card and source PDFs.
 
 ## 3. Startup and configuration
@@ -114,7 +118,7 @@ python -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001
 python -m streamlit run scripts/streamlit_app.py
 ```
 
-The API graph is built when the API module loads. Its assessment graph uses `MemorySaver`, so a process restart loses in-flight assessment checkpoints. The Chroma index and SQLite records persist independently.
+The API and Streamlit assessment paths use the SQLite checkpointer at `data/knowledgehub_checkpoints.sqlite`; paused workflows can resume after process restarts using the same execution ID. Chroma and other SQLite records persist independently.
 
 ## 4. Document ingestion: source to Chroma
 
@@ -162,84 +166,56 @@ The retriever embeds the original query for dense search and separately tokenize
 
 If the Chroma collection is empty during assessment, assessment has a lexical PDF fallback for policy/SOP evidence. This fallback is not the normal interactive chat retriever.
 
-## 6. Chat graph: nodes, state and worker data
+## 6. Chat agent, context, and tools
 
 ### Request boundary
 
-Streamlit calls `POST /chat` with a question and role. Customer requests also carry the currently selected demo `customer_id`. FastAPI validates the role, string lengths and customer-ID format, then calls `answer_chat()`. The API has no authenticated identity provider; the request's role and customer ID are caller-provided demo context.
+Streamlit calls `POST /chat` with a question, role, session ID, and (for customer chat) selected demo `customer_id`. FastAPI validates the request and calls `answer_chat()`. The API has no authenticated identity provider; role and customer ID are caller-provided demo context.
 
-### Graph state contract
-
-`ChatState` is the graph’s evolving state:
+### Agent state/context
 
 | Field | Meaning |
 |---|---|
-| `messages` | Human question and subsequent AI messages; uses LangGraph’s message-append reducer |
+| `messages` | User, assistant, and tool messages; `add_messages` reducer appends updates |
 | `role` | `customer`, `claims_officer` or `claims_reviewer`; determines source-type filtering and customer-data scoping |
 | `customer_id` | Selected customer demo ID; used to scope customer claim/policy records |
-| `plan` | Validated `RequestPlan` plus any internal plan flags/clarification |
-| `tool_results` | Results keyed by worker name |
-| `pending_workers` | Fixed-order list of selected worker names |
-| `completed_workers` | Worker names already run |
-| `next_worker` | Next selected worker or `None` |
+| `session_id` | Identifies SQLite chat history and rolling summary |
+| Tool calls/results | LangChain tool-call messages and corresponding `ToolMessage` entries in `messages` |
 
-The user question is not replaced by a generated query. `document_query` can focus the PDF retrieval step when extracted by the model.
+The full transcript is retained in SQLite. The summary and latest 20 messages are passed as context; a summary is refreshed after 20 unsummarized messages.
 
-### Node and edge flow
+### Agent/tool loop
 
 ```mermaid
 flowchart TD
-    Start((START)) --> Supervisor["supervisor"]
-    Supervisor -->|No plan yet| Extract["Extract RequestPlan\nGemini structured output"]
-    Extract --> Validate["Validate and normalize\nPython/Pydantic"]
-    Validate --> Supervisor
-    Supervisor -->|next worker selected| Dispatch{"conditional dispatch"}
-    Dispatch --> Claim["claim_lookup"]
-    Dispatch --> Rate["rate_card_estimate"]
-    Dispatch --> Policy["policy_lookup"]
-    Dispatch --> Coverage["coverage_check"]
-    Dispatch --> Docs["document_retrieval"]
-    Claim --> Save["Store worker result\nappend completed worker"]
-    Rate --> Save
-    Policy --> Save
-    Coverage --> Save
-    Docs --> Save
-    Save --> Supervisor
-    Supervisor -->|queue empty| Writer["write_answer"]
-    Writer --> End((END))
+    Question["Question + context"] --> Agent["LLM bound to tools"]
+    Agent -->|tool call| ToolNode["LangGraph ToolNode"]
+    ToolNode --> Data["JSON / SQLite / policy PDFs"]
+    Data -->|ToolMessage via add_messages| Agent
+    Agent -->|final answer| End((Response + citations))
 ```
 
-The graph is sequential, not parallel: after each worker, control returns to `supervisor`, which selects the next unfinished action. The fixed priority order is claim lookup, estimate, policy lookup, coverage check, then document retrieval. If a validated plan has no actions, the graph goes to answer writing; missing policy identity can instead produce a direct clarification.
+The graph loops between one agent node and one `ToolNode`; it has no separate supervisor or nested worker agents. An all-claims request lists role-available synthetic claims; a customer “my claims” request is scoped to registered claims for the selected demo customer ID.
 
-### Plan validation and dependency rules
+### Bound tools and data scope
 
-The model returns a Pydantic `RequestPlan` containing:
+The model chooses among typed tools bound to the agent. Tool functions validate IDs, enforce demo-customer claim/policy scope, call deterministic services, and return structured results. General damage-coverage questions use policy-document retrieval; deterministic claim coverage uses an identified claim.
 
-- `actions`: allowlisted names only: `claim_lookup`, `rate_card_estimate`, `policy_lookup`, `coverage_check`, `document_retrieval`.
-- Optional IDs and facts: `claim_id`, `policy_number`, `damage_type`, `vehicle_type`, `severity`.
-- Optional `document_query`.
-
-Python then normalizes claim IDs and policy numbers to uppercase and damage labels to underscore-separated lowercase. It validates ID formats, required tool inputs and allowed actions, deduplicates actions, and sorts them into the fixed worker order. A policy or coverage request that needs claim facts adds `claim_lookup` as a dependency. A “my policy” question from a customer can resolve against registered policies owned by the selected demo ID; without an ID or linked record, it should return a clarification or empty result rather than search another user’s records.
-
-### Worker boundary
-
-Each selected graph worker creates a LangChain agent with exactly one `StructuredTool`. `_worker_function()` binds the tool’s arguments from the validated plan, prior graph results, role and customer context; the model does not choose arbitrary database or filesystem paths. `ToolCallLimitMiddleware` limits the agent to one call of its tool. The returned `ToolMessage` is decoded to JSON and saved under `tool_results[worker_name]`. Exceptions are converted into a bounded worker failure result.
-
-| Worker | Data source and operation | Output stored in state |
+| Tool | Data source and operation | Tool result |
 |---|---|---|
-| `claim_lookup` | Seed JSON plus officer-registered claim rows; exact claim ID or normalized damage type. For customers, searches only registered claims owned by selected `customer_id`. | `{ok, claims}` |
-| `rate_card_estimate` | Deterministic `calculate_estimate()` over `rate_card.json`; can use a claim or explicit damage/vehicle/severity facts. Customer claim IDs are checked against ownership first. | Estimate and optional claim record |
-| `policy_lookup` | Exact policy record in `policies.json`; customer requests are intersected with policy numbers attached to their own registered claims. | Policy record(s) or safe no-match result |
-| `coverage_check` | Claim lookup followed by deterministic period/rule checks in `claims_service.py`; customer claim records are owner-scoped. | Claim plus coverage result |
-| `document_retrieval` | Role-filtered policy/SOP/history search through Chroma hybrid retrieval. | Cited passage records |
+| `search_policy_documents` | Role-filtered policy/SOP/history search through Chroma hybrid retrieval. | Cited passage records |
+| `lookup_claims` | Seed JSON plus registered claims; exact ID/damage type or role-visible list. Customer sees only own registered claims. | `{ok, claims}` |
+| `lookup_policy` | Exact policy record; customer policy lookup checks selected demo-customer ownership. | Policy record or safe no-match |
+| `check_claim_coverage` | Deterministic period/rule checks for an identified claim. | Claim plus coverage result |
+| `estimate_repair_cost` | Deterministic `calculate_estimate()` using the rate card; severity defaults to moderate. | Estimate or missing vehicle type |
 
 Coverage checks are deterministic training rules, not final insurance decisions. Estimates are indicative only.
 
-### Writer and citations
+### Agent response and citations
 
-`write_answer` gets the original question and serialized worker results. Its prompt says to use only those results, identify missing information, and not invent citations. A clarification in the plan bypasses the writer model and is returned directly. `answer_chat()` builds a separate source list from actual returned results (claim IDs, policy/rate-card JSON, rule IDs, or document IDs/sections), deduplicates it, and appends missing source labels to the answer.
+The agent receives the original question, recent context, selected role, and tool results. It is instructed not to invent facts or citations. General coverage explanations are grounded in retrieved policy wording and distinguished from claim-specific decisions. Sources are deduplicated and appended when needed.
 
-The API returns `answer`, `route`, and `sources`; Streamlit displays the answer and the source list. Chat messages are saved locally under a Streamlit session ID in the chat SQLite database.
+The API returns `answer`, `route`, and `sources`; Streamlit displays the answer and source list. User and assistant messages are saved locally under the session ID in the chat SQLite database.
 
 ## 7. Customer intake and officer registration
 
@@ -259,7 +235,7 @@ Registration assigns the next available `CLM-####` without modifying bundled `cl
 
 ## 8. Assessment and human-review graph
 
-Assessment is a separate LangGraph compiled in `claims/assessment.py`. FastAPI creates one process-local graph using `MemorySaver`; a stable `execution_id` is the checkpoint `thread_id`.
+Assessment is a separate LangGraph compiled in `claims/assessment.py`. The API and Streamlit review page use the shared SQLite `SqliteSaver` at `data/knowledgehub_checkpoints.sqlite`; the same execution ID resumes a paused workflow after process restarts.
 
 ### Assessment state
 
@@ -300,7 +276,7 @@ flowchart TD
 7. FastAPI verifies the review ID matches that paused thread, validates branch-specific fields, and invokes `Command(resume=...)`.
 8. `apply_human_decision` records a decision and audit event. `approve`, `override`, and `request_more_information` map to statuses; none means settlement/payment authorization.
 
-The preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-assessment`. The decision endpoint is `POST /reviews/{review_id}/decision`. Review-request/decision audit rows persist in `knowledgehub_reviews.sqlite`; the pending graph checkpoint does not survive API restart.
+The optional preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-assessment`; its decision endpoint is `POST /reviews/{review_id}/decision`. The main Streamlit UI resumes its graph with `Command(resume=...)`. Review-request/decision audit rows persist in `knowledgehub_reviews.sqlite`; graph checkpoints persist separately in `knowledgehub_checkpoints.sqlite`.
 
 ## 9. Persistence and data ownership
 
@@ -311,9 +287,8 @@ The preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-asse
 | `data/chroma/` | Embedded chunks and Chroma metadata | Local persistent search index; rebuildable from PDFs |
 | `data/knowledgehub_intake.sqlite` | Customer submissions, ownership, officer status/note, registered claim IDs | Local persistent application data |
 | `data/knowledgehub_reviews.sqlite` | Idempotent review requests and append-only human decisions | Local audit data |
-| Chat SQLite database (configured in Streamlit) | Session-to-demo-user mapping and conversation messages | Local UI history |
-| LangGraph `MemorySaver` | Paused assessment graph state | Process memory only; lost on API restart |
-| LangGraph chat state | One question’s messages, plan and tool results | In-memory for one graph invocation |
+| `data/knowledgehub_chat.sqlite` | Session-to-demo-user mapping, full transcript, rolling summary and summary cursor | Local chat history/context |
+| `data/knowledgehub_checkpoints.sqlite` | Paused assessment graph state | Persistent SQLite checkpoint store |
 
 Seed JSON is not edited when a customer claim is registered. The registered row is adapted at read time.
 
@@ -323,7 +298,7 @@ Seed JSON is not edited when a customer claim is registered. The registered row 
 |---|---|
 | `GET /health` | Reports process/data/index availability without model calls |
 | `POST /knowledge/search` | Role-filtered document search; returns evidence snippets |
-| `POST /chat` | Validates question/role/customer ID, invokes chat graph and returns answer/sources |
+| `POST /chat` | Validates question/role/customer/session ID, invokes the tool-calling agent and returns answer/sources |
 | `POST /claims/{claim_id}/preliminary-assessment` | Invokes assessment graph until failure or reviewer interrupt |
 | `POST /reviews/{review_id}/decision` | Validates paused thread and decision, resumes graph, returns status/audit |
 | `GET /cases/{claim_id}/audit` | Returns persisted review request and decision history for a claim |
@@ -339,7 +314,7 @@ FastAPI maps validation errors to 422, permissions to 403, unavailable services 
 - Only synthetic data belongs in this repository/runtime. Do not enter real names, contact details or claims.
 - Gemini outputs can be wrong. Deterministic policy/rate-card tools constrain calculations but do not determine real coverage or settlement.
 - SQLite files and Chroma are local stores, not a multi-user production persistence architecture. Backups, retention and concurrency controls need production design.
-- In-memory assessment checkpoints disappear on process restart.
+- SQLite is suitable for this local demo; production multi-replica deployments need shared, production-grade stores.
 
 ## 12. Verification and source-linked tests
 

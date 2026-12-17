@@ -112,8 +112,14 @@ def create_review_request(idempotency_key: str, claim_id: str, recommendation: s
     payload = {"claim_id": claim_id, "recommendation": recommendation, "rationale": rationale, "evidence": evidence}
     # Connect with a short timeout and create the unique-key table if needed.
     with sqlite3.connect(REVIEW_DB, timeout=5) as connection:
+        # Serialize request creation so two UI sessions cannot both create an
+        # outstanding review for the same claim at the same time.
+        connection.execute("BEGIN IMMEDIATE")
         # Make the idempotency key unique at the database level.
         connection.execute("CREATE TABLE IF NOT EXISTS review_requests (id INTEGER PRIMARY KEY, idempotency_key TEXT UNIQUE, payload TEXT NOT NULL, created_at TEXT NOT NULL)")
+        # Decisions are created here so pending requests can be identified
+        # even when no reviewer has acted yet.
+        connection.execute("CREATE TABLE IF NOT EXISTS review_decisions (id INTEGER PRIMARY KEY, review_id INTEGER NOT NULL, decision TEXT NOT NULL, reviewer_id TEXT NOT NULL, reason TEXT NOT NULL, previous_status TEXT NOT NULL, new_status TEXT NOT NULL, created_at TEXT NOT NULL, new_recommendation TEXT, missing_items TEXT NOT NULL DEFAULT '[]')")
         # Return the prior record instead of making a duplicate request.
         existing = connection.execute("SELECT id, payload, created_at FROM review_requests WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
         if existing:
@@ -122,6 +128,33 @@ def create_review_request(idempotency_key: str, claim_id: str, recommendation: s
                 raise ValueError("idempotency key was already used for a different request")
             # Mark the replay explicitly for callers and tests.
             return {"review_id": existing[0], "idempotency_key": idempotency_key, "created_at": existing[2], "request": payload, "reused": True}
+        # Reuse an identical still-pending request even if it was prepared
+        # from another Streamlit/API session with a different execution key.
+        pending = connection.execute(
+            """
+            SELECT r.id, r.idempotency_key, r.payload, r.created_at
+            FROM review_requests AS r
+            WHERE json_extract(r.payload, '$.claim_id') = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM review_decisions AS d WHERE d.review_id = r.id
+              )
+            ORDER BY r.id DESC
+            LIMIT 1
+            """,
+            (claim_id,),
+        ).fetchone()
+        if pending:
+            if pending[2] != json.dumps(payload, sort_keys=True):
+                raise ValueError(
+                    f"claim {claim_id} already has a pending review request with different assessment details"
+                )
+            return {
+                "review_id": pending[0],
+                "idempotency_key": pending[1],
+                "created_at": pending[3],
+                "request": payload,
+                "reused": True,
+            }
         # Add one new review row and commit it before returning success.
         created_at = datetime.now(timezone.utc).isoformat()
         cursor = connection.execute("INSERT INTO review_requests (idempotency_key, payload, created_at) VALUES (?, ?, ?)", (idempotency_key, json.dumps(payload, sort_keys=True), created_at))

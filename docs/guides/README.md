@@ -6,7 +6,7 @@ For the business story, personas, and access behavior, see [Project, data, roles
 
 ## Topics
 
-- [Local supervisor/worker chat routing](local_tool_routing.md) — the live chat path.
+- [Local tool routing](local_tool_routing.md) — the live LangGraph agent/tool/answer path.
 - [Claims review](claims_review.md) — the separate preliminary-assessment and reviewer workflow.
 - [Document ingestion](document_ingestion.md)
 - [Retrieval and grounded answers](retrieval_and_answers.md)

@@ -6,7 +6,7 @@ Practice three LangGraph building blocks: state reducers, a tool loop, and a bou
 
 ## What was implemented
 
-The standalone `stateful_workflow.py`, `tool_agent.py`, and notebook exercises were removed in the refactor. The active supervisor/worker state and bounded tool dispatch are in `src/knowledge_hub/api/chat_graph.py`.
+The standalone `stateful_workflow.py`, `tool_agent.py`, and notebook exercises were removed in the refactor. The live chat path is now a simple Python orchestrator in `src/knowledge_hub/api/chat.py`; the assessment workflow remains a separate LangGraph.
 
 ## Why
 
@@ -27,7 +27,7 @@ flowchart TD
 
 ## Main code and run
 
-- `src/knowledge_hub/api/chat_graph.py` contains the current chat graph.
+- `src/knowledge_hub/api/chat.py` contains the message-reducer state, bound tools, and LangGraph agent/tool loop.
 - `tests/test_chat_graph.py` verifies the current plan validation and tool workflow.
 
 ```bash
