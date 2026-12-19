@@ -2,12 +2,46 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from knowledge_hub.claims import search_claim_documents, search_synthetic_pack
 from knowledge_hub.data.claims_data import load_json
 
 TOP_K = 5
+
+
+def ranking_metrics(expected_sources, retrieved_sources, k=TOP_K):
+    """Score distinct source documents in rank order for one question."""
+    relevant = set(expected_sources)
+    ranked = list(dict.fromkeys(retrieved_sources))[:k]
+    relevance = [source in relevant for source in ranked]
+    hits = sum(relevance)
+    precision = hits / k if k else 0.0
+    recall = hits / len(relevant) if relevant else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+
+    ranks = [rank for rank, is_relevant in enumerate(relevance, start=1) if is_relevant]
+    reciprocal_rank = 1 / ranks[0] if ranks else 0.0
+    average_precision = (
+        sum(index / rank for index, rank in enumerate(ranks, start=1))
+        / min(len(relevant), k)
+        if relevant and k
+        else 0.0
+    )
+    dcg = sum(1 / math.log2(rank + 1) for rank in ranks)
+    ideal_dcg = sum(
+        1 / math.log2(rank + 1) for rank in range(1, min(len(relevant), k) + 1)
+    )
+    ndcg = dcg / ideal_dcg if ideal_dcg else 0.0
+    return {
+        f"precision_at_{k}": precision,
+        f"recall_at_{k}": recall,
+        f"f1_at_{k}": f1,
+        "reciprocal_rank": reciprocal_rank,
+        f"average_precision_at_{k}": average_precision,
+        f"ndcg_at_{k}": ndcg,
+    }
 
 
 def retrieve(question, role, mode):
@@ -54,11 +88,29 @@ def evaluate(role="claims_reviewer", mode="keyword", generate=False):
 
     counts = {status: sum(r["status"] == status for r in results)
               for status in ("hit", "miss", "restricted", "unanswerable")}
-    scored = counts["hit"] + counts["miss"]
+    scored_results = [row for row in results if row["status"] in {"hit", "miss"}]
+    scored = len(scored_results)
+    per_question_metrics = [
+        ranking_metrics(row["expected_sources"], row["retrieved_sources"])
+        for row in scored_results
+    ]
+    metric_names = ranking_metrics([], []).keys()
+    metrics = {
+        name: round(
+            sum(row[name] for row in per_question_metrics) / scored,
+            3,
+        ) if scored else None
+        for name in metric_names
+    }
+    metrics["mrr"] = metrics.pop("reciprocal_rank")
+    metrics["map_at_5"] = metrics.pop("average_precision_at_5")
+    metrics["hit_rate_at_5"] = round(counts["hit"] / scored, 3) if scored else None
     return {
         "role": role, "mode": mode, "generated": generate, "top_k": TOP_K,
         "questions": len(results), "scored": scored, **counts,
         "source_hit_rate": round(counts["hit"] / scored, 3) if scored else None,
+        "metrics": metrics,
+        "metrics_scope": "Macro average over answerable, role-visible questions; restricted and unanswerable questions are excluded.",
         "results": results,
     }
 

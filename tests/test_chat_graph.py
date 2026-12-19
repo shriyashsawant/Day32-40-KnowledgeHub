@@ -2,9 +2,9 @@
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from knowledge_hub.chat.chat import _content_as_text, answer_chat
-from knowledge_hub.chat.graph import build_chat_graph
-from knowledge_hub.chat.tools import (
+from knowledge_hub.chat.chat_agent import _content_as_text, answer_chat
+from knowledge_hub.chat.chat_graph import build_chat_graph
+from knowledge_hub.chat.chat_tools import (
     _claim_lookup,
     _coverage_check,
     _policy_lookup,
@@ -51,7 +51,7 @@ def test_agent_binds_tools_executes_lookup_and_writes_reply(monkeypatch):
                 )
             return AIMessage(content="The fire-damage sample claim uses POLICY-5010.")
 
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     result = answer_chat("what policy is linked to fire damage?")
 
     assert len(model_calls) == 2
@@ -70,7 +70,7 @@ def test_agent_includes_conversation_after_system_prompt(monkeypatch):
             seen["messages"] = messages
             return AIMessage(content="The estimate uses moderate severity.")
 
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: FakeModel())
     answer_chat(
         "how much?",
         history=[{"role": "user", "content": "my bumper is damaged"}],
@@ -135,3 +135,26 @@ def test_all_manifest_pdf_pages_have_required_metadata_after_chunking():
     assert all(chunk.metadata["source_id"] == chunk.metadata["document_id"] for chunk in chunks)
     historical = [chunk for chunk in chunks if chunk.metadata["source_type"] == "historical_claim"]
     assert historical and all("created_date" in chunk.metadata for chunk in historical)
+
+
+def test_claim_tools_show_current_decision_and_accept_lowercase_ids():
+    from knowledge_hub.data.reviews import create_review_request, record_review_decision
+
+    review = create_review_request("test", "CLM-1001", "human_review", "Check damage", [])
+    assert _claim_lookup("clm-1001")["claims"][0]["claim_status"] == "awaiting_review"
+    record_review_decision(review["review_id"], "approve", "reviewer", "Approved after inspection.")
+    for claim in [
+        _claim_lookup("clm-1001")["claims"][0],
+        _coverage_check(" clm-1001 ")["claim"],
+        _rate_card_estimate(claim_id=" clm-1001 ")["claim"],
+    ]:
+        assert claim["claim_status"] == "approved_for_progression"
+
+
+def test_estimate_does_not_guess_missing_severity_for_a_claim(monkeypatch):
+    from knowledge_hub.chat import chat_tools
+    monkeypatch.setattr(chat_tools, "get_claim", lambda _: {
+        "claim_id": "CLM-1001", "damage_type": "windscreen", "vehicle_type": "sedan"
+    })
+    result = _rate_card_estimate(claim_id="CLM-1001")
+    assert not result["ok"] and "severity" in result["message"]

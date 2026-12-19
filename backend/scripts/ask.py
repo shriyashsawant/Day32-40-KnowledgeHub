@@ -7,12 +7,10 @@ from knowledge_hub.retrieve.rag import answer_question
 parser = argparse.ArgumentParser(description="Ask a source-grounded question about your documents.")
 # Accept the original question as a required command-line value.
 parser.add_argument("--question", required=True, help="Question to answer from the indexed documents")
-# Let a learner compare dense, sparse, or hybrid retrieval.
-parser.add_argument("--mode", choices=["dense", "sparse", "hybrid"], default="hybrid")
 # Read the user's command-line choices.
 arguments = parser.parse_args()
 # Retrieve passages and generate a grounded answer from the selected pipeline.
-result = answer_question(arguments.question, mode=arguments.mode)
+result = answer_question(arguments.question)
 # Print the answer first so it is easy to read.
 print("Answer:", result["answer"])
 # Print the sources that were supplied to the answer model.
@@ -25,6 +23,6 @@ for source in result["sources"]:
 print("\nRetrieved chunks:")
 # Display each selected passage used in the prompt.
 for document in result["retrieved_chunks"]:
-    # Keep the provenance and score next to the passage preview.
+    # Keep the provenance next to the passage preview.
     print(document.metadata, document.page_content[:240])
 

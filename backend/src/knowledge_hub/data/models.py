@@ -75,5 +75,16 @@ class ReviewDecision(Base):
     created_at: Mapped[str] = mapped_column(default=timestamp)
 
 
+class ClaimEvent(Base):
+    __tablename__ = "claim_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int]
+    review_id: Mapped[int | None] = mapped_column(unique=True)
+    event: Mapped[str]
+    note: Mapped[str] = mapped_column(default="")
+    created_at: Mapped[str] = mapped_column(default=timestamp)
+
+
 # Create missing tables on a fresh installation. Existing data is preserved.
 Base.metadata.create_all(engine)

@@ -1,7 +1,8 @@
 import streamlit as st
+from frontend.ui.timeline import show_timeline
 
 from knowledge_hub.data.chat_history import list_sessions as list_chat_sessions
-from knowledge_hub.data.reviews import review_audit_for_claim
+from knowledge_hub.data.reviews import review_audit_for_claim, reviewed_claim_ids
 
 
 def render_history_page(user_id: str) -> None:
@@ -19,18 +20,27 @@ def render_history_page(user_id: str) -> None:
     st.divider()
     st.subheader("Claim review history")
     st.caption(
-        "Each review is a prepared assessment request. Requests without a decision "
-        "were started but have no reviewer outcome recorded."
+        "Only the newest review for a claim can await a decision. Earlier reviews stay here for reference."
     )
-    claim_id = st.text_input("Claim ID for history", value="", placeholder="e.g. CLM-1004")
+    claim_ids = reviewed_claim_ids()
+    if not claim_ids:
+        st.info("No claims have been sent for review yet.")
+        return
+    claim_id = st.selectbox("Claim sent for review", claim_ids)
     if st.button("Show claim history"):
+        show_timeline(claim_id)
         history = review_audit_for_claim(claim_id.strip())
         reviews = history.get("reviews", []) if history.get("ok") else []
         if reviews:
             for review in reviews:
                 request = review.get("request", {})
                 decisions = review.get("decisions", [])
-                status = decisions[-1].get("new_status", "decision_not_recorded") if decisions else "decision_not_recorded"
+                if decisions:
+                    status = decisions[-1]["new_status"]
+                elif review["review_id"] == reviews[-1]["review_id"]:
+                    status = "awaiting_review"
+                else:
+                    status = "superseded"
                 with st.expander(
                     f"Review {review.get('review_id')} · {status.replace('_', ' ').title()} · "
                     f"{review.get('created_at', '')}"

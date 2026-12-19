@@ -4,7 +4,6 @@ import pytest
 from langchain_core.documents import Document
 # Import recursive chunking to verify size validation and metadata retention.
 from knowledge_hub.ingest.chunking import recursive_chunks
-from knowledge_hub.retrieve.retrieval import reciprocal_rank_fusion
 
 # Check that invalid overlap is rejected with a readable error.
 def test_recursive_chunks_reject_invalid_overlap():
@@ -23,17 +22,3 @@ def test_recursive_chunks_keep_source_metadata():
     # Ensure splitting happened and every piece retains provenance.
     assert chunks
     assert all(chunk.metadata["source_id"] == "sample.txt" for chunk in chunks)
-
-# Check that RRF combines rankings while retaining only one copy of a passage.
-def test_rrf_combines_and_deduplicates_rankings():
-    # Prepare one passage that appears in both methods and one unique result.
-    dense_only = Document(page_content="Dense result", metadata={"source_id": "dense.txt"})
-    shared = Document(page_content="Shared result", metadata={"source_id": "shared.txt"})
-    sparse_only = Document(page_content="Sparse result", metadata={"source_id": "sparse.txt"})
-    # Fuse two rankings that place the shared passage first and second.
-    results = reciprocal_rank_fusion([shared, dense_only], [sparse_only, shared])
-    # Check that the shared passage is included once and receives its combined score.
-    assert len(results) == 3
-    assert results[0].metadata["source_id"] == "shared.txt"
-    assert results[0].metadata["rrf_score"] > results[1].metadata["rrf_score"]
-

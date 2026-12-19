@@ -6,6 +6,9 @@ from knowledge_hub.data.claims_data import load_json
 
 
 def calculate_estimate(damage_type: str, vehicle_type: str, severity: str) -> dict[str, Any]:
+    if not all(isinstance(value, str) and value.strip() for value in (vehicle_type, damage_type, severity)):
+        return {"ok": False, "error_code": "VALIDATION_ERROR",
+                "message": "Vehicle type, damage type and severity are required."}
     rate_card = load_json("structured_data/rate_card.json")
     # Accept common casing variations such as "suv" and "SUV".
     vehicles = {name.casefold(): name for name in rate_card["labour_rate_per_hour"]}

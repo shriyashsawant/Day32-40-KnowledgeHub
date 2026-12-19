@@ -3,18 +3,25 @@
 Run from the repository root after setup. These commands use the [20 synthetic questions](../data/KnowledgeHub_Synthetic_Data_Pack/evaluation/rag_golden_questions.json), read the original PDFs and require no model.
 
 ```bash
+export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 .venv/bin/python -m backend.scripts.evaluate_claims
 .venv/bin/python -m backend.scripts.evaluate_claims --role claims_officer
 .venv/bin/python -m backend.scripts.evaluate_claims --role customer
 ```
 
-A hit means at least one expected document visible to that role appeared among the first five returned passages. A question with multiple expected documents can pass with incomplete evidence. The live chat tool uses hybrid search. The default benchmark measures offline keyword search.
+A hit means at least one expected source document visible to that role appears in the top five results. Results are deduplicated by document ID for ranking metrics. Scores are macro-averaged across answerable questions visible to the selected role; restricted and unanswerable questions are counted separately and excluded from the averages.
 
-| Offline keyword run | Hits / eligible | Restricted | Unanswerable |
-|---|---:|---:|---:|
-| [Reviewer](../data/evaluation/claims_keyword_claims_reviewer.json) | 18 / 18 | 0 | 2 |
-| [Officer](../data/evaluation/claims_keyword_claims_officer.json) | 17 / 17 | 1 | 2 |
-| [Customer](../data/evaluation/claims_keyword_customer.json) | 17 / 17 | 1 | 2 |
+| Offline keyword run | Hit rate@5 | Precision@5 | Recall@5 | F1@5 | MRR | MAP@5 | nDCG@5 | Restricted | Unanswerable |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Reviewer](../data/evaluation/claims_keyword_claims_reviewer.json) | 100.0% | 22.2% | 91.7% | 35.2% | 86.3% | 82.0% | 85.7% | 0 | 2 |
+| [Officer](../data/evaluation/claims_keyword_claims_officer.json) | 94.1% | 22.4% | 91.2% | 35.3% | 86.8% | 84.3% | 86.7% | 1 | 2 |
+| [Customer](../data/evaluation/claims_keyword_customer.json) | 94.1% | 22.4% | 91.2% | 35.3% | 86.8% | 84.3% | 86.7% | 1 | 2 |
+
+**Metric meanings:** Precision@5 is the share of five result slots containing an expected source; Recall@5 is the share of expected sources retrieved; F1@5 balances precision and recall. MRR rewards a relevant source appearing early, MAP@5 averages precision at each relevant rank, and nDCG@5 rewards relevant sources near the top while accounting for multiple expected sources. Hit rate@5 is the source-hit rate.
+
+These snapshots measure keyword retrieval only. Run `--mode hybrid` for the indexed hybrid retriever. Retrieval scores do not show whether Gemini's answer is factually correct; generated answers need a separate human review.
+
+Q12 missed POL-001 in the first five results for officers and customers. This question asks whether an old claim can determine coverage for a new claim.
 
 Q18 needs historical material. Only the reviewer can see it. Q19 and Q20 have no supporting answer. These cases are listed separately. The benchmark fails if any restricted historical page reaches another role.
 

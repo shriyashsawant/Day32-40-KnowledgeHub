@@ -1,9 +1,14 @@
 """Store preliminary recommendations and human decisions separately."""
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.models import ReviewDecision, ReviewRequest
+from knowledge_hub.data.models import ClaimEvent, ReviewDecision, ReviewRequest
+
+
+def _latest_review_ids():
+    """Older review attempts remain in history even when they have no decision."""
+    return select(func.max(ReviewRequest.id)).group_by(ReviewRequest.payload["claim_id"].as_string())
 
 
 def create_review_request(idempotency_key, claim_id, recommendation, rationale, evidence):
@@ -27,6 +32,7 @@ def create_review_request(idempotency_key, claim_id, recommendation, rationale, 
                 select(ReviewRequest)
                 .where(
                     ReviewRequest.payload["claim_id"].as_string() == claim_id,
+                    ReviewRequest.id.in_(_latest_review_ids()),
                     ReviewRequest.id.not_in(decided),
                 )
                 .order_by(ReviewRequest.id.desc())
@@ -84,6 +90,10 @@ def record_review_decision(
             raise ValueError(f"Review {review_id} was not found")
         if db.scalar(select(ReviewDecision).filter_by(review_id=review_id)):
             raise ReviewAlreadyDecided("This review already has a decision.")
+        if not db.scalar(select(ReviewRequest.id).where(
+            ReviewRequest.id == review_id, ReviewRequest.id.in_(_latest_review_ids())
+        )):
+            raise ReviewAlreadyDecided("A newer review has replaced this one.")
         row = ReviewDecision(
             review_id=review_id,
             decision=decision,
@@ -144,3 +154,44 @@ def review_audit_for_claim(claim_id: str) -> dict:
     with SessionLocal() as db:
         ids = list(db.scalars(query))
     return {"ok": True, "claim_id": claim_id, "reviews": [review_audit(i) for i in ids]}
+
+
+def reviewed_claim_ids() -> list[str]:
+    """Claims actually sent for review, including those with a recorded decision."""
+    claim_id = ReviewRequest.payload["claim_id"].as_string()
+    with SessionLocal() as db:
+        return list(db.scalars(select(claim_id).distinct().order_by(claim_id)))
+
+
+def pending_reviews() -> dict[str, int]:
+    """Return the newest undecided review ID for each claim, across browser sessions."""
+    query = (
+        select(ReviewRequest.payload["claim_id"].as_string(), ReviewRequest.id)
+        .where(ReviewRequest.id.in_(_latest_review_ids()),
+               ReviewRequest.id.not_in(select(ReviewDecision.review_id)))
+        .order_by(ReviewRequest.id)
+    )
+    with SessionLocal() as db:
+        return dict(db.execute(query).all())
+
+
+def latest_review_statuses(claim_ids: list[str]) -> dict[str, str]:
+    """Read the latest workflow status for the claims visible on this dashboard."""
+    if not claim_ids:
+        return {}
+    claim = ReviewRequest.payload["claim_id"].as_string()
+    # Outer joins keep new reviews visible before a decision or customer reply exists.
+    query = (
+        select(claim, ReviewDecision.new_status, ClaimEvent.id)
+        .outerjoin(ClaimEvent, ClaimEvent.review_id == ReviewRequest.id)
+        .outerjoin(ReviewDecision, ReviewDecision.review_id == ReviewRequest.id)
+        .where(claim.in_(claim_ids), ReviewRequest.id.in_(_latest_review_ids()))
+    )
+    with SessionLocal() as db:
+        statuses = {}
+        for claim_id, decision, reply_id in db.execute(query):
+            if reply_id is not None:
+                statuses[claim_id] = "information_received"
+            else:
+                statuses[claim_id] = decision or "awaiting_review"
+        return statuses

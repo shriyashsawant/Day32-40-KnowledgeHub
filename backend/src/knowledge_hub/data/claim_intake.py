@@ -1,22 +1,20 @@
 """Customer submissions and officer registration in the shared SQLite database."""
 
-from datetime import date
 from typing import Any
 
 from sqlalchemy import select, text
 
-from knowledge_hub.data.claims_data import get_policy, load_json
+from knowledge_hub.data.claims_data import load_json
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.models import Submission
+from knowledge_hub.data.intake_rules import (
+    EVIDENCE_OPTIONS,
+    check_evidence,
+    require_complete_evidence,
+    validate_submission,
+)
+from knowledge_hub.data.models import ClaimEvent, Submission
 
-EVIDENCE_OPTIONS = {
-    "policy_schedule": "Policy schedule",
-    "damage_photos": "Damage photos",
-    "police_report": "Police/incident report",
-    "fire_authority_report": "Fire authority report",
-    "inspection_findings": "Inspection findings",
-    "keys_information": "Keys information",
-}
+CUSTOMERS = ["customer-1001", "customer-1002"]
 
 
 def _as_dict(row: Submission) -> dict:
@@ -37,37 +35,10 @@ def submit_claim(
     customer_id: str = "customer-1001",
 ) -> dict[str, Any]:
     """Validate a new request or resubmission after an officer requested details."""
-    policy_numbers = {item["policy_number"] for item in load_json("structured_data/policies.json")}
-    rate_card = load_json("structured_data/rate_card.json")
-    if policy_number not in policy_numbers or get_policy(policy_number) is None:
-        raise ValueError("Select a valid sample policy.")
-    if vehicle_type not in rate_card["labour_rate_per_hour"]:
-        raise ValueError("Select a valid vehicle type.")
-    if damage_type not in rate_card["damage_types"]:
-        raise ValueError("Select a valid damage type.")
-    if severity not in rate_card["severity_multiplier"]:
-        raise ValueError("Select a valid severity.")
-    try:
-        incident = date.fromisoformat(incident_date)
-    except ValueError as error:
-        raise ValueError("Incident date must be a valid date.") from error
-    if incident > date.today():
-        raise ValueError("Incident date cannot be in the future.")
-    words = description.strip().split()
-    if not 20 <= len(description.strip()) <= 1000 or len(words) < 3:
-        raise ValueError("Describe what happened in at least 20 characters and three words.")
-    if claimed_amount < 0:
-        raise ValueError("Claimed amount cannot be negative.")
-    if not set(evidence_present).issubset(EVIDENCE_OPTIONS):
-        raise ValueError("The evidence checklist contains an unsupported item.")
-
-    present = ["incident_description", *sorted(set(evidence_present))]
-    required = {"policy_schedule", "damage_photos"}
-    if damage_type == "theft":
-        required.update({"police_report", "keys_information"})
-    if damage_type == "fire_damage":
-        required.update({"fire_authority_report", "inspection_findings"})
-    missing = sorted(required - set(evidence_present))
+    incident = validate_submission(
+        policy_number, incident_date, vehicle_type, damage_type, severity, description, claimed_amount
+    )
+    present, missing = check_evidence(damage_type, evidence_present)
 
     with SessionLocal.begin() as db:
         if submission_id is None:
@@ -80,7 +51,7 @@ def submit_claim(
                 raise ValueError("That request is not waiting for customer information.")
 
         row.policy_number = policy_number
-        row.incident_date = incident.isoformat()
+        row.incident_date = incident
         row.vehicle_type = vehicle_type
         row.damage_type = damage_type
         row.severity = severity
@@ -91,6 +62,8 @@ def submit_claim(
         row.status = "submitted"
         row.officer_note = None
         db.flush()
+        if submission_id is not None:
+            db.add(ClaimEvent(submission_id=row.id, event="Request resubmitted"))
         return _as_dict(row)
 
 
@@ -122,26 +95,28 @@ def update_submission_status(submission_id: int, status: str, officer_note: str)
         row = _pending_submission(db, submission_id)
         row.status = status
         row.officer_note = officer_note.strip()
+        db.add(ClaimEvent(submission_id=row.id, event="Officer requested information", note=row.officer_note))
         return _as_dict(row)
 
 
-def _submission_as_claim(submission: dict[str, Any]) -> dict[str, Any]:
-    """Adapt an officer-registered submission to the existing assessment schema."""
+def _submission_as_claim(row: Submission) -> dict[str, Any]:
+    """Read the ORM fields needed by the claim screens, tools and assessment."""
     return {
-        "claim_id": submission["claim_id"],
-        "policy_number": submission["policy_number"],
-        "incident_date": submission["incident_date"],
-        "claim_status": "registered",
-        "vehicle_type": submission["vehicle_type"],
-        "damage_type": submission["damage_type"],
-        "severity": submission["severity"],
-        "reported_description": submission["description"],
-        "claimed_amount": submission["claimed_amount"],
+        "claim_id": row.claim_id,
+        "submission_id": row.id,
+        "policy_number": row.policy_number,
+        "incident_date": row.incident_date,
+        "claim_status": row.status,
+        "vehicle_type": row.vehicle_type,
+        "damage_type": row.damage_type,
+        "severity": row.severity,
+        "reported_description": row.description,
+        "claimed_amount": row.claimed_amount,
         "assigned_team": "motor_assessment",
-        "evidence_present": submission["evidence_present"],
-        "evidence_missing": submission["evidence_missing"],
+        "evidence_present": row.evidence_present,
+        "evidence_missing": row.evidence_missing,
         "record_source": "registered_claims",
-        "customer_id": submission["customer_id"],
+        "customer_id": row.customer_id,
     }
 
 
@@ -152,9 +127,7 @@ def register_submission(submission_id: int, officer_note: str) -> dict[str, Any]
     seed_claims = load_json("structured_data/claims.json")
     with SessionLocal.begin() as db:
         row = _pending_submission(db, submission_id)
-        if row.evidence_missing:
-            labels = ", ".join(EVIDENCE_OPTIONS[item] for item in row.evidence_missing)
-            raise ValueError(f"Cannot register yet: required evidence is missing ({labels}).")
+        require_complete_evidence(row.evidence_missing)
 
         # Seeded and newly registered claims share the same ID sequence.
         ids = [claim["claim_id"] for claim in seed_claims]
@@ -163,24 +136,43 @@ def register_submission(submission_id: int, officer_note: str) -> dict[str, Any]
         row.claim_id = f"CLM-{last + 1:04d}"
         row.status = "registered"
         row.officer_note = officer_note.strip()
-        return _submission_as_claim(_as_dict(row))
+        db.add(ClaimEvent(submission_id=row.id, event="Registered " + row.claim_id))
+        return _submission_as_claim(row)
 
 
 def list_registered_claims(customer_id: str | None = None) -> list[dict]:
-    rows = list_submissions("registered", customer_id)
-    return [_submission_as_claim(row) for row in reversed(rows)]
+    """Return registered claims in submission order, optionally for one customer."""
+    query = select(Submission).filter_by(status="registered").order_by(Submission.id)
+    if customer_id is not None:
+        query = query.filter_by(customer_id=customer_id)
+    with SessionLocal() as db:
+        return [_submission_as_claim(row) for row in db.scalars(query)]
 
 
 def get_registered_claim(claim_id: str, customer_id: str | None = None) -> dict | None:
+    """Read one registered claim within the caller's customer scope."""
     query = select(Submission).filter_by(claim_id=claim_id, status="registered")
-    if customer_id:
+    if customer_id is not None:
         query = query.filter_by(customer_id=customer_id)
     with SessionLocal() as db:
         row = db.scalar(query)
-        return _submission_as_claim(_as_dict(row)) if row else None
+        return _submission_as_claim(row) if row else None
 
 
 def registered_policy_numbers(customer_id: str) -> list[str]:
     query = select(Submission.policy_number).filter_by(status="registered", customer_id=customer_id)
     with SessionLocal() as db:
         return sorted(set(db.scalars(query)))
+
+
+def assign_customer(submission_id: int, customer_id: str) -> None:
+    """An officer can assign a legacy request only once."""
+    if customer_id not in CUSTOMERS:
+        raise ValueError("Select a demo customer.")
+    with SessionLocal.begin() as db:
+        db.execute(text("BEGIN IMMEDIATE"))
+        row = db.get(Submission, submission_id)
+        if not row or row.customer_id != "unassigned":
+            raise ValueError("Request unavailable or already assigned. Refresh the list.")
+        row.customer_id = customer_id
+        db.add(ClaimEvent(submission_id=row.id, event="Customer assigned", note=customer_id))

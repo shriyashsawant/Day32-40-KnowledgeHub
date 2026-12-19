@@ -1,6 +1,7 @@
 import streamlit as st
+from frontend.ui.timeline import show_timeline
 
-from knowledge_hub.data.claims_data import get_all_claims
+from knowledge_hub.data.reviews import pending_reviews
 from frontend.ui.client import post
 
 
@@ -18,22 +19,31 @@ def render_review_page(user_id: str) -> None:
     st.header("Review decisions")
     st.write("Review pending claims and record a decision. Each decision is saved to the audit ledger.")
 
-    try:
-        claims = get_all_claims()
-    except FileNotFoundError:
-        st.error("Claims data file is missing.")
+    saved = st.session_state.pop("decision_notice", None)
+    if saved:
+        st.success(f"Decision saved for {saved}. Open History to see the audit trail.")
+
+    queue = pending_reviews()
+    if not queue:
+        st.session_state.pop("pending_review", None)
+        st.info("No claims are awaiting a decision. Claims appear here after preliminary assessment.")
         return
 
-    claim_ids = [c["claim_id"] for c in claims]
-    claim_id = st.selectbox("Claim to review", claim_ids, index=0)
-    if not claim_id:
-        st.error("Claim not found.")
-        return
-
+    claim_ids = sorted(queue, key=queue.get, reverse=True)
+    if st.session_state.get("review_claim_id") not in queue:
+        st.session_state.pop("review_claim_id", None)
+    claim_id = st.selectbox("Claim to review", claim_ids, key="review_claim_id")
     pending = st.session_state.get("pending_review")
-    if st.button("Prepare review", type="primary", disabled=bool(pending)):
+    if pending and (pending["claim_id"] != claim_id or
+                    queue.get(claim_id) != pending["review_request"]["review_id"]):
+        st.session_state.pop("pending_review")
+        pending = None
+
+    if st.button("Open pending review", type="primary", disabled=bool(pending)):
         try:
-            pending = post(f"/claims/{claim_id}/preliminary-assessment", {})
+            payload = {"pending_review_id": queue[claim_id]}
+            with st.spinner("Loading assessment and evidence…", show_time=True):
+                pending = post(f"/claims/{claim_id}/preliminary-assessment", payload)
             if not pending.get("paused_for_review"):
                 st.error("Claim could not be sent to review.")
                 return
@@ -45,12 +55,17 @@ def render_review_page(user_id: str) -> None:
             return
 
     if pending:
-        if pending["claim_id"] != claim_id:
-            st.info(f"Select {pending['claim_id']} to finish the pending review.")
-            return
         report, review_request = _paused_review_fields(pending)
         st.divider()
         st.subheader("Preliminary report")
+        show_timeline(claim_id)
+        if report.get("issues"):
+            st.warning("Incomplete assessment. Review the missing or unavailable checks before deciding.")
+            for name, message in report["issues"].items():
+                st.write(f"{name.replace('_', ' ').title()}: {message}")
+        if report.get("attempts"):
+            counts = [f"{name} {count}" for name, count in report["attempts"].items()]
+            st.caption("Check attempts: " + " · ".join(counts))
         r1, r2 = st.columns(2)
         r1.write("Claim ID: " + report.get("claim_id", ""))
         r2.write("Recommendation: " + str(report.get("recommendation", "—")).replace("_", " ").title())
@@ -65,14 +80,15 @@ def render_review_page(user_id: str) -> None:
         for citation in report.get("citations", []):
             st.write("- " + citation.get("document_id", "") + " section " + str(citation.get("section", "")))
 
-        st.write("Evidence on file: " + ", ".join(report.get("evidence_present", [])) or "—")
-        st.write("Missing information: " + ", ".join(report.get("missing_information", [])) or "—")
+        st.write("Evidence on file: " + (", ".join(report.get("evidence_present") or []) or "None"))
+        st.write("Missing information: " + (", ".join(report.get("missing_information", [])) or "—"))
 
         st.divider()
         st.subheader("Your decision")
         decision = st.selectbox("Decision", ["approve", "override", "request_more_information"],
+                                key=f"decision_{review_request['review_id']}",
                                 format_func=lambda value: value.replace("_", " ").title())
-        with st.form("review_decision_form", border=True):
+        with st.form(f"review_decision_{review_request['review_id']}", border=True):
             reviewer_id = st.text_input("Reviewer ID", value=user_id or "")
             reason = st.text_area("Reason (at least 10 characters)")
             new_recommendation = ""
@@ -95,31 +111,8 @@ def render_review_page(user_id: str) -> None:
                     "new_recommendation": new_recommendation.strip() or None,
                     "missing_items": missing_list,
                 })
+                st.session_state["decision_notice"] = claim_id
                 st.session_state.pop("pending_review")
                 st.rerun()
             except RuntimeError as error:
                 st.error(str(error))
-
-    last = st.session_state.get("last_decision")
-    if last:
-        st.divider()
-        st.subheader("Decision saved")
-        record = last["reviewer_decision"]
-        d1, d2 = st.columns(2)
-        d1.write("Decision: " + str(record.get("decision", "—")).replace("_", " ").title())
-        d2.write("Reviewer: " + record.get("reviewer_id", "—"))
-        st.write("Status: " + record.get("new_status", "—"))
-        st.write("Reason: " + record.get("reason", "—"))
-        if record.get("new_recommendation"):
-            st.write("New recommendation: " + record["new_recommendation"])
-        if record.get("missing_items"):
-            st.write("Missing items: " + ", ".join(record["missing_items"]))
-
-        with st.expander("Audit trail"):
-            audit = last["audit"]
-            decisions = audit.get("decisions", []) if audit.get("ok") else []
-            if decisions:
-                for event in decisions:
-                    st.write(event.get("created_at", "") + " | " + event.get("decision", "") + " | " + event.get("reviewer_id", "") + " | " + event.get("new_status", "") + " | " + event.get("reason", ""))
-            else:
-                st.write("No audit events recorded.")

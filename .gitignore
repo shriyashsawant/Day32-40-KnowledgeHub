@@ -7,7 +7,7 @@
 !.env.example
 # Keep the persisted vector database local because it can be regenerated.
 data/chroma/
-# Keep the Day 39 local idempotency ledger out of Git.
+# Keep local chat, submissions and review checkpoints out of Git.
 data/*.sqlite
 data/*.sqlite-wal
 data/*.sqlite-shm

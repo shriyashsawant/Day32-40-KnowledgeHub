@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
 from knowledge_hub.api import app
-from knowledge_hub.chat.tools import build_tools
+from knowledge_hub.chat.chat_tools import build_tools
 from knowledge_hub.data import chat_history
 
 
@@ -25,7 +25,7 @@ from knowledge_hub.data import chat_history
 def test_all_questions_reach_gemini_and_are_saved_once(question, monkeypatch):
     model = Mock()
     model.bind_tools.return_value.invoke.return_value = AIMessage(content="Model reply")
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: model)
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
     response = TestClient(app).post("/chat", json={"question": question})
     assert response.status_code == 200
     assert response.json()["route"] == "tool_agent"
@@ -37,7 +37,7 @@ def test_all_questions_reach_gemini_and_are_saved_once(question, monkeypatch):
 def test_full_history_including_repeated_question(monkeypatch):
     model = Mock()
     model.bind_tools.return_value.invoke.return_value = AIMessage(content="Reply")
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: model)
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
     client = TestClient(app)
     for i in range(13):
         assert client.post("/chat", json={"session_id": "thread", "question": "again"}).is_success

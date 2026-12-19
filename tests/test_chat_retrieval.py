@@ -34,7 +34,7 @@ def test_chat_search_uses_real_index_and_saves_citations(tmp_path, monkeypatch):
         ),
         AIMessage(content="Review the evidence checklist."),
     ]
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: model)
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
     response = TestClient(app).post(
         "/chat",
         json={

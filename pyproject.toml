@@ -11,6 +11,7 @@ description = "A simple, source-aware document ingestion and retrieval learning 
 requires-python = ">=3.11"
 dependencies = [
   "SQLAlchemy>=2.0,<3",
+  "langchain-classic>=1,<2",
   "langchain-core>=0.3",
   "langchain-community>=0.3",
   "langchain-text-splitters>=0.3",
@@ -27,7 +28,7 @@ dependencies = [
   "pytest>=8.0",
   "fastapi>=0.133,<1",
   "uvicorn>=0.34,<1",
-  "streamlit>=1.40,<2",
+  "streamlit>=1.50,<2",
 ]
 
 # Keep backend Python code under backend/src/.

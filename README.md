@@ -4,11 +4,12 @@ A small document-search and synthetic claims-review application. Customers can f
 
 ## Start with one claim
 
-Read the [five-minute SME walkthrough](docs/SME_WALKTHROUGH.md) for the demo, code map and verification steps. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
+Open the [nine-page SME overview](docs/KnowledgeHub_Client_Overview.pdf) for the business case, system architecture and role workflows. On page 3, open GitDiagram or GitHub. For the latest local code, open [the interactive architecture](docs/architecture.html) in a browser and select **Current workspace**. Use the [five-minute walkthrough](docs/SME_WALKTHROUGH.md) to run the demo. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -e .
+export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 .venv/bin/python -m backend.scripts.explain_claim CLM-1001
 ```
 
@@ -45,7 +46,7 @@ Streamlit → POST /chat → load history → Gemini → reply → save in SQLit
 
 FastAPI stores each question and answer once. It passes the full conversation to Gemini on the next turn. Reuse the returned `session_id` for follow-ups. Long conversations cost more and can exceed the model context limit.
 
-Without a key, use the offline demo, file a claim or review it with keyword evidence. Chat requires a key. See [how tool selection works](docs/guides/local_tool_routing.md).
+Without a key, use the offline demo, file a claim or review it with keyword evidence. Chat requires a key. See [how tool selection works](docs/ARCHITECTURE.md#6-chat-agent-context-and-tools).
 
 ## Verification
 
@@ -56,6 +57,19 @@ python -m backend.scripts.evaluate_claims
 python -m pytest -q
 ```
 
+## Where to find the two graphs
+
+Open **Overview** to see claims by status and damage type. The customer dashboard uses the selected customer ID. Officers see the full intake and claim list. Reviewers see only claims awaiting a decision in Overview and Review. History and reviewer chat lookups are limited to claims sent for review.
+
+| Follow this flow | Start here | Continue here |
+|---|---|---|
+| Chat with Gemini | [Chat agent](backend/src/knowledge_hub/chat/chat_agent.py) | [Chat graph](backend/src/knowledge_hub/chat/chat_graph.py) loops between Gemini and [tools](backend/src/knowledge_hub/chat/chat_tools.py) |
+| Answer from documents | [Claims RAG](backend/src/knowledge_hub/retrieve/claims_rag.py) | [Hybrid search](backend/src/knowledge_hub/retrieve/hybrid_search.py) combines Chroma and BM25. The chat agent uses the cited passages to answer. |
+| Prepare an assessment | [Assessment graph](backend/src/knowledge_hub/claims/assessment_graph.py) | [Supervisor](backend/src/knowledge_hub/claims/assessment_supervisor.py) routes and retries [three rule-based specialists](backend/src/knowledge_hub/claims/assessment_agents.py) |
+| Review the decision | [Report and review nodes](backend/src/knowledge_hub/claims/assessment_nodes.py) | [Reviewer screen](frontend/ui/review.py) and [decision ledger](backend/src/knowledge_hub/data/reviews.py) |
+
+The standalone `retrieve/rag.py` serves the CLI and evaluation. The live chat enters document search through `search_policy_documents()` in `chat_tools.py`.
+
 ## Project layout
 
 - `backend/src/knowledge_hub/` — API, chat, retrieval, persistence, and claims workflow
@@ -63,8 +77,8 @@ python -m pytest -q
 - `frontend/` — Streamlit entry point and page modules
 - `tests/` — regression suite
 - `data/` — fictional structured claims data and local indexes
-- `docs/` — setup, architecture, and topic guides
+- `docs/` — SME presentation, demo notes, [architecture and code map](docs/ARCHITECTURE.md), and [evaluation](docs/evaluation.md)
 
-Start with the [documentation index](docs/README.md) for a recommended reading order, business-to-technical map, architecture, and feature guides.
+To update the presentation, edit [client_overview.html](docs/client_overview.html) and print it to PDF in Chrome at 100% scale with background graphics enabled and browser headers and footers disabled.
 
 The local API has no authentication. Do not expose it publicly or use it with real claims or personal data.

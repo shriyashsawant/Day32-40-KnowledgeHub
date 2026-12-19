@@ -139,3 +139,22 @@ def test_citation_fallback_is_clear():
     result = reliability.citation_fallback([citation], TimeoutError())
     assert result["generation_available"] is False
     assert result["citations"] == [citation]
+
+
+def test_older_pending_review_cannot_reappear_or_override_latest_decision():
+    from knowledge_hub.data.models import ReviewRequest
+
+    old = reviews.create_review_request("old", "CLM-1004", "human_review", "Original", [])
+    with reviews.SessionLocal.begin() as db:
+        newer = ReviewRequest(idempotency_key="newer", payload=old["request"])
+        db.add(newer)
+        db.flush()
+        latest = newer.id
+    assert reviews.pending_reviews() == {"CLM-1004": latest}
+    with pytest.raises(reviews.ReviewAlreadyDecided):
+        reviews.record_review_decision(old["review_id"], "approve", "reviewer", "Old report rejected.")
+    reviews.record_review_decision(latest, "approve", "reviewer", "Current report approved.")
+    assert not reviews.pending_reviews()
+    assert len(reviews.review_audit_for_claim("CLM-1004")["reviews"]) == 2
+    fresh = reviews.create_review_request("fresh", "CLM-1004", "human_review", "Updated", [])
+    assert fresh["review_id"] > latest

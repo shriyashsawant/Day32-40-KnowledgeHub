@@ -5,11 +5,21 @@
   "top_k": 5,
   "questions": 20,
   "scored": 17,
-  "hit": 17,
-  "miss": 0,
+  "hit": 16,
+  "miss": 1,
   "restricted": 1,
   "unanswerable": 2,
-  "source_hit_rate": 1.0,
+  "source_hit_rate": 0.941,
+  "metrics": {
+    "precision_at_5": 0.224,
+    "recall_at_5": 0.912,
+    "f1_at_5": 0.353,
+    "ndcg_at_5": 0.867,
+    "mrr": 0.868,
+    "map_at_5": 0.843,
+    "hit_rate_at_5": 0.941
+  },
+  "metrics_scope": "Macro average over answerable, role-visible questions; restricted and unanswerable questions are excluded.",
   "results": [
     {
       "id": "Q01",
@@ -19,11 +29,11 @@
         "SOP-001"
       ],
       "retrieved_sources": [
-        "POL-001",
         "SOP-001",
+        "POL-001",
         "SOP-002",
-        "SOP-003",
-        "SOP-004"
+        "POL-006",
+        "SOP-003"
       ],
       "expected_facts": [
         "claim notification",
@@ -40,10 +50,10 @@
         "SOP-002"
       ],
       "retrieved_sources": [
-        "POL-001",
         "POL-002",
         "SOP-002",
         "POL-003",
+        "POL-001",
         "POL-004"
       ],
       "expected_facts": [
@@ -60,11 +70,11 @@
         "SOP-003"
       ],
       "retrieved_sources": [
+        "SOP-003",
         "POL-006",
         "SOP-001",
-        "SOP-003",
         "POL-004",
-        "POL-005"
+        "SOP-005"
       ],
       "expected_facts": [
         "policy lookup",
@@ -82,8 +92,8 @@
       "retrieved_sources": [
         "POL-002",
         "POL-001",
-        "POL-005",
         "SOP-002",
+        "POL-005",
         "POL-003"
       ],
       "expected_facts": [
@@ -101,9 +111,9 @@
       "retrieved_sources": [
         "POL-001",
         "POL-003",
-        "POL-002",
         "POL-004",
-        "SOP-002"
+        "SOP-002",
+        "POL-002"
       ],
       "expected_facts": [
         "active policy period",
@@ -120,11 +130,11 @@
         "POL-003"
       ],
       "retrieved_sources": [
-        "POL-001",
         "POL-003",
+        "POL-001",
         "POL-002",
-        "POL-005",
-        "POL-006"
+        "POL-006",
+        "POL-005"
       ],
       "expected_facts": [
         "excluded"
@@ -141,8 +151,8 @@
         "POL-006",
         "POL-001",
         "SOP-001",
-        "SOP-003",
-        "POL-004"
+        "POL-003",
+        "SOP-003"
       ],
       "expected_facts": [
         "outside policy period",
@@ -158,11 +168,11 @@
         "SOP-002"
       ],
       "retrieved_sources": [
-        "POL-001",
         "POL-004",
+        "POL-001",
         "SOP-001",
-        "SOP-002",
-        "SOP-003"
+        "SOP-003",
+        "SOP-002"
       ],
       "expected_facts": [
         "authority or police report",
@@ -178,11 +188,11 @@
         "POL-005"
       ],
       "retrieved_sources": [
-        "POL-001",
         "POL-005",
         "SOP-004",
+        "POL-001",
         "POL-003",
-        "POL-004"
+        "SOP-003"
       ],
       "expected_facts": [
         "INR 2000 standard deductible",
@@ -200,9 +210,9 @@
       "retrieved_sources": [
         "POL-001",
         "POL-004",
-        "SOP-001",
         "SOP-002",
-        "POL-005"
+        "SOP-001",
+        "POL-002"
       ],
       "expected_facts": [
         "pending documents",
@@ -220,9 +230,9 @@
       "retrieved_sources": [
         "SOP-004",
         "SOP-003",
-        "POL-001",
         "POL-004",
-        "SOP-002"
+        "SOP-002",
+        "POL-001"
       ],
       "expected_facts": [
         "validate vehicle/damage/severity",
@@ -233,16 +243,16 @@
     {
       "id": "Q12",
       "question": "Can an old historical claim outcome determine coverage for a new claim?",
-      "status": "hit",
+      "status": "miss",
       "expected_sources": [
         "POL-001"
       ],
       "retrieved_sources": [
         "POL-004",
-        "POL-001",
-        "POL-005",
         "SOP-001",
-        "SOP-005"
+        "POL-003",
+        "SOP-005",
+        "POL-006"
       ],
       "expected_facts": [
         "no",
@@ -259,10 +269,10 @@
       ],
       "retrieved_sources": [
         "SOP-005",
-        "POL-001",
-        "SOP-001",
         "SOP-002",
-        "SOP-003"
+        "POL-002",
+        "POL-001",
+        "SOP-001"
       ],
       "expected_facts": [
         "record indicator",
@@ -278,11 +288,11 @@
         "POL-004"
       ],
       "retrieved_sources": [
-        "POL-001",
         "POL-004",
         "SOP-003",
+        "POL-001",
         "SOP-002",
-        "SOP-005"
+        "POL-002"
       ],
       "expected_facts": [
         "photographs",
@@ -301,8 +311,8 @@
         "SOP-003",
         "POL-001",
         "SOP-005",
-        "POL-002",
-        "POL-004"
+        "POL-005",
+        "SOP-004"
       ],
       "expected_facts": [
         "pre-assignment checklist",
@@ -320,9 +330,9 @@
       "retrieved_sources": [
         "POL-006",
         "SOP-003",
-        "POL-001",
+        "POL-003",
         "POL-002",
-        "POL-004"
+        "POL-005"
       ],
       "expected_facts": [
         "cancellation effective date",
@@ -337,11 +347,11 @@
         "POL-005"
       ],
       "retrieved_sources": [
-        "POL-003",
         "POL-005",
+        "POL-003",
         "POL-001",
         "SOP-002",
-        "SOP-003"
+        "SOP-004"
       ],
       "expected_facts": [
         "reduces payable admissible amount",
@@ -354,8 +364,8 @@
       "status": "restricted",
       "expected_sources": [],
       "retrieved_sources": [
-        "POL-005",
         "SOP-001",
+        "POL-005",
         "SOP-005",
         "SOP-003",
         "SOP-004"
@@ -368,11 +378,11 @@
       "status": "unanswerable",
       "expected_sources": [],
       "retrieved_sources": [
-        "POL-001",
-        "POL-002",
         "POL-005",
-        "POL-004",
-        "SOP-001"
+        "POL-002",
+        "POL-001",
+        "SOP-004",
+        "SOP-003"
       ],
       "expected_facts": []
     },
@@ -386,7 +396,7 @@
         "SOP-001",
         "POL-001",
         "POL-005",
-        "SOP-002"
+        "SOP-005"
       ],
       "expected_facts": []
     }

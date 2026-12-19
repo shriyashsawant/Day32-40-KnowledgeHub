@@ -2,6 +2,7 @@ from datetime import date
 
 import streamlit as st
 
+from frontend.ui.client import send_for_assessment
 from knowledge_hub.claims import lookup_policy_coverage
 from knowledge_hub.data.claims_data import get_policy, load_json
 from knowledge_hub.data.claim_intake import (
@@ -18,6 +19,16 @@ def render_file_claim_page(customer_id: str) -> None:
     st.header("File a claim")
     st.write("Enter the incident details and mark the documents currently available.")
     st.info("Training demo only. Do not enter real names, contact details, or claim information.")
+
+    saved = st.session_state.get("submitted_request")
+    if saved:
+        st.success(saved["message"])
+        if saved["missing"]:
+            st.warning("Evidence not marked as available: " + ", ".join(saved["missing"]))
+        if st.button("Start another request"):
+            st.session_state.pop("submitted_request")
+            st.rerun()
+        return
 
     policies = load_json("structured_data/policies.json")
     rate_card = load_json("structured_data/rate_card.json")
@@ -110,29 +121,40 @@ def render_file_claim_page(customer_id: str) -> None:
                 if submission_id else
                 "submitted for officer review"
             )
-            st.success(
-                f"Request SUB-{submission['id']:05d} {result_text}. "
-                "An officer must check it before it becomes a registered claim."
-            )
-            if submission["evidence_missing"]:
-                labels = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_missing"]]
-                st.warning("Evidence not marked as available: " + ", ".join(labels))
+            st.session_state["submitted_request"] = {
+                "message": f"Request SUB-{submission['id']:05d} {result_text}. Track it in Overview.",
+                "missing": [EVIDENCE_OPTIONS[item] for item in submission["evidence_missing"]],
+            }
+            st.rerun()
         except (ValueError, FileNotFoundError) as error:
             st.error(str(error))
 
 
 def render_intake_page() -> None:
     """Let an officer check a submission and explicitly register or hold it."""
-    st.header("Claim intake")
-    st.write("Review the policy check and evidence checklist before registering a claim for assessment.")
+    st.header("Pending requests")
+    st.write("Each SUB- number identifies a customer request. Register it to create a CLM- number, or return it for more information.")
+    notice = st.session_state.pop("intake_notice", None)
+    if notice:
+        st.success(notice)
+    failure = st.session_state.pop("assessment_failure", None)
+    if failure:
+        st.warning(failure)
     submissions = list_submissions(status="submitted")
     if not submissions:
         st.info("No new customer submissions are waiting for officer review.")
         return
 
+    requested = st.session_state.pop("selected_request", None)
+    ids = [item["id"] for item in submissions]
+    if st.session_state.get("intake_request_id") not in ids:
+        st.session_state.pop("intake_request_id", None)
+    if requested in ids:
+        st.session_state["intake_request_id"] = requested
     selected_id = st.selectbox(
-        "Submission",
-        [item["id"] for item in submissions],
+        "Select a request",
+        ids,
+        key="intake_request_id",
         format_func=lambda value: f"SUB-{value:05d}",
     )
     submission = next(item for item in submissions if item["id"] == selected_id)
@@ -146,6 +168,8 @@ def render_intake_page() -> None:
     st.subheader("Customer-submitted details")
     st.write(f"Policy: {submission['policy_number']} · {policy['policy_type'] if policy else 'not found'}")
     st.write(f"Customer ID: {submission['customer_id']}")
+    if submission["customer_id"] == "unassigned":
+        st.warning("This legacy request has no customer account. Open Assign requests to link it to a customer.")
     st.write(f"Incident date: {submission['incident_date']}")
     st.write(
         f"Vehicle: {submission['vehicle_type']} · Damage: {submission['damage_type']} · "
@@ -164,7 +188,11 @@ def render_intake_page() -> None:
         )
 
     st.subheader("Preliminary policy check")
-    st.write(f"Policy period: {coverage.get('policy_period', {})}")
+    period = coverage.get("policy_period")
+    if period:
+        st.write(f"Policy period: {period['effective_date']} to {period['expiry_date']}")
+    else:
+        st.warning(coverage.get("message", "Policy dates unavailable."))
     result = coverage.get("coverage_result", "unknown")
     if result == "not_covered":
         st.warning(
@@ -182,12 +210,12 @@ def render_intake_page() -> None:
             "Officer's check / note",
             help="Record what you checked before registration or follow-up.",
         )
-        confirm = st.checkbox(
-            "I reviewed the policy check and submitted details; this may proceed to assessment."
-        )
+        confirm = False
+        if not missing:
+            confirm = st.checkbox("I reviewed the submitted details and policy check.")
         action = st.radio(
             "Intake action",
-            ["register", "needs_information"],
+            ["needs_information"] if missing else ["register", "needs_information"],
             format_func=lambda value: {
                 "register": "Register and send for assessment",
                 "needs_information": "Hold and request more information",
@@ -201,12 +229,23 @@ def render_intake_page() -> None:
                 if not confirm:
                     raise ValueError("Confirm that you reviewed the details before registration.")
                 claim = register_submission(selected_id, officer_note)
-                st.success(
-                    f"Registered as {claim['claim_id']}. It is now available in Claims "
-                    "and the Review workflow."
-                )
+                claim_id = claim["claim_id"]
+                st.session_state["recent_claim_id"] = claim_id
+                notice = f"Registered SUB-{selected_id:05d} as {claim_id}."
+                try:
+                    with st.spinner("Preparing the preliminary report…", show_time=True):
+                        notice += " " + send_for_assessment(claim_id)
+                except RuntimeError as error:
+                    st.session_state["assessment_failure"] = (
+                        f"Assessment unconfirmed. Open Claim records to retry {claim_id}. {error}"
+                    )
+                st.session_state["intake_notice"] = notice
             else:
                 update_submission_status(selected_id, "needs_information", officer_note)
-                st.success("Request held for manual information follow-up.")
+                if submission["customer_id"] == "unassigned":
+                    st.session_state["intake_notice"] = f"Held SUB-{selected_id:05d} until you link a customer in Assign requests."
+                else:
+                    st.session_state["intake_notice"] = f"Returned SUB-{selected_id:05d} to the customer for more information."
+            st.rerun()
         except ValueError as error:
             st.error(str(error))

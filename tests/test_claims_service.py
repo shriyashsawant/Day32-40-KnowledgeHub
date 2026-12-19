@@ -3,7 +3,7 @@
 import pytest
 
 from knowledge_hub.claims import claims_service
-from knowledge_hub.retrieve import search
+from knowledge_hub.retrieve import offline_pdf_search as offline, claims_rag as search
 
 
 def test_claim_lookup_returns_fictional_record():
@@ -30,7 +30,7 @@ def test_document_search_role_gate_and_empty_index(monkeypatch):
     with pytest.raises(PermissionError):
         search.search_claim_documents("policy wording", role="auditor")
     class EmptyStore:
-        def get(self, include):
+        def get(self, include, where=None):
             return {"ids": []}
     monkeypatch.setattr("knowledge_hub.ingest.vector_store.open_vector_store", lambda **kwargs: EmptyStore())
     with pytest.raises(RuntimeError, match="index is empty"):
@@ -38,8 +38,8 @@ def test_document_search_role_gate_and_empty_index(monkeypatch):
 
 
 def test_offline_fixture_search_hides_historical_claims_from_officers():
-    officer = search.search_synthetic_pack("claim accident repair amount", ["historical_claim"], 5)
-    reviewer = search.search_synthetic_pack(
+    officer = offline.search_synthetic_pack("claim accident repair amount", ["historical_claim"], 5)
+    reviewer = offline.search_synthetic_pack(
         "claim accident repair amount", ["historical_claim"], 5, role="claims_reviewer"
     )
     assert officer == []

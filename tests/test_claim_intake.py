@@ -3,7 +3,7 @@
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 
-from knowledge_hub.claims.assessment import build_assessment_graph
+from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.data import claim_intake
 from knowledge_hub.data.claims_data import get_all_claims, get_claim
 
@@ -41,7 +41,7 @@ def test_customer_submission_is_held_until_officer_registers():
 
 
 def test_customer_records_and_policies_are_scoped_by_selected_user():
-    from knowledge_hub.chat.tools import _claim_lookup, _policy_lookup
+    from knowledge_hub.chat.chat_tools import _claim_lookup, _policy_lookup
 
     first = _submit_sample()
     own_claim = claim_intake.register_submission(
@@ -162,3 +162,36 @@ def test_registered_customer_claim_can_enter_existing_assessment_graph():
     assert result["__interrupt__"]
     assert result["report"]["claim_id"] == claim["claim_id"]
     assert result["report"]["coverage_result"] == "needs_review"
+
+
+@pytest.mark.parametrize("damage, expected", [
+    ("front_bumper", []),
+    ("theft", ["keys_information", "police_report"]),
+    ("fire_damage", ["fire_authority_report", "inspection_findings"]),
+])
+def test_evidence_rules_without_database(damage, expected):
+    from knowledge_hub.data.intake_rules import check_evidence
+
+    present, missing = check_evidence(damage, ["policy_schedule", "damage_photos"])
+    assert present == ["incident_description", "damage_photos", "policy_schedule"]
+    assert missing == expected
+
+
+def test_registered_claim_maps_directly_to_customer_tool(monkeypatch):
+    from knowledge_hub.chat import chat_tools as tools
+
+    request = _submit_sample()
+    claim = claim_intake.register_submission(request["id"], "Checked the supplied evidence")
+    lookup = next(tool for tool in tools.build_tools("customer", "customer-1001")
+                  if tool.name == "lookup_claims")
+
+    def unexpected_list(*args):
+        pytest.fail("Looking up one claim should not load all customer claims")
+
+    monkeypatch.setattr(tools, "list_registered_claims", unexpected_list)
+    result = lookup.invoke({"claim_id": claim["claim_id"].lower()})
+    assert result["claims"] == [claim]
+    assert claim["submission_id"] == request["id"]
+    assert claim["reported_description"] == request["description"]
+    assert "officer_note" not in claim
+    assert lookup.invoke({"claim_id": claim["claim_id"], "damage_type": "theft"})["claims"] == []

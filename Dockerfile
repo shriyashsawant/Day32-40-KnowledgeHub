@@ -5,6 +5,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY backend ./backend
 COPY frontend ./frontend
+COPY .streamlit ./.streamlit
 COPY run.sh ./
 COPY data/KnowledgeHub_Synthetic_Data_Pack ./data/KnowledgeHub_Synthetic_Data_Pack
 

@@ -15,6 +15,7 @@ class KnowledgeSearchRequest(BaseModel):
 class ChatRequest(BaseModel):
     """One chat turn forwarded from the browser UI."""
 
+    retry_from: int | None = Field(default=None, ge=0)
     question: str = Field(min_length=1, max_length=2000)
     role: str = Field(default="claims_officer", pattern="^(customer|claims_officer|claims_reviewer)$")
     customer_id: str | None = Field(default=None, pattern="^customer-[0-9]{4}$")
@@ -22,6 +23,8 @@ class ChatRequest(BaseModel):
 
 
 class AssessmentRequest(BaseModel):
+    previous_review_id: int | None = Field(default=None, gt=0)
+    pending_review_id: int | None = Field(default=None, gt=0)
     execution_id: str | None = Field(default=None, min_length=1, max_length=80)
 
 

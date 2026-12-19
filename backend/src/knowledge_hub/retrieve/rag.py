@@ -1,14 +1,15 @@
+"""Standalone answer chain for the CLI and evaluation. Live chat uses claims_rag.py."""
+
 import json
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnableLambda, RunnableParallel
+from langchain_core.runnables import RunnableLambda
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from knowledge_hub.config.settings import CHAT_MODEL
 from knowledge_hub.retrieve.metadata import metadata_search
 from knowledge_hub.retrieve.reliability import citation_fallback
-from knowledge_hub.retrieve.retrieval import dense_search, hybrid_search, sparse_search
 
 
 def format_context(documents) -> str:
@@ -34,16 +35,14 @@ def build_rag_chain(model=None):
             ("human", "Context:\n{context}\n\nOriginal question:\n{question}"),
         ]
     )
-    input_fields = RunnableParallel(
-        context=RunnableLambda(lambda values: format_context(values["documents"])),
-        question=RunnableLambda(lambda values: values["question"]),
-    )
-    return input_fields | prompt | chat_model | StrOutputParser()
+    def prepare_prompt(values):
+        return {"question": values["question"], "context": format_context(values["documents"])}
+
+    return RunnableLambda(prepare_prompt) | prompt | chat_model | StrOutputParser()
 
 
 def answer_question(
     question: str,
-    mode: str = "hybrid",
     limit: int = 5,
     model=None,
     store=None,
@@ -53,40 +52,12 @@ def answer_question(
 ) -> dict:
     if not question.strip():
         raise ValueError("Question cannot be empty")
-    if mode not in {"dense", "sparse", "hybrid"}:
-        raise ValueError("mode must be 'dense', 'sparse', or 'hybrid'")
     if limit < 1:
         raise ValueError("limit must be at least 1")
     search_query = retrieval_query or question
-    candidate_limit = limit
-    if metadata_filters is not None or allowed_groups is not None:
-        documents = metadata_search(
-            search_query, candidate_limit, metadata_filters, allowed_groups, store
-        )
-    elif mode == "dense":
-        documents = dense_search(search_query, candidate_limit, store)
-    elif mode == "sparse":
-        documents = sparse_search(search_query, candidate_limit, store)
-    else:
-        documents = hybrid_search(search_query, candidate_limit, candidate_limit, store)
-    selected_documents = documents[:limit]
-    chain = build_rag_chain(model)
-    generation_available = True
-    try:
-        answer = chain.invoke(
-            {"question": question, "documents": selected_documents}, config={"timeout": 10}
-        )
-    except Exception as error:
-        citations = [
-            {
-                "source": document.metadata.get("source_id", "unknown"),
-                "page": document.metadata.get("page_number", "unknown"),
-            }
-            for document in selected_documents
-        ]
-        fallback = citation_fallback(citations, error)
-        answer = fallback["answer"]
-        generation_available = False
+    selected_documents = metadata_search(
+        search_query, limit, metadata_filters, allowed_groups, store
+    )
     sources = [
         {
             "source": document.metadata.get("source_id", "unknown"),
@@ -94,6 +65,15 @@ def answer_question(
         }
         for document in selected_documents
     ]
+    chain = build_rag_chain(model)
+    generation_available = True
+    try:
+        answer = chain.invoke(
+            {"question": question, "documents": selected_documents}, config={"timeout": 10}
+        )
+    except Exception as error:
+        answer = citation_fallback(sources, error)["answer"]
+        generation_available = False
     return {
         "question": question,
         "retrieval_query": search_query,
@@ -104,5 +84,5 @@ def answer_question(
     }
 
 
-def rag_answer(question: str, mode: str = "hybrid", limit: int = 5) -> dict:
-    return answer_question(question, mode=mode, limit=limit)
+def rag_answer(question: str, limit: int = 5) -> dict:
+    return answer_question(question, limit=limit)

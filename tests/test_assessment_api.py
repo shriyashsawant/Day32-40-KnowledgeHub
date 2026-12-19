@@ -1,11 +1,11 @@
 """Check the project phase end-to-end release flow against synthetic project fixtures."""
 
-from knowledge_hub.claims.assessment import (
+from knowledge_hub.claims.assessment_graph import (
     build_assessment_graph,
-    calculate_estimate,
-    route_claim,
     run_release_demo,
 )
+from knowledge_hub.claims.assessment_nodes import route_claim
+from knowledge_hub.claims.estimates import calculate_estimate
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.data.claims_data import get_claim, load_json
 
@@ -78,7 +78,7 @@ def test_local_api_pause_resume_and_case_audit(monkeypatch):
 
     from knowledge_hub import api
 
-    monkeypatch.setattr("knowledge_hub.api.api.graph", build_assessment_graph())
+    monkeypatch.setattr("knowledge_hub.api.cases.graph", build_assessment_graph())
     client = TestClient(api.app)
     started = client.post(
         "/claims/CLM-1004/preliminary-assessment", json={"execution_id": "api-test-run"}
@@ -114,7 +114,7 @@ def test_chat_api_greeting_uses_agent(monkeypatch):
 
     model = Mock()
     model.bind_tools.return_value.invoke.return_value = AIMessage(content="Hello from Gemini")
-    monkeypatch.setattr("knowledge_hub.chat.chat.ChatGoogleGenerativeAI", lambda **kwargs: model)
+    monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
     response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
     assert response.status_code == 200
     assert response.json()["route"] == "tool_agent"
@@ -128,3 +128,45 @@ def test_chat_api_rejects_removed_persona_aliases():
 
     response = TestClient(app).post("/chat", json={"question": "policy wording?", "role": "auditor"})
     assert response.status_code == 422
+
+
+def test_api_routers_keep_the_public_paths():
+    from knowledge_hub.api import app
+
+    paths = app.openapi()["paths"]
+    assert {(method, path) for path, methods in paths.items() for method in methods} == {
+        ("get", "/health"),
+        ("post", "/chat"),
+        ("post", "/knowledge/search"),
+        ("post", "/claims/{claim_id}/preliminary-assessment"),
+        ("post", "/reviews/{review_id}/decision"),
+        ("get", "/cases/{claim_id}/audit"),
+    }
+
+
+def test_parallel_assessment_repeats_without_model_or_network(monkeypatch):
+    import socket
+
+    def reject_network(*args, **kwargs):
+        raise AssertionError("Assessment must stay offline")
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "unused-test-key")
+    monkeypatch.setattr(socket.socket, "connect", reject_network)
+    graph = build_assessment_graph()
+    reports = []
+    for thread in ("parallel-1", "parallel-2"):
+        config = {"configurable": {"thread_id": thread}}
+        state = graph.invoke({"claim_id": "CLM-1001", "execution_id": thread}, config)
+        steps = list(graph.get_state_history(config))
+        assert any(set(step.next) == {"policy_agent", "evidence_agent", "estimate_agent"}
+                   for step in steps)
+        assert sum(step.next == ("prepare_report",) for step in steps) == 1
+        assert state["__interrupt__"]
+        assert state["report"]["citations"]
+        assert state["report"]["estimate"]["total"] == 10089
+        assert [item["event"] for item in state["events"]] == [
+            "claim_loaded", "policy_checked", "evidence_retrieved",
+            "estimate_calculated", "specialists_completed", "review_required",
+        ]
+        reports.append(state["report"])
+    assert reports[0] == reports[1]

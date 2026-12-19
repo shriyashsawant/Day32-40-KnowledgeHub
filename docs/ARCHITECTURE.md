@@ -4,40 +4,65 @@ KnowledgeHub uses synthetic claims for training. The role selector does not auth
 
 ## 1. System at a glance
 
+### Business logic
+
+```mermaid
+flowchart LR
+    Customer[Customer submits a request] --> Officer[Officer checks evidence]
+    Officer --> Ready{Evidence complete?}
+    Ready -->|No| Return[Officer requests missing items]
+    Return -->|Resubmit| Customer
+    Ready -->|Yes| Register[Officer registers the claim]
+    Register --> Report[System prepares the report]
+    Report --> Review[Reviewer chooses the next step]
+    Review --> History[Save decision and reason]
+```
+
+### Technical logic
+
 ```mermaid
 flowchart TD
-    UI[Streamlit] --> Chat[FastAPI chat]
-    Chat --> Agent[Gemini and LangGraph]
-    Agent --> Python[Claim and policy tools]
-    Agent --> Search[Hybrid document search]
-    UI --> Intake[Customer intake and officer registration]
-    Intake --> DB[(Shared SQLite)]
-    UI --> Review[FastAPI assessment and decision routes]
-    Review --> Graph[Assessment graph]
-    Graph --> DB
-    Graph --> Search
-    Chat --> DB
+    UI[Streamlit interface] -->|Direct call| Intake[Python intake]
+    UI -->|HTTP| API[FastAPI]
+    Intake --> DB[(SQLite)]
+    API --> Assessment[LangGraph assessment]
+    API --> Chat[LangGraph chat with Gemini]
+    Assessment --> DB
+    Assessment --> Local[Local PDF search and Python rules]
+    Local --> JSON
+    Tools[Chat tools]
+    Chat --> Tools
+    Tools --> JSON[Policy and rate JSON]
+    Tools --> Chroma[Chroma PDF search]
 ```
 
 ## 2. Runtime components and source map
 
 | Component | Responsibility |
 |---|---|
+| `frontend/ui/dashboard.py` | Role-scoped claims overview, charts, search and navigation |
 | `frontend/app.py` | Sidebar, session setup and page selection |
 | `frontend/ui/` | Chat, claims, intake, review, history and shared HTTP client |
-| `backend/src/knowledge_hub/chat/prompt.py` | Gemini instructions |
-| `backend/src/knowledge_hub/chat/graph.py` | Agent and tool nodes, conditional routing |
-| `backend/src/knowledge_hub/chat/tools.py` | Tool descriptions and access scope |
-| `backend/src/knowledge_hub/api/api.py` | FastAPI request validation, chat/assessment/review/audit routes, SQLite-checkpointed assessment graph |
-| `backend/src/knowledge_hub/chat/chat.py` | Prepare messages, run Gemini and collect citations |
+| `backend/src/knowledge_hub/chat/chat_prompt.py` | Gemini instructions |
+| `backend/src/knowledge_hub/chat/chat_graph.py` | Agent and tool nodes, conditional routing |
+| `backend/src/knowledge_hub/chat/chat_tools.py` | Tool descriptions and access scope |
+| `backend/src/knowledge_hub/api/api.py` | FastAPI setup and health check |
+| `backend/src/knowledge_hub/api/assistant.py` | Chat and knowledge search endpoints |
+| `backend/src/knowledge_hub/api/cases.py` | Assessment, review and audit endpoints with SQLite checkpoints |
+| `backend/src/knowledge_hub/chat/chat_agent.py` | Prepare messages, run Gemini and collect citations |
 | `backend/src/knowledge_hub/data/chat_history.py` | Full SQL conversation history |
 | `backend/src/knowledge_hub/claims/checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
 | `backend/src/knowledge_hub/claims/claims_service.py` | Claim lookup and policy rules |
-| `backend/src/knowledge_hub/retrieve/search.py` | Indexed search and offline PDF fallback |
-| `backend/src/knowledge_hub/claims/assessment.py` | Claim assessment graph, report creation, review interrupt, graph resume |
+| `backend/src/knowledge_hub/retrieve/claims_rag.py` | Indexed search and citation formatting |
+| `backend/src/knowledge_hub/retrieve/offline_pdf_search.py` | Local PDF search for evaluation and offline assessments |
+| `backend/src/knowledge_hub/claims/assessment_graph.py` | Graph construction and conditional routing |
+| `backend/src/knowledge_hub/claims/assessment_supervisor.py` | Conditional routing, validation, failure handling and retry selection |
+| `backend/src/knowledge_hub/claims/assessment_agents.py` | Independent policy, evidence and estimate specialists |
+| `backend/src/knowledge_hub/claims/assessment_nodes.py` | Claim checks, report creation, reviewer interrupt and decision recording |
 | `backend/src/knowledge_hub/data/claims_data.py` | Read-only JSON access and adapters that combine seed claims with registered claims |
-| `backend/src/knowledge_hub/data/claim_intake.py` | Customer submissions, evidence checks, ownership, officer registration and SQLite persistence |
-| `backend/src/knowledge_hub/retrieve/retrieval.py` | Dense retrieval, BM25 retrieval and Reciprocal Rank Fusion |
+| `backend/src/knowledge_hub/data/intake_rules.py` | Customer input validation and evidence requirements |
+| `backend/src/knowledge_hub/data/claim_intake.py` | SQLite persistence, ownership checks and officer registration |
+| `backend/src/knowledge_hub/retrieve/hybrid_search.py` | Hybrid retrieval and offline keyword search |
 | `backend/src/knowledge_hub/retrieve/metadata.py` | Exact metadata filter construction and optional fail-closed source-group filter |
 | `backend/src/knowledge_hub/retrieve/reliability.py` | Retrieval fallback and retry helpers |
 | `backend/src/knowledge_hub/data/reviews.py` | Review requests and decision history |
@@ -109,7 +134,7 @@ The bundled `.txt` mirrors and structured JSON are not embedded by this entry po
 
 ## 5. Retrieval: question to cited passages
 
-`search_claim_documents()` in `retrieve/search.py` validates role, query and result count, then determines permitted `source_type` values:
+`search_claim_documents()` in `retrieve/claims_rag.py` validates role, query and result count, then determines permitted `source_type` values:
 
 - Customer and claims officer: `policy`, `sop`.
 - Claims reviewer: `policy`, `sop`, `historical_claim`.
@@ -119,17 +144,17 @@ The current claims-service search filters on `source_type`. Although documents a
 ```mermaid
 flowchart LR
     Q["Original query"] --> Filter["Filter corpus by allowed source_type"]
-    Filter --> Dense["Chroma dense search"]
-    Filter --> BM25["BM25 over matching stored chunks"]
-    Dense --> RRF["Reciprocal Rank Fusion\nrank-based merge + deduplication"]
-    BM25 --> RRF
-    RRF --> Limit["Top-k passages"]
+    Filter --> Dense["Chroma similarity search"]
+    Filter --> Keywords["BM25 keyword search"]
+    Dense --> Fusion["LangChain reciprocal rank fusion"]
+    Keywords --> Fusion
+    Fusion --> Limit["Top-k distinct pages"]
     Limit --> Cite["Return text, document_id,\nsource_type, section"]
 ```
 
-The retriever embeds the original query for dense search and separately tokenizes it for BM25. It combines ranked lists with RRF rather than comparing incomparable raw vector and keyword scores. Results are deduplicated by source/page/text, limited, and returned with provenance fields used by the answer and citation logic. No cross-encoder reranker is in the current path.
+Chroma finds similar passages and BM25 finds matching words within the same permitted documents. LangChain combines both rankings by chunk ID using equal weights. The application keeps one citation per document and section. Offline evaluation uses a separate LangChain keyword retriever.
 
-If the Chroma collection is empty during assessment, assessment has a lexical PDF fallback for policy/SOP evidence. This fallback is not the normal interactive chat retriever.
+Assessment always searches local policy and SOP PDFs by keyword. Chat uses the indexed hybrid search.
 
 ## 6. Chat agent, context, and tools
 
@@ -137,7 +162,7 @@ If the Chroma collection is empty during assessment, assessment has a lexical PD
 
 Streamlit calls `POST /chat` with a question, role, session ID, and (for customer chat) selected demo `customer_id`. FastAPI validates the request and calls `chat_turn()`. The API has no authenticated identity provider; role and customer ID are caller-provided demo context.
 
-[Gemini selects tools](guides/local_tool_routing.md) using the question, previous messages and tool descriptions.
+Gemini selects tools using the question, previous messages and tool descriptions.
 
 ### Agent state/context
 
@@ -170,7 +195,7 @@ The model chooses among typed tools bound to the agent. Tool functions validate 
 
 | Tool | Data source and operation | Tool result |
 |---|---|---|
-| `search_policy_documents` | Role-filtered policy/SOP/history search through Chroma hybrid retrieval. | Cited passage records |
+| `search_policy_documents` | Role-filtered policy/SOP/history search through hybrid search. | Cited passage records |
 | `lookup_claims` | Seed JSON plus registered claims; exact ID/damage type or role-visible list. Customer sees only own registered claims. | `{ok, claims}` |
 | `lookup_policy` | Exact policy record; customer policy lookup checks selected demo-customer ownership. | Policy record or safe no-match |
 | `check_claim_coverage` | Deterministic period/rule checks for an identified claim. | Claim plus coverage result |
@@ -186,6 +211,12 @@ The API returns `session_id`, `answer`, `route`, and `sources`; Streamlit displa
 
 ## 7. Customer intake and officer registration
 
+Officers see submitted requests in **Pending requests**. A request keeps its SUB- number through corrections. Registration adds a CLM- number to the same SQLite row. **Claim records** shows both numbers for registered requests. Preloaded JSON claims have only a CLM- number.
+
+The officer can link a legacy unassigned request to a demo customer once in **Assign requests**. The dashboard distinguishes samples, unassigned records and customer submissions.
+
+`data/claim_timeline.py` combines submission dates, `claim_events`, review requests and decisions. After registration, the owner can reply once to the latest reviewer information request. This changes the displayed status to **Information received**. The officer confirms a new assessment using the previous review ID. The customer reply remains visible in the timeline for human review. It never changes verified evidence automatically.
+
 The customer form is independent of chat. It collects policy number, incident date, vehicle, damage type, reported severity, description, amount claimed and evidence marked available. `submit_claim()` validates those fields, calculates checklist gaps, then inserts a `claim_submissions` row in `data/knowledgehub.sqlite`. A resubmission updates the same row only when it is waiting for more information and belongs to the selected demo customer.
 
 The SQLite row contains submission ID/time, customer ID, policy and incident fields, description, claimed amount, evidence-present/missing JSON, status, officer note and eventual claim ID. Typical states are:
@@ -196,13 +227,15 @@ submitted -> needs_information -> submitted -> registered
 
 The officer queue sees pending submissions. The UI shows the selected policy’s sample coverage result and evidence checklist. The officer must enter a note; registration is blocked while required evidence is missing. Choosing hold records an officer note and moves the submission to `needs_information`.
 
+**Register and send for assessment** saves the claim, then calls the preliminary assessment API. If that call fails, the officer can retry from **Claim records** without registering again. **Review** and the reviewer dashboard show only claims with an undecided review request. History and structured claim lookups in reviewer chat include only claims sent for review. Opening one retrieves the paused report. If a legacy checkpoint is missing, the API rebuilds the workflow with the saved recommendation and citations and recalculates coverage and cost.
+
 Registration assigns the next available `CLM-####` without modifying bundled `claims.json`. `claims_data.get_claim()` and `get_all_claims()` adapt registered SQLite rows to the same claim shape as seed JSON. This lets downstream assessment reuse the same claim-loading function.
 
-**Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. Officer queue and reviewer functions operate across records. Rows with no customer ID are not returned by a customer-scoped lookup. These are application-level demo filters only; the user selector is not authentication.
+**Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. These are application-level demo filters only; the user selector is not authentication.
 
 ## 8. Assessment and human-review graph
 
-Assessment is a separate LangGraph compiled in `claims/assessment.py`. The API uses the SQLite `SqliteSaver` in `data/knowledgehub.sqlite`; the same execution ID resumes a paused workflow after process restarts.
+Gemini is the only model-driven agent. Assessment uses three parallel rule-based specialists and a Python report function. It makes zero LLM and embedding calls. The graph is compiled in `claims/assessment_graph.py`. The API uses the SQLite `SqliteSaver` in `data/knowledgehub.sqlite`; the same execution ID resumes a paused workflow after process restarts.
 
 ### Assessment state
 
@@ -210,13 +243,22 @@ Assessment is a separate LangGraph compiled in `claims/assessment.py`. The API u
 |---|---|
 | `claim_id`, `execution_id` | Assessment request |
 | `claim` | `load_claim` from structured claim service |
-| `policy_result` | `check_policy` from deterministic coverage rules |
-| `evidence` | `retrieve_evidence` from filtered corpus or offline fallback |
-| `estimate` | `calculate_estimate` from rate-card JSON |
-| `report`, `review_request` | `prepare_report` |
+| `policy_result` | `policy_agent` from deterministic coverage rules |
+| `evidence` | `evidence_agent` from local PDFs or saved citations |
+| `estimate` | `estimate_agent` from rate-card JSON |
+| `issues` | `validate_results` after each parallel round |
+| `report`, `review_request` | `prepare_report` marks the report incomplete if issues remain |
 | `reviewer_input` | Value supplied to LangGraph `interrupt()` on resume |
 | `reviewer_decision`, `audit` | `apply_human_decision` and SQLite review ledger |
-| `status`, `events` | Each stage; events use a fixed safe event vocabulary |
+| `status`, `events` | The report records parallel checks in a fixed display order |
+
+### Failure handling
+
+Each specialist checks its own inputs. Missing fields skip only the affected specialist. The graph records zero attempts for a skipped check. For example, missing severity leaves the estimate unavailable while policy and evidence checks can still succeed.
+
+The graph allows two retries after the first attempt for timeouts, connection errors and transient service failures. Each attempt has five seconds. Each branch stores its attempt count in state. The graph has a separate limit of 16 steps per invocation. The human pause has no deadline.
+
+Only read-only checks run in background threads. A timeout stops waiting and discards late results. The thread can continue until its work returns. A process-wide cap of 12 simultaneous checks bounds resource use. Report creation and decision writes stay outside the retry loop.
 
 ### Node-by-node flow
 
@@ -225,19 +267,25 @@ flowchart TD
     S((START)) --> Load["load_claim\nseed JSON or registered SQLite claim"]
     Load --> Found{"claim found?"}
     Found -->|no| Stop((END: failed))
-    Found -->|yes| Policy["check_policy\npolicy period + coverage rules"]
-    Policy --> Evidence["retrieve_evidence\npolicy/SOP passages"]
-    Evidence --> Estimate["calculate_estimate\nrate card"]
-    Estimate --> Report["prepare_report\nroute + citations + idempotent request"]
-    Report --> Pause["await_human_review\nLangGraph interrupt/checkpoint"]
+    Found -->|yes| Dispatch[Select checks]
+    Dispatch --> Policy[Policy agent]
+    Dispatch --> Evidence[Evidence agent]
+    Dispatch --> Estimate[Estimate agent]
+    Policy --> Check{Validate results}
+    Evidence --> Check
+    Estimate --> Check
+    Check -->|Retry transient failures only| Dispatch
+    Check -->|All checks passed| Report[Prepare report]
+    Check -->|Inputs missing or check unavailable| Report
+    Report --> Pause[Human review]
     Pause -->|resume with reviewer input| Decision["apply_human_decision\nvalidate + append audit decision"]
     Decision --> Finish((END))
 ```
 
 1. `load_claim` looks up one claim; unknown IDs take a controlled failed path.
-2. `check_policy` applies deterministic dates, policy type and exclusions.
-3. `retrieve_evidence` searches policy/SOP passages as a claims officer; if the API key is absent or the Chroma index is empty, it falls back to local synthetic PDFs.
-4. `calculate_estimate` applies parts, labour, severity multiplier and tax from the rate card.
+2. `policy_agent` applies deterministic dates, policy type and exclusions.
+3. `evidence_agent` uses local BM25 search on policy and SOP pages or reuses the original review citations.
+4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
 5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, evidence gaps, estimate and citations, then creates an idempotent review request. The recommendation is `preliminary_only`, not a decision.
 6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.
 7. FastAPI verifies the review ID matches that paused thread, validates branch-specific fields, and invokes `Command(resume=...)`.
