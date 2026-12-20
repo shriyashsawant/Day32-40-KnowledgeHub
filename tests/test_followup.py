@@ -10,11 +10,14 @@ from knowledge_hub.data.chat_history import load_messages
 from knowledge_hub.data.claim_intake import assign_customer, register_submission, submit_claim
 from knowledge_hub.data.claim_timeline import customer_response, timeline
 from knowledge_hub.data.reviews import create_review_request, record_review_decision
+from conftest import logged_in_app
 
 
 def test_followup_and_confirmed_reassessment(monkeypatch):
     monkeypatch.setattr(cases, "graph", build_assessment_graph())
     client = TestClient(api.app)
+    token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
     number = submit_claim(
         "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
         "A bumper was damaged outside the house.", 28000,
@@ -33,7 +36,7 @@ def test_followup_and_confirmed_reassessment(monkeypatch):
         customer_response(claim, review, other, "Wrong person")
     with pytest.raises(ValueError):
         timeline(claim, customer_id=other)
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    app = logged_in_app("customer")
     app.main.text_area[0].set_value("City Garage").run()
     app.main.button[-1].click().run()
     assert not app.exception
@@ -46,9 +49,9 @@ def test_followup_and_confirmed_reassessment(monkeypatch):
     with pytest.raises(ValueError):
         customer_response(claim, review, owner, "Duplicate")
     path = f"/claims/{claim}/preliminary-assessment"
-    assert client.post(path, json={}).status_code == 409
-    assert client.post(path, json={"previous_review_id": review+1}).status_code == 409
-    assert client.post(path, json={"previous_review_id": review}).status_code == 200
+    assert client.post(path, json={}, headers=headers).status_code == 409
+    assert client.post(path, json={"previous_review_id": review+1}, headers=headers).status_code == 409
+    assert client.post(path, json={"previous_review_id": review}, headers=headers).status_code == 200
     assert dashboard_records("claims_reviewer", "")[0]["Claim"] == claim
     assert timeline(claim)[1] != review
 
@@ -80,7 +83,7 @@ def test_chat_retry_button_after_api_outage(monkeypatch):
         raise urllib.error.URLError("refused")
 
     monkeypatch.setattr(urllib.request, "urlopen", offline)
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    app = logged_in_app("claims_officer")
     app.sidebar.radio[0].set_value("Chat").run()
     app.main.button[0].click().run()
     assert "Cannot reach KnowledgeHub" in app.error[0].value

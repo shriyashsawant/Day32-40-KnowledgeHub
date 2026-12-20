@@ -2,11 +2,12 @@
 
 from fastapi import FastAPI
 
-from knowledge_hub.api import assistant, cases
+from knowledge_hub.api import assistant, auth, cases
 from knowledge_hub.config.settings import CHROMA_PATH, PROJECT_ROOT
 from knowledge_hub.schemas import HealthResponse
 
 app = FastAPI(title="KnowledgeHub Demo", version="0.1.0")
+app.include_router(auth.router)
 app.include_router(assistant.router)
 app.include_router(cases.router)
 

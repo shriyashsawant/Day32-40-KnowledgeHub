@@ -3,11 +3,12 @@
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path
 from langgraph.types import Command
 
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.claims.checkpoints import get_checkpointer
+from knowledge_hub.api.auth import require_roles
 from knowledge_hub.data.reviews import (
     ReviewAlreadyDecided,
     review_audit_for_claim,
@@ -30,7 +31,11 @@ graph = build_assessment_graph(checkpointer=get_checkpointer())
 
 
 @router.post("/claims/{claim_id}/preliminary-assessment", response_model=AssessmentResponse)
-def preliminary_assessment(claim_id: ClaimId, request: AssessmentRequest) -> AssessmentResponse:
+def preliminary_assessment(
+    claim_id: ClaimId,
+    request: AssessmentRequest,
+    _user: dict = Depends(require_roles("claims_officer", "claims_reviewer")),
+) -> AssessmentResponse:
     """Run the assessment graph and pause at the human-review interrupt."""
     # A unique thread lets the reviewer continue the same assessment later.
     execution_id = request.execution_id or str(uuid4())
@@ -85,7 +90,11 @@ def preliminary_assessment(claim_id: ClaimId, request: AssessmentRequest) -> Ass
 
 
 @router.post("/reviews/{review_id}/decision", response_model=ReviewDecisionResponse)
-def submit_review_decision(review_id: int, request: ReviewDecisionRequest) -> ReviewDecisionResponse:
+def submit_review_decision(
+    review_id: int,
+    request: ReviewDecisionRequest,
+    user: dict = Depends(require_roles("claims_reviewer")),
+) -> ReviewDecisionResponse:
     """Resume the same saved graph thread with one validated reviewer choice."""
     config = {"configurable": {"thread_id": request.execution_id}}
     # Check the review ID before resuming a saved workflow.
@@ -100,6 +109,7 @@ def submit_review_decision(review_id: int, request: ReviewDecisionRequest) -> Re
             },
         )
     decision = request.model_dump(exclude={"execution_id"})
+    decision["reviewer_id"] = user["username"]
     try:
         validate_decision(**decision)
         state = graph.invoke(Command(resume=decision), config)
@@ -118,7 +128,10 @@ def submit_review_decision(review_id: int, request: ReviewDecisionRequest) -> Re
 
 
 @router.get("/cases/{claim_id}/audit", response_model=CaseAuditResponse)
-def case_audit(claim_id: ClaimId) -> CaseAuditResponse:
+def case_audit(
+    claim_id: ClaimId,
+    _user: dict = Depends(require_roles("claims_officer", "claims_reviewer")),
+) -> CaseAuditResponse:
     """Review request and decision timeline for a synthetic case ID."""
     # Reading the audit does not restart the assessment.
     return CaseAuditResponse(**review_audit_for_claim(claim_id))

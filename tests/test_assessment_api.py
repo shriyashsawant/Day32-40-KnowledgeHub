@@ -80,8 +80,15 @@ def test_local_api_pause_resume_and_case_audit(monkeypatch):
 
     monkeypatch.setattr("knowledge_hub.api.cases.graph", build_assessment_graph())
     client = TestClient(api.app)
+    officer_headers = {"Authorization": "Bearer " + client.post(
+        "/auth/login", json={"username": "officer", "password": "officer"}
+    ).json()["access_token"]}
+    reviewer_headers = {"Authorization": "Bearer " + client.post(
+        "/auth/login", json={"username": "reviewer", "password": "reviewer"}
+    ).json()["access_token"]}
     started = client.post(
-        "/claims/CLM-1004/preliminary-assessment", json={"execution_id": "api-test-run"}
+        "/claims/CLM-1004/preliminary-assessment", json={"execution_id": "api-test-run"},
+        headers=officer_headers,
     )
     assert started.status_code == 200
     payload = started.json()
@@ -96,12 +103,13 @@ def test_local_api_pause_resume_and_case_audit(monkeypatch):
             "reason": "Request close inspection.",
             "new_recommendation": "Proceed after inspection",
         },
+        headers=reviewer_headers,
     )
     assert decided.status_code == 200
     assert decided.json()["status"] == "overridden_for_progression"
-    audit = client.get("/cases/CLM-1004/audit")
+    audit = client.get("/cases/CLM-1004/audit", headers=reviewer_headers)
     assert audit.status_code == 200
-    assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer-api"
+    assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer"
 
 
 def test_chat_api_greeting_uses_agent(monkeypatch):
@@ -115,7 +123,10 @@ def test_chat_api_greeting_uses_agent(monkeypatch):
     model = Mock()
     model.bind_tools.return_value.invoke.return_value = AIMessage(content="Hello from Gemini")
     monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
-    response = TestClient(app).post("/chat", json={"question": "hi", "role": "claims_officer"})
+    client = TestClient(app)
+    access_token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    response = client.post("/chat", json={"question": "hi", "role": "claims_officer"},
+                           headers={"Authorization": f"Bearer {access_token}"})
     assert response.status_code == 200
     assert response.json()["route"] == "tool_agent"
     assert "Hello" in response.json()["answer"]
@@ -126,7 +137,10 @@ def test_chat_api_rejects_removed_persona_aliases():
 
     from knowledge_hub.api.api import app
 
-    response = TestClient(app).post("/chat", json={"question": "policy wording?", "role": "auditor"})
+    client = TestClient(app)
+    access_token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    response = client.post("/chat", json={"question": "policy wording?", "role": "auditor"},
+                           headers={"Authorization": f"Bearer {access_token}"})
     assert response.status_code == 422
 
 
@@ -136,6 +150,8 @@ def test_api_routers_keep_the_public_paths():
     paths = app.openapi()["paths"]
     assert {(method, path) for path, methods in paths.items() for method in methods} == {
         ("get", "/health"),
+        ("post", "/auth/login"),
+        ("get", "/auth/me"),
         ("post", "/chat"),
         ("post", "/knowledge/search"),
         ("post", "/claims/{claim_id}/preliminary-assessment"),

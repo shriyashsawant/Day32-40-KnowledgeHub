@@ -13,6 +13,7 @@ from frontend.ui.claims import render_claims_page
 from frontend.ui.history import render_history_page
 from frontend.ui.intake import render_file_claim_page, render_intake_page
 from frontend.ui.review import render_review_page
+from frontend.ui.client import login
 
 
 def allowed_groups_for_user(user_id: str) -> list[str]:
@@ -31,28 +32,43 @@ def main() -> None:
     st.set_page_config(page_title="KnowledgeHub · Motor claims", page_icon=":material/shield:", layout="wide")
     st.html(Path(__file__).parent / "ui" / "theme.css")
 
+    if not st.session_state.get("access_token") or not st.session_state.get("auth_user"):
+        st.title("KnowledgeHub sign in")
+        st.caption("Sign in to open your claims workspace.")
+        with st.form("login_form"):
+            username = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            submitted = st.form_submit_button("Sign in", type="primary")
+        if submitted:
+            try:
+                signed_in = login(username.strip(), password)
+                st.session_state["access_token"] = signed_in["access_token"]
+                st.session_state["auth_user"] = {
+                    "username": signed_in["username"],
+                    "role": signed_in["role"],
+                }
+                st.rerun()
+            except RuntimeError as error:
+                st.error(str(error))
+        st.info("Demo accounts: officer/officer, reviewer/reviewer, customer/customer")
+        return
+
+    auth_user = st.session_state["auth_user"]
+    role = auth_user["role"]
+    username = auth_user["username"]
+
     with st.sidebar:
         st.html('<div class="kh-logo"><i><b></b><b></b><b></b></i>KnowledgeHub</div>')
-        role = st.selectbox(
-            "Role",
-            ["customer", "claims_officer", "claims_reviewer"],
-            index=0,
-            format_func=lambda selected_role: {
-                "customer": "Customer",
-                "claims_officer": "Claims Officer",
-                "claims_reviewer": "Claims Reviewer",
-            }[selected_role],
-            help="Choose a demo persona",
-        )
+        st.write(f"Signed in: **{username}**")
         if role == "customer":
             customer_id = st.selectbox(
                 "Customer user ID",
                 CUSTOMERS,
-                help="Demo identity selector; it is not a login or authentication mechanism.",
+                help="Choose a fictional customer profile for this demo.",
             )
         else:
             customer_id = ""
-        user_id = customer_id if role == "customer" else role
+        user_id = customer_id if role == "customer" else username
         active_identity = f"{role}:{user_id}"
         if st.session_state.get("active_identity") != active_identity:
             for key in ("pending_review", "last_decision", "decision_notice", "selected_request",
@@ -70,7 +86,11 @@ def main() -> None:
         }[role]
         page = st.radio("Workspace", pages, key="navigation")
         st.divider()
-        st.caption("Training workspace · Fictional data only. Role selection does not verify identity.")
+        st.caption("Training workspace · Fictional data only.")
+        if st.button("Sign out"):
+            for key in list(st.session_state.keys()):
+                del st.session_state[key]
+            st.rerun()
         with st.expander("Session details"):
             st.caption(session_id)
             st.caption("Groups · " + ", ".join(allowed_groups_for_user(role)))

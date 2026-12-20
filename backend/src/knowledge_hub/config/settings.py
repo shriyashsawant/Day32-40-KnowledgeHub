@@ -27,4 +27,13 @@ CHUNKING_STRATEGY = os.getenv("CHUNKING_STRATEGY", "recursive")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "700"))
 # Read overlap and convert it to an integer.
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "100"))
-
+# Demo credentials can be overridden in the local .env file.
+OFFICER_USERNAME = os.getenv("OFFICER_USERNAME", "officer")
+OFFICER_PASSWORD = os.getenv("OFFICER_PASSWORD", "officer")
+REVIEWER_USERNAME = os.getenv("REVIEWER_USERNAME", "reviewer")
+REVIEWER_PASSWORD = os.getenv("REVIEWER_PASSWORD", "reviewer")
+CUSTOMER_USERNAME = os.getenv("CUSTOMER_USERNAME", "customer")
+CUSTOMER_PASSWORD = os.getenv("CUSTOMER_PASSWORD", "customer")
+# Replace this development default before exposing the API outside localhost.
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "knowledgehub-local-demo-secret-change-me")
+JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "480"))

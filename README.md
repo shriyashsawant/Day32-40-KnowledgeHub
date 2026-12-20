@@ -16,6 +16,9 @@ export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 ## Run locally
 
 Set `GOOGLE_API_KEY` in your environment or local `.env` for chat. Build the PDF index once for document search.
+Sign in with `officer` / `officer`, `reviewer` / `reviewer`, or `customer` / `customer`.
+The API issues an eight-hour JWT after login and checks it on chat, search, assessment,
+review, and audit requests. The reviewer account alone can submit review decisions.
 
 ```bash
 . .venv/bin/activate
@@ -81,4 +84,4 @@ The standalone `retrieve/rag.py` serves the CLI and evaluation. The live chat en
 
 To update the presentation, edit [client_overview.html](docs/client_overview.html) and print it to PDF in Chrome at 100% scale with background graphics enabled and browser headers and footers disabled.
 
-The local API has no authentication. Do not expose it publicly or use it with real claims or personal data.
+This is basic demo authentication, not production identity management: the default passwords and JWT secret are for local training only. Change them in `.env` before sharing the app, keep the API behind HTTPS, and use fictional data only. Customer profile selection remains a demo selector rather than a verified identity.

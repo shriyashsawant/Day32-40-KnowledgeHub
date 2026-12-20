@@ -6,31 +6,30 @@ from streamlit.testing.v1 import AppTest
 from knowledge_hub.api import api, cases
 from knowledge_hub.claims import assessment_graph as assessment
 from frontend.ui import review
+from conftest import logged_in_app
 
 
 def test_pages_and_review(monkeypatch):
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     client = TestClient(api.app)
+    officer_token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    reviewer_token = client.post("/auth/login", json={"username": "reviewer", "password": "reviewer"}).json()["access_token"]
 
     def post(path, data):
-        response = client.post(path, json=data)
+        token = reviewer_token if path.startswith("/reviews/") else officer_token
+        response = client.post(path, json=data, headers={"Authorization": f"Bearer {token}"})
         response.raise_for_status()
         return response.json()
 
     monkeypatch.setattr(review, "post", post)
     post("/claims/CLM-1001/preliminary-assessment", {})
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    app = logged_in_app("claims_reviewer")
     assert not app.exception
-    for role, pages in [
-        ("customer", ["File a claim"]),
-        ("claims_officer", ["Pending requests", "Claim records"]),
-        ("claims_reviewer", ["History", "Review"]),
-    ]:
-        app.sidebar.selectbox[0].select(role).run()
-        for page in pages:
-            app.sidebar.radio[0].set_value(page).run()
-            assert not app.exception
-            assert not app.error
+    for page in ["History", "Review"]:
+        app.sidebar.radio[0].set_value(page).run()
+        assert not app.exception
+        assert not app.error
+    app.sidebar.radio[0].set_value("Review").run()
 
     app.main.button[0].click().run()
     pending = app.session_state["pending_review"]
@@ -51,9 +50,10 @@ def test_pages_and_review(monkeypatch):
             "decision": "approve",
             "reason": "Second decision attempt.",
         },
+        headers={"Authorization": f"Bearer {reviewer_token}"},
     )
     assert replay.status_code == 409
-    history = client.get("/cases/CLM-1001/audit").json()
+    history = client.get("/cases/CLM-1001/audit", headers={"Authorization": f"Bearer {reviewer_token}"}).json()
     assert len(history["reviews"][0]["decisions"]) == 1
 
 
@@ -62,9 +62,12 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
     from knowledge_hub.data.reviews import pending_reviews
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     api_client = TestClient(api.app)
+    officer_token = api_client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    reviewer_token = api_client.post("/auth/login", json={"username": "reviewer", "password": "reviewer"}).json()["access_token"]
 
     def post(path, data):
-        response = api_client.post(path, json=data)
+        token = reviewer_token if path.startswith("/reviews/") else officer_token
+        response = api_client.post(path, json=data, headers={"Authorization": f"Bearer {token}"})
         response.raise_for_status()
         return response.json()
 
@@ -78,8 +81,7 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
         ["policy_schedule", "damage_photos"],
     )
     request_id = f"SUB-{request['id']:05d}"
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
-    app.sidebar.selectbox[0].select("claims_officer").run()
+    app = logged_in_app("claims_officer")
     app.sidebar.radio[0].set_value("Pending requests").run()
     app.main.text_area[0].set_value("Checked policy and photos.")
     app.main.checkbox[0].check()
@@ -95,8 +97,7 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
     assert "awaiting reviewer" in app.main.info[0].value
 
     # A different browser can open the original report and record the decision.
-    reviewer = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
-    reviewer.sidebar.selectbox[0].select("claims_reviewer").run()
+    reviewer = logged_in_app("claims_reviewer")
     reviewer.sidebar.radio[0].set_value("Review").run()
     assert reviewer.main.selectbox[0].value == claim_id
     reviewer.main.button[0].click().run()
@@ -116,13 +117,14 @@ def test_officer_retries_assessment_after_registration_when_api_unavailable(monk
 
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     api_client = TestClient(api.app)
+    officer_token = api_client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
     calls = []
 
     def post(path, data):
         calls.append(path)
         if len(calls) == 1:
             raise RuntimeError("API unavailable")
-        response = api_client.post(path, json=data)
+        response = api_client.post(path, json=data, headers={"Authorization": f"Bearer {officer_token}"})
         response.raise_for_status()
         return response.json()
 
@@ -132,8 +134,7 @@ def test_officer_retries_assessment_after_registration_when_api_unavailable(monk
         "Front bumper damaged in a parking collision.", 28000,
         ["policy_schedule", "damage_photos"],
     )
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
-    app.sidebar.selectbox[0].select("claims_officer").run()
+    app = logged_in_app("claims_officer")
     app.sidebar.radio[0].set_value("Pending requests").run()
     app.main.text_area[0].set_value("Checked evidence.")
     app.main.checkbox[0].check()
@@ -175,16 +176,16 @@ def test_overview_keeps_submissions_scoped_and_counts_registered_claim_once():
 
 
 def test_dashboard_action_opens_correct_screen():
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    app = logged_in_app("customer")
     assert app.main.header[0].value == "My claims"
     app.main.button[0].click().run()
     assert app.main.header[0].value == "File a claim"
-    app.sidebar.selectbox[0].select("claims_officer").run()
-    assert app.main.header[0].value == "Claims overview"
-    assert app.main.dataframe
-    app.main.button[0].click().run()
-    assert app.main.header[0].value == "Pending requests"
-    assert not app.exception
+    officer = logged_in_app("claims_officer")
+    assert officer.main.header[0].value == "Claims overview"
+    assert officer.main.dataframe
+    officer.main.button[0].click().run()
+    assert officer.main.header[0].value == "Pending requests"
+    assert not officer.exception
 
 
 def test_reviewer_sees_only_forwarded_claims(monkeypatch):
@@ -193,12 +194,13 @@ def test_reviewer_sees_only_forwarded_claims(monkeypatch):
 
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     client = TestClient(api.app)
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
-    app.sidebar.selectbox[0].select("claims_reviewer").run()
+    officer_token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    app = logged_in_app("claims_reviewer")
     assert not app.main.dataframe
     app.sidebar.radio[0].set_value("Review").run()
     assert not app.main.selectbox and not app.main.button
-    client.post("/claims/CLM-1004/preliminary-assessment", json={}).raise_for_status()
+    client.post("/claims/CLM-1004/preliminary-assessment", json={},
+                headers={"Authorization": f"Bearer {officer_token}"}).raise_for_status()
     app.run()
     assert not app.exception
     assert app.main.selectbox[0].options == ["CLM-1004"]
@@ -214,7 +216,7 @@ def test_reviewer_sees_only_forwarded_claims(monkeypatch):
 def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form():
     from knowledge_hub.data.claim_intake import list_submissions
 
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    app = logged_in_app("customer")
     app.sidebar.radio[0].set_value("File a claim").run()
     app.main.text_area[0].set_value("The vehicle was damaged during a parking incident.")
     app.main.button[0].click().run()
@@ -223,21 +225,21 @@ def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form():
     assert app.main.button[0].label == "Start another request"
     original = list_submissions()[0]["id"]
 
-    app.sidebar.selectbox[0].select("claims_officer").run()
-    app.sidebar.radio[0].set_value("Pending requests").run()
-    assert not app.main.checkbox
-    assert app.main.radio[0].value == "needs_information"
-    app.main.text_area[0].set_value("Please supply missing photos.")
-    app.main.button[0].click().run()
-    assert not app.exception
+    officer = logged_in_app("claims_officer")
+    officer.sidebar.radio[0].set_value("Pending requests").run()
+    assert not officer.main.checkbox
+    assert officer.main.radio[0].value == "needs_information"
+    officer.main.text_area[0].set_value("Please supply missing photos.")
+    officer.main.button[0].click().run()
+    assert not officer.exception
     assert len(list_submissions("needs_information")) == 1
 
-    app.sidebar.selectbox[0].select("customer").run()
-    app.sidebar.radio[0].set_value("File a claim").run()
-    app.main.selectbox[0].select(original).run()
-    assert app.main.button[0].label == "Update and resubmit"
-    app.main.button[0].click().run()
-    assert not app.exception
+    customer = logged_in_app("customer")
+    customer.sidebar.radio[0].set_value("File a claim").run()
+    customer.main.selectbox[0].select(original).run()
+    assert customer.main.button[0].label == "Update and resubmit"
+    customer.main.button[0].click().run()
+    assert not customer.exception
     assert not app.main.text_area
     assert len(list_submissions()) == 1
     assert list_submissions("submitted")[0]["id"] == original

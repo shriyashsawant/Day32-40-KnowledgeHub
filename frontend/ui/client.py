@@ -5,18 +5,30 @@ import os
 import urllib.error
 import urllib.request
 
+import streamlit as st
 
-def post(path: str, payload: dict) -> dict:
+
+def post(path: str, payload: dict, *, authenticated: bool = True) -> dict:
     """Send JSON to FastAPI and show a short message when the service fails."""
     base = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/")
+    headers = {"Content-Type": "application/json"}
+    token = st.session_state.get("access_token") if authenticated else None
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     request = urllib.request.Request(
         base + path, data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"}, method="POST",
+        headers=headers, method="POST",
     )
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code == 401:
+            if path == "/auth/login":
+                raise RuntimeError("Incorrect username or password.") from error
+            st.session_state.pop("access_token", None)
+            st.session_state.pop("auth_user", None)
+            raise RuntimeError("Your session expired. Please sign in again.") from error
         if error.code == 409:
             raise RuntimeError("This record changed. Refresh the page and check its current status.") from error
         if error.code == 422:
@@ -26,6 +38,11 @@ def post(path: str, payload: dict) -> dict:
         if isinstance(getattr(error, "reason", error), TimeoutError):
             raise RuntimeError("The service took too long. Refresh to check the result before retrying.") from error
         raise RuntimeError("Cannot reach KnowledgeHub. Check the API is running and retry.") from error
+
+
+def login(username: str, password: str) -> dict:
+    """Exchange username and password for a signed API token."""
+    return post("/auth/login", {"username": username, "password": password}, authenticated=False)
 
 
 def run_rag_agent(question: str, role: str, customer_id: str, session_id: str, retry_from=None):

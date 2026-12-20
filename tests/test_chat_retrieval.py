@@ -35,13 +35,16 @@ def test_chat_search_uses_real_index_and_saves_citations(tmp_path, monkeypatch):
         AIMessage(content="Review the evidence checklist."),
     ]
     monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
-    response = TestClient(app).post(
+    client = TestClient(app)
+    token = client.post("/auth/login", json={"username": "customer", "password": "customer"}).json()["access_token"]
+    response = client.post(
         "/chat",
         json={
             "role": "customer",
             "customer_id": "customer-1001",
             "question": "What photos do I need?",
         },
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.is_success
     result = response.json()

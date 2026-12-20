@@ -9,6 +9,13 @@ from knowledge_hub.chat.chat_tools import build_tools
 from knowledge_hub.data import chat_history
 
 
+def auth_headers(role="claims_officer"):
+    username = {"claims_officer": "officer", "claims_reviewer": "reviewer", "customer": "customer"}[role]
+    client = TestClient(app)
+    token = client.post("/auth/login", json={"username": username, "password": username}).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 @pytest.mark.parametrize(
     "question",
     [
@@ -26,7 +33,7 @@ def test_all_questions_reach_gemini_and_are_saved_once(question, monkeypatch):
     model = Mock()
     model.bind_tools.return_value.invoke.return_value = AIMessage(content="Model reply")
     monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
-    response = TestClient(app).post("/chat", json={"question": question})
+    response = TestClient(app).post("/chat", json={"question": question}, headers=auth_headers())
     assert response.status_code == 200
     assert response.json()["route"] == "tool_agent"
     model.bind_tools.return_value.invoke.assert_called_once()
@@ -40,7 +47,8 @@ def test_full_history_including_repeated_question(monkeypatch):
     monkeypatch.setattr("knowledge_hub.chat.chat_agent.ChatGoogleGenerativeAI", lambda **kwargs: model)
     client = TestClient(app)
     for i in range(13):
-        assert client.post("/chat", json={"session_id": "thread", "question": "again"}).is_success
+        assert client.post("/chat", json={"session_id": "thread", "question": "again"},
+                           headers=auth_headers()).is_success
     messages = model.bind_tools.return_value.invoke.call_args.args[0]
     assert [m.content for m in messages[1:]] == ["again", "Reply"] * 12 + ["again"]
     assert len(chat_history.load_messages("thread")) == 26
@@ -48,7 +56,8 @@ def test_full_history_including_repeated_question(monkeypatch):
 
 def test_wrong_persona_cannot_reuse_chat_session():
     chat_history.save_session("private", "customer-1001")
-    response = TestClient(app).post("/chat", json={"question": "hi", "session_id": "private"})
+    response = TestClient(app).post("/chat", json={"question": "hi", "session_id": "private"},
+                                    headers=auth_headers("customer"))
     assert response.status_code == 403
     assert chat_history.load_messages("private") == []
 

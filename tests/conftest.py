@@ -13,6 +13,17 @@ os.environ["GOOGLE_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 
 
+def logged_in_app(role="customer"):
+    """Create a Streamlit test session with a valid app-level demo identity."""
+    from streamlit.testing.v1 import AppTest
+
+    username = {"customer": "customer", "claims_officer": "officer", "claims_reviewer": "reviewer"}[role]
+    app = AppTest.from_file("../frontend/app.py", default_timeout=15)
+    app.session_state["access_token"] = "test-token"
+    app.session_state["auth_user"] = {"username": username, "role": role}
+    return app.run()
+
+
 @pytest.fixture(autouse=True)
 def isolated_database(tmp_path):
     from knowledge_hub.data.database import Base, SessionLocal, engine

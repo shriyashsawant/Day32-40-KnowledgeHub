@@ -1,6 +1,6 @@
 # KnowledgeHub architecture and end-to-end data flow
 
-KnowledgeHub uses synthetic claims for training. The role selector does not authenticate users. Keep the API local and use fictional data only.
+KnowledgeHub uses synthetic claims for training. A basic username/password login issues JWTs for API requests. Keep the API local and use fictional data only.
 
 ## 1. System at a glance
 
@@ -47,6 +47,7 @@ flowchart TD
 | `backend/src/knowledge_hub/chat/chat_graph.py` | Agent and tool nodes, conditional routing |
 | `backend/src/knowledge_hub/chat/chat_tools.py` | Tool descriptions and access scope |
 | `backend/src/knowledge_hub/api/api.py` | FastAPI setup and health check |
+| `backend/src/knowledge_hub/api/auth.py` | Demo login, signed JWT creation, and role checks |
 | `backend/src/knowledge_hub/api/assistant.py` | Chat and knowledge search endpoints |
 | `backend/src/knowledge_hub/api/cases.py` | Assessment, review and audit endpoints with SQLite checkpoints |
 | `backend/src/knowledge_hub/chat/chat_agent.py` | Prepare messages, run Gemini and collect citations |
@@ -91,6 +92,11 @@ flowchart TD
 | `CHUNKING_STRATEGY` | `recursive` |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `700` / `100` defaults |
 | `KNOWLEDGEHUB_API_URL` | Streamlit’s API address; defaults to `http://127.0.0.1:8001` |
+| `OFFICER_USERNAME` / `OFFICER_PASSWORD` | Demo officer account; defaults to `officer` / `officer` |
+| `REVIEWER_USERNAME` / `REVIEWER_PASSWORD` | Demo reviewer account; defaults to `reviewer` / `reviewer` |
+| `CUSTOMER_USERNAME` / `CUSTOMER_PASSWORD` | Demo customer account; defaults to `customer` / `customer` |
+| `JWT_SECRET_KEY` | Secret used to sign API access tokens; set a long random value before sharing |
+| `JWT_EXPIRE_MINUTES` | Token lifetime; defaults to 480 minutes |
 
 Start from the repository root:
 
@@ -160,7 +166,7 @@ Assessment always searches local policy and SOP PDFs by keyword. Chat uses the i
 
 ### Request boundary
 
-Streamlit calls `POST /chat` with a question, role, session ID, and (for customer chat) selected demo `customer_id`. FastAPI validates the request and calls `chat_turn()`. The API has no authenticated identity provider; role and customer ID are caller-provided demo context.
+Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Customer chat still includes a selected demo `customer_id`.
 
 Gemini selects tools using the question, previous messages and tool descriptions.
 
@@ -231,7 +237,7 @@ The officer queue sees pending submissions. The UI shows the selected policy’s
 
 Registration assigns the next available `CLM-####` without modifying bundled `claims.json`. `claims_data.get_claim()` and `get_all_claims()` adapt registered SQLite rows to the same claim shape as seed JSON. This lets downstream assessment reuse the same claim-loading function.
 
-**Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. These are application-level demo filters only; the user selector is not authentication.
+**Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity.
 
 ## 8. Assessment and human-review graph
 
@@ -317,11 +323,11 @@ Seed JSON is not edited when a customer claim is registered. The registered row 
 | `POST /reviews/{review_id}/decision` | Validates paused thread and decision, resumes graph, returns status/audit |
 | `GET /cases/{claim_id}/audit` | Returns persisted review request and decision history for a claim |
 
-Duplicate execution IDs and competing decisions can return 409. FastAPI maps validation errors to 422, permissions to 403, unavailable services to 503 and unknown claims/reviews to 404 where handled. Streamlit catches request errors and displays a user-facing message. The API has no authentication or server-verified role/customer identity.
+Duplicate execution IDs and competing decisions can return 409. FastAPI maps validation errors to 422, permissions to 403, missing/expired JWTs to 401, unavailable services to 503 and unknown claims/reviews to 404 where handled. Streamlit catches request errors and displays a user-facing message.
 
 ## 11. Security and operational limits
 
-- The sidebar role and customer ID are selectable demo values. A caller can forge API requests or choose another demo ID. They are not proof of identity.
+- The role comes from the JWT login. The customer ID remains a selectable demo value, so customer ownership is not production-grade identity verification.
 - Customer data filtering in the UI/chat reduces accidental cross-demo display; it does not replace server-side authentication/authorization for production.
 - The review history endpoint and reviewer surfaces are demo-wide; case-level authorization is not implemented.
 - The API should bind to localhost for this training workflow. Do not expose it publicly.

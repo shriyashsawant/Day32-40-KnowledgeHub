@@ -97,14 +97,19 @@ def test_invalid_estimate_is_visible_in_reviewer_screen(monkeypatch):
 
     from frontend.ui import review
     from knowledge_hub.api import api, cases
+    from conftest import logged_in_app
 
     monkeypatch.setattr(assessment, "estimate_agent", Mock(return_value={"ok": True}))
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     client = TestClient(api.app)
-    monkeypatch.setattr(review, "post", lambda path, data: client.post(path, json=data).json())
-    client.post("/claims/CLM-1001/preliminary-assessment", json={}).raise_for_status()
-    app = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
-    app.sidebar.selectbox[0].select("claims_reviewer").run()
+    officer_token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    reviewer_token = client.post("/auth/login", json={"username": "reviewer", "password": "reviewer"}).json()["access_token"]
+    monkeypatch.setattr(review, "post", lambda path, data: client.post(
+        path, json=data, headers={"Authorization": f"Bearer {reviewer_token}"}
+    ).json())
+    client.post("/claims/CLM-1001/preliminary-assessment", json={},
+                headers={"Authorization": f"Bearer {officer_token}"}).raise_for_status()
+    app = logged_in_app("claims_reviewer")
     app.sidebar.radio[0].set_value("Review").run()
     app.main.button[0].click().run()
     assert not app.exception

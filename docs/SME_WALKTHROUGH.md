@@ -37,7 +37,7 @@ For live chat follow the [setup](../README.md#run-locally), select Claims Office
 
 - **Chat** sends every question to Gemini. Ask “How much might it cost to fix CLM-1001?” Gemini can request the estimate tool. Python calculates the amount and Gemini explains it. Open the sources and verify the rate card.
 - **Assessment** loads the claim and runs three checks in parallel. Python combines policy rules, local PDF citations and rate-card costs into one report without calling Gemini. A temporary failure gets up to two retries. The reviewer sees any incomplete checks and their attempt counts. A reviewer can approve the recommendation, override it or request information. LangGraph saves progress so the review can resume. The report summary comes from the claim description. Retrieved pages supply references. The routing function reads coverage and missing evidence.
-- **Scope** is local training. The role selector simulates identity. The API has no authentication. Use fictional data only.
+- **Scope** is local training. Sign in as `officer/officer` or `reviewer/reviewer`; JWTs protect the API routes. The customer profile remains a demo selector. Use fictional data only.
 
 ## Intermediate walkthrough · Where to make a change
 
