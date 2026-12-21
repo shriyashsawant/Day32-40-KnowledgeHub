@@ -3,8 +3,8 @@
 from typing import Any
 
 from knowledge_hub.ingest import vector_store
-from knowledge_hub.retrieve.metadata import permitted_source_types
-from knowledge_hub.retrieve.hybrid_search import hybrid_search
+from knowledge_hub.retrieve.document_filters import permitted_source_types
+from knowledge_hub.retrieve.vector_and_keyword_search import hybrid_search
 
 
 def search_claim_documents(

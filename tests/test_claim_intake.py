@@ -5,7 +5,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.data import claim_intake
-from knowledge_hub.data.claims_data import get_all_claims, get_claim
+from knowledge_hub.data.claim_and_policy_records import get_all_claims, get_claim
 
 
 def _submit_sample():

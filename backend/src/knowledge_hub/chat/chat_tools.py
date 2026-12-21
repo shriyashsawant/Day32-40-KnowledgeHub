@@ -2,12 +2,12 @@
 
 from langchain_core.tools import tool
 
-from knowledge_hub.claims.claims_service import lookup_policy_coverage
-from knowledge_hub.claims.estimates import calculate_estimate
-from knowledge_hub.data.claims_data import get_all_claims, get_claim, get_policy, policy_document_ids, registered_policy_numbers
-from knowledge_hub.data.reviews import latest_review_statuses, reviewed_claim_ids
+from knowledge_hub.claims.coverage_rules import lookup_policy_coverage
+from knowledge_hub.claims.repair_estimates import calculate_estimate
+from knowledge_hub.data.claim_and_policy_records import get_all_claims, get_claim, get_policy, policy_document_ids, registered_policy_numbers
+from knowledge_hub.data.review_records import latest_review_statuses, reviewed_claim_ids
 from knowledge_hub.retrieve.offline_pdf_search import search_synthetic_pack
-from knowledge_hub.retrieve.claims_rag import search_claim_documents
+from knowledge_hub.retrieve.claim_document_search import search_claim_documents
 
 
 def _normalize(value: str) -> str:

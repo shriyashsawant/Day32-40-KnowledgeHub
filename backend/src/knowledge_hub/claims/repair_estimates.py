@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from knowledge_hub.data.claims_data import load_json
+from knowledge_hub.data.claim_and_policy_records import load_json
 
 
 def calculate_estimate(damage_type: str, vehicle_type: str, severity: str) -> dict[str, Any]:

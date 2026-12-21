@@ -8,11 +8,11 @@ from knowledge_hub.data.claim_intake import CUSTOMERS
 
 from frontend.ui.dashboard import render_dashboard
 from frontend.ui.chat import render_chat_page
-from frontend.ui.claims import render_claims_page
+from frontend.ui.claim_records import render_claims_page
 from frontend.ui.history import render_history_page
-from frontend.ui.intake import render_file_claim_page, render_intake_page
-from frontend.ui.review import render_review_page
-from frontend.ui.client import login
+from frontend.ui.claim_intake_page import render_file_claim_page, render_intake_page
+from frontend.ui.review_queue import render_review_page
+from frontend.ui.api_client import login
 from knowledge_hub.api.auth import token_identity
 
 

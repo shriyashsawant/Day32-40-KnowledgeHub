@@ -1,8 +1,8 @@
 import streamlit as st
-from frontend.ui.timeline import show_timeline
+from frontend.ui.claim_timeline import show_timeline
 
 from knowledge_hub.data.chat_history import list_sessions as list_chat_sessions
-from knowledge_hub.data.reviews import review_audit_for_claim, reviewed_claim_ids
+from knowledge_hub.data.review_records import review_audit_for_claim, reviewed_claim_ids
 
 
 def render_history_page(user_id: str) -> None:

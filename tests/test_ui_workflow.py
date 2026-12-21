@@ -3,9 +3,9 @@
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
-from knowledge_hub.api import api, cases
+from knowledge_hub.api import api, claim_routes as cases
 from knowledge_hub.claims import assessment_graph as assessment
-from frontend.ui import review
+from frontend.ui import review_queue as review
 from conftest import logged_in_app
 
 
@@ -58,8 +58,8 @@ def test_pages_and_review(monkeypatch):
 
 
 def test_officer_can_trace_request_to_claim(monkeypatch):
-    from frontend.ui import client
-    from knowledge_hub.data.reviews import pending_reviews
+    from frontend.ui import api_client as client
+    from knowledge_hub.data.review_records import pending_reviews
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     api_client = TestClient(api.app)
     officer_token = api_client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
@@ -111,9 +111,9 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
 
 
 def test_officer_retries_assessment_after_registration_when_api_unavailable(monkeypatch):
-    from frontend.ui import client
+    from frontend.ui import api_client as client
     from knowledge_hub.data.claim_intake import submit_claim, list_submissions
-    from knowledge_hub.data.reviews import pending_reviews
+    from knowledge_hub.data.review_records import pending_reviews
 
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())
     api_client = TestClient(api.app)

@@ -44,11 +44,11 @@ For live chat follow the [setup](../README.md#run-locally), sign in as the claim
 | Change | Start here | Prove it worked |
 |---|---|---|
 | Policy wording or procedure | Update the synthetic PDF, matching text and manifest as needed. Rebuild with `python -m backend.scripts.ingest_claims_pack`. | Ask the photo question and inspect the returned page. |
-| Coverage condition | Edit `lookup_policy_coverage` in [claims_service.py](../backend/src/knowledge_hub/claims/claims_service.py). JSON supplies rule reasons, Python chooses the rule. | Test the last active date and the following day in `tests/test_claims_service.py`. |
+| Coverage condition | Edit `lookup_policy_coverage` in [coverage_rules.py](../backend/src/knowledge_hub/claims/coverage_rules.py). JSON supplies rule reasons, Python chooses the rule. | Test the last active date and the following day in `tests/test_claims_service.py`. |
 | Repair price | Change a value in [rate_card.json](../data/KnowledgeHub_Synthetic_Data_Pack/structured_data/rate_card.json). | Recalculate parts, labour and tax by hand. Compare the demo and update expected amounts only after verification. |
 | Required evidence | Review `route_claim` in [assessment_nodes.py](../backend/src/knowledge_hub/claims/assessment_nodes.py) and the checklist in [intake_rules.py](../backend/src/knowledge_hub/data/intake_rules.py). | Compare CLM-1001 and CLM-1003, then run the scenario tests. |
 | Tool choice or wording | Read the [prompt](../backend/src/knowledge_hub/chat/chat_prompt.py), [tool descriptions](../backend/src/knowledge_hub/chat/chat_tools.py) and [graph](../backend/src/knowledge_hub/chat/chat_graph.py). | Compare a greeting with a claim-specific question. |
-| Search ranking | Inspect [hybrid_search.py](../backend/src/knowledge_hub/retrieve/hybrid_search.py). Chroma matches meaning, BM25 matches words, and reciprocal rank fusion combines the two rankings. | Compare the same questions and roles before and after. Check historical claims remain reviewer-only. |
+| Search ranking | Inspect [vector_and_keyword_search.py](../backend/src/knowledge_hub/retrieve/vector_and_keyword_search.py). Chroma matches meaning, BM25 matches words, and reciprocal rank fusion combines the two rankings. | Compare the same questions and roles before and after. Check historical claims remain reviewer-only. |
 
 **Worked change exercise.** In a local copy, change only the severity of CLM-1001 from minor to moderate. Predict which fields will change. Rerun the demo. The rate multiplier changes, while policy dates, coverage rule and evidence stay the same. Restore the original value before running the suite. Structured data changes need no PDF rebuild.
 

@@ -45,7 +45,7 @@ def test_explicit_document_id_wins_without_bypassing_role():
 
 def test_hybrid_generation_uses_claims_evidence_without_a_live_model(monkeypatch):
     from langchain_core.runnables import RunnableLambda
-    from knowledge_hub.retrieve import rag
+    from knowledge_hub.retrieve import standalone_document_qa as rag
     from backend.scripts import evaluate_claims
 
     calls = []
@@ -71,7 +71,7 @@ def test_indexed_search_filters_before_search_and_deduplicates_pages(monkeypatch
     from unittest.mock import Mock
 
     from langchain_core.documents import Document
-    from knowledge_hub.retrieve import claims_rag as search
+    from knowledge_hub.retrieve import claim_document_search as search
 
     store = Mock()
     store.get.return_value = {
@@ -95,7 +95,7 @@ def test_indexed_search_filters_before_search_and_deduplicates_pages(monkeypatch
 def test_rrf_promotes_shared_match_and_keeps_equal_text_from_distinct_sources():
     from unittest.mock import Mock
     from langchain_core.documents import Document
-    from knowledge_hub.retrieve.hybrid_search import hybrid_search
+    from knowledge_hub.retrieve.vector_and_keyword_search import hybrid_search
 
     store = Mock()
     store.get.return_value = {

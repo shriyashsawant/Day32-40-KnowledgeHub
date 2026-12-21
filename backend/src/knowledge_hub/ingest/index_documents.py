@@ -12,7 +12,7 @@ from knowledge_hub.config.settings import (
 )
 from knowledge_hub.ingest.chunking import recursive_chunks, semantic_chunks
 from knowledge_hub.ingest.embeddings import make_embeddings
-from knowledge_hub.ingest.loaders import load_folder
+from knowledge_hub.ingest.document_loaders import load_folder
 from knowledge_hub.ingest.vector_store import CLAIMS_COLLECTION, open_vector_store, replace_collection
 
 

@@ -2,9 +2,9 @@ from datetime import date
 
 import streamlit as st
 
-from frontend.ui.client import send_for_assessment
+from frontend.ui.api_client import send_for_assessment
 from knowledge_hub.claims import lookup_policy_coverage
-from knowledge_hub.data.claims_data import get_policy, list_policy_numbers, load_json
+from knowledge_hub.data.claim_and_policy_records import get_policy, list_policy_numbers, load_json
 from knowledge_hub.data.claim_intake import (
     EVIDENCE_OPTIONS,
     list_submissions,

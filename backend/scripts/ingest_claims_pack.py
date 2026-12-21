@@ -6,10 +6,10 @@ from collections import Counter
 from langchain_core.documents import Document
 
 from knowledge_hub.config.settings import CHROMA_PATH, EMBEDDING_MODEL
-from knowledge_hub.data.claims_data import DATA_ROOT, load_json
+from knowledge_hub.data.claim_and_policy_records import DATA_ROOT, load_json
 from knowledge_hub.ingest.chunking import recursive_chunks
 from knowledge_hub.ingest.embeddings import make_embeddings
-from knowledge_hub.ingest.loaders import load_one_file
+from knowledge_hub.ingest.document_loaders import load_one_file
 from knowledge_hub.ingest.vector_store import (
     CLAIMS_COLLECTION,
     open_vector_store,

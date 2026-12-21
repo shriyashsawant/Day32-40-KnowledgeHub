@@ -1,6 +1,6 @@
 import pytest
 
-from knowledge_hub.data.claims_data import get_claim
+from knowledge_hub.data.claim_and_policy_records import get_claim
 from backend.scripts.explain_claim import explain
 
 

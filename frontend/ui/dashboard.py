@@ -4,11 +4,11 @@ from collections import Counter
 from html import escape
 
 import streamlit as st
-from frontend.ui.timeline import customer_history
+from frontend.ui.claim_timeline import customer_history
 
 from knowledge_hub.data.claim_intake import list_submissions
-from knowledge_hub.data.claims_data import get_all_claims
-from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews
+from knowledge_hub.data.claim_and_policy_records import get_all_claims
+from knowledge_hub.data.review_records import latest_review_statuses, pending_reviews
 
 COLORS = ["#087A69", "#367DA9", "#D48824", "#8262B2", "#C45561", "#5F737F", "#53A8B5", "#97633F", "#596AB5", "#91496D"]
 

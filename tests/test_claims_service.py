@@ -2,8 +2,8 @@
 
 import pytest
 
-from knowledge_hub.claims import claims_service
-from knowledge_hub.retrieve import offline_pdf_search as offline, claims_rag as search
+from knowledge_hub.claims import coverage_rules as claims_service
+from knowledge_hub.retrieve import offline_pdf_search as offline, claim_document_search as search
 
 
 def test_claim_lookup_returns_fictional_record():
@@ -64,8 +64,8 @@ def test_engine_diagnostic_allowance_and_source():
 
 
 def test_each_rate_card_total_matches_displayed_charges():
-    from knowledge_hub.claims.estimates import calculate_estimate
-    from knowledge_hub.data.claims_data import load_json
+    from knowledge_hub.claims.repair_estimates import calculate_estimate
+    from knowledge_hub.data.claim_and_policy_records import load_json
 
     card = load_json("structured_data/rate_card.json")
     for damage in card["damage_types"]:

@@ -2,9 +2,9 @@ import json
 
 from langchain_core.messages import ToolMessage
 
-from knowledge_hub.sources import collect_sources
+from knowledge_hub.source_citations import collect_sources
 from knowledge_hub.config.settings import SQLITE_DB_PATH
-from knowledge_hub.sources import source_label
+from knowledge_hub.source_citations import source_label
 
 
 def test_repeated_calls_keep_pages_and_records_in_order():

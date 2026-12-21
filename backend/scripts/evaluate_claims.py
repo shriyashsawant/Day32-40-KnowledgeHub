@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from knowledge_hub.claims import search_claim_documents, search_synthetic_pack
-from knowledge_hub.data.claims_data import load_json
+from knowledge_hub.data.claim_and_policy_records import load_json
 
 TOP_K = 5
 
@@ -56,7 +56,7 @@ def evaluate(role="claims_reviewer", mode="keyword", generate=False):
     questions = load_json("evaluation/rag_golden_questions.json")
     results = []
     if generate:
-        from knowledge_hub.retrieve.rag import build_rag_chain
+        from knowledge_hub.retrieve.standalone_document_qa import build_rag_chain
         from langchain_core.documents import Document
         chain = build_rag_chain()
 

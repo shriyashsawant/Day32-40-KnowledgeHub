@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 
 from knowledge_hub.config.settings import PROJECT_ROOT
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.models import Claim, Policy, Submission
+from knowledge_hub.data.database_models import Claim, Policy, Submission
 
 DATA_ROOT = PROJECT_ROOT / "data" / "KnowledgeHub_Synthetic_Data_Pack"
 

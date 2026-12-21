@@ -45,7 +45,7 @@ def test_reviewer_only_can_submit_review_decisions():
 
 
 def test_reviewer_can_only_open_forwarded_claims(monkeypatch):
-    from knowledge_hub.api import cases
+    from knowledge_hub.api import claim_routes as cases
     from knowledge_hub.claims.assessment_graph import build_assessment_graph
 
     monkeypatch.setattr(cases, "graph", build_assessment_graph())
@@ -69,7 +69,7 @@ def test_reviewer_can_only_open_forwarded_claims(monkeypatch):
 
 def test_streamlit_login_history_and_expiry(monkeypatch):
     from streamlit.testing.v1 import AppTest
-    from frontend.ui import client
+    from frontend.ui import api_client as client
     from knowledge_hub.api import auth
     from knowledge_hub.data.chat_history import save_session
 

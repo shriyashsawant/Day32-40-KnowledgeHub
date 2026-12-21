@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from knowledge_hub.api.auth import current_user
 from knowledge_hub.chat.chat_agent import chat_turn
-from knowledge_hub.retrieve.claims_rag import search_claim_documents
-from knowledge_hub.schemas import (
+from knowledge_hub.retrieve.claim_document_search import search_claim_documents
+from knowledge_hub.api_schemas import (
     ChatRequest,
     ChatResponse,
     KnowledgeSearchRequest,

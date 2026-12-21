@@ -139,7 +139,7 @@ def test_all_manifest_pdf_pages_have_required_metadata_after_chunking():
 
 
 def test_claim_tools_show_current_decision_and_accept_lowercase_ids():
-    from knowledge_hub.data.reviews import create_review_request, record_review_decision
+    from knowledge_hub.data.review_records import create_review_request, record_review_decision
 
     review = create_review_request("test", "CLM-1001", "human_review", "Check damage", [])
     assert _claim_lookup("clm-1001")["claims"][0]["claim_status"] == "awaiting_review"

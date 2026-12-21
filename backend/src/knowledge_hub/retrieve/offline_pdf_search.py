@@ -6,9 +6,9 @@ from typing import Any
 from langchain_core.documents import Document
 from pypdf import PdfReader
 
-from knowledge_hub.data.claims_data import DATA_ROOT, load_json
-from knowledge_hub.retrieve.metadata import permitted_source_types
-from knowledge_hub.retrieve.hybrid_search import keyword_search
+from knowledge_hub.data.claim_and_policy_records import DATA_ROOT, load_json
+from knowledge_hub.retrieve.document_filters import permitted_source_types
+from knowledge_hub.retrieve.vector_and_keyword_search import keyword_search
 
 
 def search_synthetic_pack(

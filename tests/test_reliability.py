@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from knowledge_hub.claims import progress
-from knowledge_hub.data import reviews
-from knowledge_hub.retrieve import reliability
+from knowledge_hub.claims import assessment_progress as progress
+from knowledge_hub.data import review_records as reviews
+from knowledge_hub.retrieve import retries_and_fallbacks as reliability
 
 
 def test_retry_succeeds_after_one_timeout():
@@ -142,7 +142,7 @@ def test_citation_fallback_is_clear():
 
 
 def test_older_pending_review_cannot_reappear_or_override_latest_decision():
-    from knowledge_hub.data.models import ReviewRequest
+    from knowledge_hub.data.database_models import ReviewRequest
 
     old = reviews.create_review_request("old", "CLM-1004", "human_review", "Original", [])
     with reviews.SessionLocal.begin() as db:

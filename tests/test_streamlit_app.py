@@ -5,7 +5,7 @@ import json
 import pytest
 
 from frontend import app
-from frontend.ui import client, review
+from frontend.ui import api_client as client, review_queue as review
 
 
 @pytest.mark.parametrize("api_url", ["http://127.0.0.1:8000", "http://127.0.0.1:8001"])

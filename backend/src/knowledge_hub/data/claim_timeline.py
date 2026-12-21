@@ -3,8 +3,8 @@
 from sqlalchemy import select, text
 
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.models import ClaimEvent, ReviewDecision, ReviewRequest, Submission
-from knowledge_hub.data.reviews import review_audit_for_claim
+from knowledge_hub.data.database_models import ClaimEvent, ReviewDecision, ReviewRequest, Submission
+from knowledge_hub.data.review_records import review_audit_for_claim
 
 
 def customer_response(claim_id: str, review_id: int, customer_id: str, reply: str):
