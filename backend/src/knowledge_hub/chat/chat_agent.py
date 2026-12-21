@@ -8,7 +8,7 @@ from knowledge_hub.chat.chat_prompt import system_prompt
 from knowledge_hub.chat.chat_tools import build_tools
 from knowledge_hub.config.settings import CHAT_MODEL
 from knowledge_hub.data.chat_history import load_messages, save_message, save_session
-from knowledge_hub.source_citations import collect_sources, source_label
+from knowledge_hub.sources import collect_sources, source_label
 
 
 def _content_as_text(content: object) -> str:

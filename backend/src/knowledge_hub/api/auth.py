@@ -8,7 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from knowledge_hub.config import settings
 from knowledge_hub.config.settings import JWT_EXPIRE_MINUTES, JWT_SECRET_KEY
-from knowledge_hub.api_schemas import LoginRequest, LoginResponse
+from knowledge_hub.schemas import LoginRequest, LoginResponse
 
 ALGORITHM = "HS256"
 USERS = {

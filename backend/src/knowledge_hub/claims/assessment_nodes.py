@@ -4,9 +4,9 @@ from typing import Any, TypedDict
 
 from langgraph.types import interrupt
 
-from knowledge_hub.claims.coverage_rules import get_claim_details
-from knowledge_hub.claims.assessment_progress import assessment_progress
-from knowledge_hub.data.review_records import (
+from knowledge_hub.claims.claims_service import get_claim_details
+from knowledge_hub.claims.progress import assessment_progress
+from knowledge_hub.data.reviews import (
     create_review_request,
     record_review_decision,
     review_audit,

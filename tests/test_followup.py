@@ -3,13 +3,13 @@ from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
 from frontend.ui.dashboard import dashboard_records
-from knowledge_hub.api import api, claim_routes as cases
+from knowledge_hub.api import api, cases
 from knowledge_hub.chat import chat_agent
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.data.chat_history import load_messages
 from knowledge_hub.data.claim_intake import register_submission, submit_claim
 from knowledge_hub.data.claim_timeline import customer_response, timeline
-from knowledge_hub.data.review_records import create_review_request, record_review_decision
+from knowledge_hub.data.reviews import create_review_request, record_review_decision
 from conftest import logged_in_app
 
 

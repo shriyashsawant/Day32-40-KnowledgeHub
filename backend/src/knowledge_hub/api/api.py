@@ -2,15 +2,15 @@
 
 from fastapi import FastAPI
 
-from knowledge_hub.api import chat_routes, auth, claim_routes
+from knowledge_hub.api import assistant, auth, cases
 from knowledge_hub.config.settings import CHROMA_PATH, PROJECT_ROOT
-from knowledge_hub.api_schemas import HealthResponse
+from knowledge_hub.schemas import HealthResponse
 
 app = FastAPI(title="KnowledgeHub Demo", version="0.1.0")
 # Each router groups related endpoints. FastAPI uses their return types to validate replies.
 app.include_router(auth.router)       # Sign in and check the current user
-app.include_router(chat_routes.router)  # Chat and document search
-app.include_router(claim_routes.router)      # Assessment, review and audit history
+app.include_router(assistant.router)  # Chat and document search
+app.include_router(cases.router)      # Assessment, review and audit history
 
 
 @app.get("/health")

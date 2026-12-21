@@ -1,8 +1,8 @@
 """Read-only specialists. Each uses shared claim data and returns its own result."""
 
-from knowledge_hub.claims.coverage_rules import lookup_policy_coverage
-from knowledge_hub.claims.repair_estimates import calculate_estimate
-from knowledge_hub.data.claim_and_policy_records import get_policy
+from knowledge_hub.claims.claims_service import lookup_policy_coverage
+from knowledge_hub.claims.estimates import calculate_estimate
+from knowledge_hub.data.claims_data import get_policy
 from knowledge_hub.retrieve.offline_pdf_search import search_synthetic_pack
 
 

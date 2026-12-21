@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 
 from knowledge_hub.ingest.vector_store import open_vector_store
-from knowledge_hub.retrieve.vector_and_keyword_search import similarity_search
+from knowledge_hub.retrieve.hybrid_search import similarity_search
 
 ALLOWED_FILTER_FIELDS = {"source_group", "document_type", "effective_date", "department", "access_level"}
 

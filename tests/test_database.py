@@ -30,8 +30,8 @@ def test_fresh_session_table_has_no_summary_columns():
 
 
 def test_claims_use_sqlite_after_initial_import(monkeypatch):
-    from knowledge_hub.data import claim_and_policy_records as claims_data
-    from knowledge_hub.data.database_models import Claim
+    from knowledge_hub.data import claims_data
+    from knowledge_hub.data.models import Claim
 
     def unexpected_json_read(path):
         raise AssertionError(f"Unexpected file read: {path}")

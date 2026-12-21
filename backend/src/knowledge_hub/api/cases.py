@@ -7,16 +7,16 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 from langgraph.types import Command
 
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
-from knowledge_hub.claims.assessment_checkpoints import get_checkpointer
+from knowledge_hub.claims.checkpoints import get_checkpointer
 from knowledge_hub.api.auth import require_staff, require_reviewer
-from knowledge_hub.data.review_records import (
+from knowledge_hub.data.reviews import (
     ReviewAlreadyDecided,
     review_audit_for_claim,
     pending_reviews,
     review_audit,
     validate_decision,
 )
-from knowledge_hub.api_schemas import (
+from knowledge_hub.schemas import (
     AssessmentRequest,
     AssessmentResponse,
     CaseAuditResponse,

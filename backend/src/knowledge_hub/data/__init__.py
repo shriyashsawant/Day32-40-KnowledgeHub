@@ -1,5 +1,5 @@
 # Data access layer: structured claims data and customer intake.
-from knowledge_hub.data.claim_and_policy_records import (
+from knowledge_hub.data.claims_data import (
     DATA_ROOT, get_all_claims, get_claim, get_claim_scenario, get_policy,
     initialize_data, load_json,
 )

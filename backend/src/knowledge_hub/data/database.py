@@ -11,4 +11,4 @@ SessionLocal = sessionmaker(bind=engine)
 
 
 class Base(DeclarativeBase):
-    """Parent of the application tables defined in database_models.py."""
+    """Parent of the application tables defined in models.py."""

@@ -4,7 +4,7 @@ from typing import Any
 
 from sqlalchemy import select, text
 
-from knowledge_hub.data.claim_and_policy_records import claim_from_submission
+from knowledge_hub.data.claims_data import claim_from_submission
 from knowledge_hub.data.database import SessionLocal
 from knowledge_hub.data.intake_rules import (
     EVIDENCE_OPTIONS,
@@ -12,7 +12,7 @@ from knowledge_hub.data.intake_rules import (
     require_complete_evidence,
     validate_submission,
 )
-from knowledge_hub.data.database_models import Claim, ClaimEvent, Submission
+from knowledge_hub.data.models import Claim, ClaimEvent, Submission
 
 CUSTOMERS = ["customer-1001", "customer-1002"]
 

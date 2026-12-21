@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Any
 
-from knowledge_hub.data.claim_and_policy_records import get_claim, get_policy, load_json
+from knowledge_hub.data.claims_data import get_claim, get_policy, load_json
 
 
 def get_claim_details(claim_id: str) -> dict[str, Any]:

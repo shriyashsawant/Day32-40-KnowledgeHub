@@ -1,7 +1,7 @@
 # Import pytest for checking explicit unsupported-file errors.
 import pytest
 # Import the single-file loader.
-from knowledge_hub.ingest.document_loaders import load_one_file
+from knowledge_hub.ingest.loaders import load_one_file
 
 # Check that unsupported files fail with a helpful message.
 def test_unsupported_file_has_clear_error(tmp_path):
@@ -41,8 +41,8 @@ def test_markdown_front_matter_is_preserved_as_metadata(tmp_path):
 
 
 def test_general_ingestion_skips_renamed_claims_pdfs(tmp_path):
-    from knowledge_hub.ingest.document_loaders import CLAIMS_FOLDER, load_folder
-    from knowledge_hub.ingest.index_documents import ingest_folder
+    from knowledge_hub.ingest.loaders import CLAIMS_FOLDER, load_folder
+    from knowledge_hub.ingest.service import ingest_folder
 
     original = next(CLAIMS_FOLDER.rglob("*.pdf"))
     (tmp_path / "renamed.pdf").write_bytes(original.read_bytes())
@@ -57,7 +57,7 @@ def test_general_ingestion_skips_renamed_claims_pdfs(tmp_path):
 
 
 def test_general_ingestion_cannot_overwrite_claims(tmp_path, monkeypatch):
-    from knowledge_hub.ingest import index_documents as service
+    from knowledge_hub.ingest import service
 
     monkeypatch.setattr(service, "CHROMA_COLLECTION", service.CLAIMS_COLLECTION)
     with pytest.raises(ValueError, match="separate CHROMA_COLLECTION"):

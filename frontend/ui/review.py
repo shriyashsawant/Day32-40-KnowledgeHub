@@ -1,9 +1,9 @@
 import streamlit as st
-from frontend.ui.claim_timeline import show_timeline
-from frontend.ui.estimate_breakdown import show_estimate
+from frontend.ui.timeline import show_timeline
+from frontend.ui.estimate import show_estimate
 
-from knowledge_hub.data.review_records import pending_reviews
-from frontend.ui.api_client import post
+from knowledge_hub.data.reviews import pending_reviews
+from frontend.ui.client import post
 
 
 def _paused_review_fields(graph_result: dict) -> tuple[dict, dict]:

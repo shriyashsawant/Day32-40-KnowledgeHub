@@ -1,4 +1,4 @@
-"""Standalone answer chain for the CLI and evaluation. Live chat uses claim_document_search.py."""
+"""Standalone answer chain for the CLI and evaluation. Live chat uses claims_rag.py."""
 
 import json
 
@@ -8,8 +8,8 @@ from langchain_core.runnables import RunnableLambda
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from knowledge_hub.config.settings import CHAT_MODEL
-from knowledge_hub.retrieve.document_filters import metadata_search
-from knowledge_hub.retrieve.retries_and_fallbacks import citation_fallback
+from knowledge_hub.retrieve.metadata import metadata_search
+from knowledge_hub.retrieve.reliability import citation_fallback
 
 
 def format_context(documents) -> str:

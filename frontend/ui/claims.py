@@ -1,11 +1,11 @@
 import streamlit as st
-from frontend.ui.claim_timeline import show_timeline
-from frontend.ui.estimate_breakdown import show_estimate
+from frontend.ui.timeline import show_timeline
+from frontend.ui.estimate import show_estimate
 
-from frontend.ui.api_client import send_for_assessment
-from knowledge_hub.data.review_records import latest_review_statuses, pending_reviews
+from frontend.ui.client import send_for_assessment
+from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews
 from knowledge_hub.claims import calculate_estimate, lookup_policy_coverage
-from knowledge_hub.data.claim_and_policy_records import get_all_claims
+from knowledge_hub.data.claims_data import get_all_claims
 
 
 def render_claims_page() -> None:

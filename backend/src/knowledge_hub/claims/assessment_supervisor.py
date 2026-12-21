@@ -6,7 +6,7 @@ from langgraph.graph import END
 
 from knowledge_hub.claims.assessment_limits import run_with_deadline
 from knowledge_hub.claims.assessment_nodes import AssessmentState
-from knowledge_hub.retrieve.retries_and_fallbacks import is_transient_error
+from knowledge_hub.retrieve.reliability import is_transient_error
 
 
 # Node name -> result field and required claim inputs.

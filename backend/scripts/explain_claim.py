@@ -8,7 +8,7 @@ from knowledge_hub.claims import (
     route_claim,
     search_synthetic_pack,
 )
-from knowledge_hub.data.claim_and_policy_records import get_all_claims
+from knowledge_hub.data.claims_data import get_all_claims
 
 
 def explain(claim: dict) -> None:

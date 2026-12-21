@@ -48,25 +48,25 @@ flowchart TD
 | `backend/src/knowledge_hub/chat/chat_tools.py` | Tool descriptions and access scope |
 | `backend/src/knowledge_hub/api/api.py` | FastAPI setup and health check |
 | `backend/src/knowledge_hub/api/auth.py` | Demo login, signed JWT creation, and role checks |
-| `backend/src/knowledge_hub/api/chat_routes.py` | Chat and knowledge search endpoints |
-| `backend/src/knowledge_hub/api/claim_routes.py` | Assessment, review and audit endpoints with SQLite checkpoints |
+| `backend/src/knowledge_hub/api/assistant.py` | Chat and knowledge search endpoints |
+| `backend/src/knowledge_hub/api/cases.py` | Assessment, review and audit endpoints with SQLite checkpoints |
 | `backend/src/knowledge_hub/chat/chat_agent.py` | Prepare messages, run Gemini and collect citations |
 | `backend/src/knowledge_hub/data/chat_history.py` | Full SQL conversation history |
-| `backend/src/knowledge_hub/claims/assessment_checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
-| `backend/src/knowledge_hub/claims/coverage_rules.py` | Claim lookup and policy rules |
-| `backend/src/knowledge_hub/retrieve/claim_document_search.py` | Indexed search and citation formatting |
+| `backend/src/knowledge_hub/claims/checkpoints.py` | Shared SQLite LangGraph checkpoint saver |
+| `backend/src/knowledge_hub/claims/claims_service.py` | Claim lookup and policy rules |
+| `backend/src/knowledge_hub/retrieve/claims_rag.py` | Indexed search and citation formatting |
 | `backend/src/knowledge_hub/retrieve/offline_pdf_search.py` | Local PDF search for evaluation and offline assessments |
 | `backend/src/knowledge_hub/claims/assessment_graph.py` | Graph construction and conditional routing |
 | `backend/src/knowledge_hub/claims/assessment_supervisor.py` | Conditional routing, validation, failure handling and retry selection |
 | `backend/src/knowledge_hub/claims/assessment_agents.py` | Independent policy, evidence and estimate specialists |
 | `backend/src/knowledge_hub/claims/assessment_nodes.py` | Claim checks, report creation, reviewer interrupt and decision recording |
-| `backend/src/knowledge_hub/data/claim_and_policy_records.py` | Initialize and query SQLite claims and policies, load scenario data |
+| `backend/src/knowledge_hub/data/claims_data.py` | Initialize and query SQLite claims and policies, load scenario data |
 | `backend/src/knowledge_hub/data/intake_rules.py` | Customer input validation and evidence requirements |
 | `backend/src/knowledge_hub/data/claim_intake.py` | SQLite persistence, ownership checks and officer registration |
-| `backend/src/knowledge_hub/retrieve/vector_and_keyword_search.py` | Hybrid retrieval and offline keyword search |
-| `backend/src/knowledge_hub/retrieve/document_filters.py` | Exact metadata filter construction and optional fail-closed source-group filter |
-| `backend/src/knowledge_hub/retrieve/retries_and_fallbacks.py` | Retrieval fallback and retry helpers |
-| `backend/src/knowledge_hub/data/review_records.py` | Review requests and decision history |
+| `backend/src/knowledge_hub/retrieve/hybrid_search.py` | Hybrid retrieval and offline keyword search |
+| `backend/src/knowledge_hub/retrieve/metadata.py` | Exact metadata filter construction and optional fail-closed source-group filter |
+| `backend/src/knowledge_hub/retrieve/reliability.py` | Retrieval fallback and retry helpers |
+| `backend/src/knowledge_hub/data/reviews.py` | Review requests and decision history |
 | `backend/src/knowledge_hub/ingest/` | PDF/text loading, chunking, embedding and persistent Chroma helpers |
 | `backend/src/knowledge_hub/config/settings.py` | Project paths, model names, Chroma settings and chunk settings from environment |
 
@@ -140,7 +140,7 @@ This entry point embeds only PDFs. SQLite stores claim and policy records. Pytho
 
 ## 5. Retrieval: question to cited passages
 
-`search_claim_documents()` in `retrieve/claim_document_search.py` validates role, query and result count, then determines permitted `source_type` values:
+`search_claim_documents()` in `retrieve/claims_rag.py` validates role, query and result count, then determines permitted `source_type` values:
 
 - Customer and claims officer: `policy`, `sop`.
 - Claims reviewer: `policy`, `sop`, `historical_claim`.

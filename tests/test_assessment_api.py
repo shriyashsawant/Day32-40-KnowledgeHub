@@ -5,9 +5,9 @@ from knowledge_hub.claims.assessment_graph import (
     run_release_demo,
 )
 from knowledge_hub.claims.assessment_nodes import route_claim
-from knowledge_hub.claims.repair_estimates import calculate_estimate
-from knowledge_hub.claims.coverage_rules import lookup_policy_coverage
-from knowledge_hub.data.claim_and_policy_records import get_claim, load_json
+from knowledge_hub.claims.estimates import calculate_estimate
+from knowledge_hub.claims.claims_service import lookup_policy_coverage
+from knowledge_hub.data.claims_data import get_claim, load_json
 
 
 def test_assessment_graph_pauses_and_resumes_with_override():
@@ -78,7 +78,7 @@ def test_local_api_pause_resume_and_case_audit(monkeypatch):
 
     from knowledge_hub import api
 
-    monkeypatch.setattr("knowledge_hub.api.claim_routes.graph", build_assessment_graph())
+    monkeypatch.setattr("knowledge_hub.api.cases.graph", build_assessment_graph())
     client = TestClient(api.app)
     officer_headers = {"Authorization": "Bearer " + client.post(
         "/auth/login", json={"username": "officer", "password": "officer"}

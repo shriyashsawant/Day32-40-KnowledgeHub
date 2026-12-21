@@ -7,8 +7,8 @@ import pytest
 from langgraph.types import Command
 
 from knowledge_hub.claims import assessment_graph as assessment, assessment_nodes
-from knowledge_hub.data.claim_and_policy_records import get_claim
-from knowledge_hub.data.review_records import pending_reviews
+from knowledge_hub.data.claims_data import get_claim
+from knowledge_hub.data.reviews import pending_reviews
 
 CONFIG = {"configurable": {"thread_id": "failure-test"}}
 
@@ -95,8 +95,8 @@ def test_invalid_estimate_is_visible_in_reviewer_screen(monkeypatch):
     from fastapi.testclient import TestClient
     from streamlit.testing.v1 import AppTest
 
-    from frontend.ui import review_queue as review
-    from knowledge_hub.api import api, claim_routes as cases
+    from frontend.ui import review
+    from knowledge_hub.api import api, cases
     from conftest import logged_in_app
 
     monkeypatch.setattr(assessment, "estimate_agent", Mock(return_value={"ok": True}))

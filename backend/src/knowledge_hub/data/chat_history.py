@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.database_models import ChatMessage, ChatSession
+from knowledge_hub.data.models import ChatMessage, ChatSession
 
 
 def save_session(session_id: str, user_id: str) -> None:

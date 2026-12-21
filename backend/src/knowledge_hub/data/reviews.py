@@ -3,7 +3,7 @@
 from sqlalchemy import func, select, text
 
 from knowledge_hub.data.database import SessionLocal
-from knowledge_hub.data.database_models import ClaimEvent, ReviewDecision, ReviewRequest
+from knowledge_hub.data.models import ClaimEvent, ReviewDecision, ReviewRequest
 
 
 def _latest_review_ids():

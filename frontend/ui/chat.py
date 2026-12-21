@@ -1,9 +1,9 @@
 import streamlit as st
 
 from knowledge_hub.data.chat_history import load_messages as load_chat_messages
-from frontend.ui.api_client import run_rag_agent
-from frontend.ui.estimate_breakdown import RATE_CARD_URL
-from knowledge_hub.source_citations import source_label
+from frontend.ui.client import run_rag_agent
+from frontend.ui.estimate import RATE_CARD_URL
+from knowledge_hub.sources import source_label
 
 
 def show_sources(sources):

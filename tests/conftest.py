@@ -26,7 +26,7 @@ def logged_in_app(role="customer"):
 
 @pytest.fixture(autouse=True)
 def isolated_database(tmp_path):
-    from knowledge_hub.data.claim_and_policy_records import initialize_data
+    from knowledge_hub.data.claims_data import initialize_data
     from knowledge_hub.data.database import Base, SessionLocal, engine
 
     test_engine = create_engine(f"sqlite:///{tmp_path / 'test.sqlite'}")
