@@ -23,12 +23,15 @@ def post(path: str, payload: dict, *, authenticated: bool = True) -> dict:
         with urllib.request.urlopen(request, timeout=45) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
+        if error.code == 404 and path == "/auth/login":
+            raise RuntimeError("Sign-in is missing from this API. Restart KnowledgeHub with ./run.sh.") from error
         if error.code == 401:
             if path == "/auth/login":
                 raise RuntimeError("Incorrect username or password.") from error
-            st.session_state.pop("access_token", None)
-            st.session_state.pop("auth_user", None)
+            st.session_state.clear()
             raise RuntimeError("Your session expired. Please sign in again.") from error
+        if error.code == 403:
+            raise RuntimeError("Your account cannot perform this action.") from error
         if error.code == 409:
             raise RuntimeError("This record changed. Refresh the page and check its current status.") from error
         if error.code == 422:

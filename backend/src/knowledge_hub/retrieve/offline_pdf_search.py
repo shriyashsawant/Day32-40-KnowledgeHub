@@ -12,7 +12,8 @@ from knowledge_hub.retrieve.hybrid_search import keyword_search
 
 
 def search_synthetic_pack(
-    query: str, source_types: list[str] | None = None, top_k: int = 5, role: str = "claims_officer"
+    query: str, source_types: list[str] | None = None, top_k: int = 5,
+    role: str = "claims_officer", document_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Offline lexical fallback for release demos when no Chroma index is built."""
 
@@ -22,6 +23,8 @@ def search_synthetic_pack(
     pages = []
     for record in manifest:
         if record["source_type"] not in permitted_types:
+            continue
+        if document_id and record["document_id"] != document_id:
             continue
         reader = PdfReader(str(DATA_ROOT / record["file_pdf"]))
         for number, page in enumerate(reader.pages, start=1):
@@ -33,6 +36,10 @@ def search_synthetic_pack(
                 "access_level": record["access_level"],
             }
             pages.append(Document(page_content=page.extract_text() or "", metadata=metadata))
+
+    # A known policy number identifies its PDF exactly. Never substitute another.
+    if document_id:
+        return [{**page.metadata, "text": page.page_content} for page in pages[:top_k]]
 
     # Prefer explicit document IDs, but only within the role's visible pages.
     matches = [page for page in pages if page.metadata["document_id"] in requested_ids]

@@ -1,5 +1,6 @@
 import streamlit as st
 from frontend.ui.timeline import show_timeline
+from frontend.ui.estimate import show_estimate
 
 from knowledge_hub.data.reviews import pending_reviews
 from frontend.ui.client import post
@@ -74,7 +75,8 @@ def render_review_page(user_id: str) -> None:
 
         estimate = report.get("estimate", {})
         if estimate and estimate.get("ok"):
-            st.write("Estimate total: " + estimate.get("currency", "") + " " + str(estimate.get("total", 0)))
+            st.subheader("Repair estimate")
+            show_estimate(estimate)
 
         st.write("Citations:")
         for citation in report.get("citations", []):
@@ -89,7 +91,7 @@ def render_review_page(user_id: str) -> None:
                                 key=f"decision_{review_request['review_id']}",
                                 format_func=lambda value: value.replace("_", " ").title())
         with st.form(f"review_decision_{review_request['review_id']}", border=True):
-            reviewer_id = st.text_input("Reviewer ID", value=user_id or "")
+            st.caption(f"Decision recorded as {user_id}")
             reason = st.text_area("Reason (at least 10 characters)")
             new_recommendation = ""
             missing_items = ""
@@ -106,7 +108,6 @@ def render_review_page(user_id: str) -> None:
                 st.session_state["last_decision"] = post(f"/reviews/{review_id}/decision", {
                     "execution_id": pending["execution_id"],
                     "decision": decision,
-                    "reviewer_id": reviewer_id.strip(),
                     "reason": reason.strip(),
                     "new_recommendation": new_recommendation.strip() or None,
                     "missing_items": missing_list,

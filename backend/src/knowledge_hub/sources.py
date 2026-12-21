@@ -8,8 +8,7 @@ from knowledge_hub.config.settings import SQLITE_DB_PATH
 
 
 def claim_reference(claim):
-    registered = claim.get("record_source") == "registered_claims"
-    return (SQLITE_DB_PATH.name if registered else "claims.json", claim["claim_id"])
+    return SQLITE_DB_PATH.name, claim["claim_id"]
 
 
 def source_label(reference):
@@ -22,19 +21,20 @@ def source_label(reference):
 
 def tool_references(name, result):
     """Yield every record consulted by one tool call, including estimate inputs."""
-    if name == "search_policy_documents":
-        for page in result.get("results", []):
-            yield page["document_id"], page["section"]
-    elif name == "lookup_claims":
+    for page in result.get("results", []):
+        yield page["document_id"], page["section"]
+    if name == "lookup_claims":
         for claim in result.get("claims", []):
             yield claim_reference(claim)
     elif name == "lookup_policy" and result.get("policy"):
-        yield "policies.json", result["policy"]["policy_number"]
+        yield SQLITE_DB_PATH.name, result["policy"]["policy_number"]
     elif name == "check_claim_coverage" and result.get("claim"):
         claim = result["claim"]
         yield claim_reference(claim)
-        yield "policies.json", claim["policy_number"]
+        yield SQLITE_DB_PATH.name, claim["policy_number"]
         for rule in result["coverage"].get("rule_ids", []):
+            if rule == "UNMATCHED-001":
+                continue
             yield "coverage_rules.json", rule
     elif name == "estimate_repair_cost":
         if result.get("claim"):

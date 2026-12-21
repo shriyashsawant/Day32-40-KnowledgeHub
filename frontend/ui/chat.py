@@ -2,6 +2,7 @@ import streamlit as st
 
 from knowledge_hub.data.chat_history import load_messages as load_chat_messages
 from frontend.ui.client import run_rag_agent
+from frontend.ui.estimate import RATE_CARD_URL
 from knowledge_hub.sources import source_label
 
 
@@ -9,7 +10,10 @@ def show_sources(sources):
     if sources:
         with st.expander("Sources"):
             for label in dict.fromkeys(map(source_label, sources)):
-                st.write("- " + label)
+                if label.startswith("rate_card.json,"):
+                    st.markdown(f"- [{label}]({RATE_CARD_URL})")
+                else:
+                    st.write("- " + label)
 
 
 def render_chat_page(

@@ -7,6 +7,6 @@ This project uses the cleaned, explicitly fictional KnowledgeHub dataset pack fr
 
 The pack README says its insurer, policies, claims, people, procedures, and case histories are fictional and intended for software-engineering practice. `structured_data/claims.json`, `policies.json`, `coverage_rules.json`, and `agent_scenarios/claim_workflow_scenarios.json` provide the local sample records used by the application.
 
-The pack includes both PDF documents and matching TXT mirrors. Follow the pack's instruction to ingest the PDFs only; TXT copies are for inspection and debugging, not a second document corpus. Structured JSON records are read directly and are not part of the PDF index.
+The claims index uses the 19 PDFs in `rag_documents/`. The application seeds the SQLite claims and policies tables once from JSON. Python reads rules and rates directly from JSON.
 
 Historical claim summaries are contextual examples. They do not override policy wording. The sample coverage tool returns `needs_review` for potentially covered claims and is a teaching rule set, not a real coverage decision.

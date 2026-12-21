@@ -7,7 +7,7 @@ from knowledge_hub.api import api, cases
 from knowledge_hub.chat import chat_agent
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.data.chat_history import load_messages
-from knowledge_hub.data.claim_intake import assign_customer, register_submission, submit_claim
+from knowledge_hub.data.claim_intake import register_submission, submit_claim
 from knowledge_hub.data.claim_timeline import customer_response, timeline
 from knowledge_hub.data.reviews import create_review_request, record_review_decision
 from conftest import logged_in_app
@@ -18,17 +18,15 @@ def test_followup_and_confirmed_reassessment(monkeypatch):
     client = TestClient(api.app)
     token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
+    owner = "customer-1001"
     number = submit_claim(
         "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
         "A bumper was damaged outside the house.", 28000,
-        ["policy_schedule", "damage_photos"], customer_id="unassigned",
+        ["policy_schedule", "damage_photos"], customer_id=owner,
     )["id"]
     claim = register_submission(number, "Evidence checked.")["claim_id"]
-    owner = "customer-1001"
     other = "customer-1002"
-    assign_customer(number, owner)
-    with pytest.raises(ValueError):
-        assign_customer(number, other)
+    assert not dashboard_records("customer", other)
     review = create_review_request("first", claim, "check", "inspect", [])["review_id"]
     record_review_decision(review, "request_more_information", "reviewer", "Internal comments",
                            missing_items=["Garage name"])

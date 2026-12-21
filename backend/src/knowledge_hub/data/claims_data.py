@@ -1,62 +1,104 @@
-"""Read the repository's explicitly fictional KnowledgeHub claims sample data."""
+"""Read claims from SQLite and reference data from the synthetic pack."""
 
-# Import JSON support for the small local structured records.
 import json
-# Import paths so data is found relative to this project, not the shell directory.
-from pathlib import Path
-# Import basic types for simple, readable return annotations.
 from typing import Any
 
-# Resolve the project root from this module's stable src/package location.
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
-# Point to the extracted cleaned synthetic package from the source repository.
+from sqlalchemy import select, text
+
+from knowledge_hub.config.settings import PROJECT_ROOT
+from knowledge_hub.data.database import SessionLocal
+from knowledge_hub.data.models import Claim, Policy, Submission
+
 DATA_ROOT = PROJECT_ROOT / "data" / "KnowledgeHub_Synthetic_Data_Pack"
 
 
-# Read one local JSON file from the synthetic pack without network access.
 def load_json(relative_path: str) -> Any:
-    # Join only a package-relative path and read it as UTF-8 text.
-    path = DATA_ROOT / relative_path
-    # Fail with an actionable message if the project data folder was moved.
-    if not path.is_file():
-        raise FileNotFoundError(f"Synthetic data file is missing: {path}")
-    # Parse and return the JSON value stored in that local file.
-    return json.loads(path.read_text(encoding="utf-8"))
+    """Read a reference file relative to the data pack."""
+    return json.loads((DATA_ROOT / relative_path).read_text(encoding="utf-8"))
 
 
-# Return the claim row matching one stable sample claim ID.
-def get_claim(claim_id: str) -> dict[str, Any] | None:
-    # Load the small public fictional claim list from the repository pack.
-    claims = load_json("structured_data/claims.json")
-    # Return only the row requested by the caller.
-    claim = next((claim for claim in claims if claim["claim_id"] == claim_id), None)
-    if claim is not None:
-        return claim
-    # Officer-registered customer claims live in SQLite, never in the seed JSON.
-    from knowledge_hub.data.claim_intake import get_registered_claim
-
-    return get_registered_claim(claim_id)
-
-
-def get_all_claims() -> list[dict[str, Any]]:
-    """Return seeded sample claims plus claims registered through customer intake."""
-    claims = load_json("structured_data/claims.json")
-    from knowledge_hub.data.claim_intake import list_registered_claims
-
-    return [*claims, *list_registered_claims()]
+def claim_from_submission(row: Submission) -> Claim:
+    """Copy the approved intake details into a claim, leaving officer notes private."""
+    return Claim(
+        claim_id=row.claim_id,
+        submission_id=row.id,
+        customer_id=row.customer_id,
+        policy_number=row.policy_number,
+        incident_date=row.incident_date,
+        claim_status=row.status,
+        vehicle_type=row.vehicle_type,
+        damage_type=row.damage_type,
+        severity=row.severity,
+        reported_description=row.description,
+        claimed_amount=row.claimed_amount,
+        assigned_team="motor_assessment",
+        evidence_present=row.evidence_present,
+        evidence_missing=row.evidence_missing,
+    )
 
 
-# Return the policy record matching one stable sample policy number.
-def get_policy(policy_number: str) -> dict[str, Any] | None:
-    # Load structured policy dates and types from the synthetic package.
-    policies = load_json("structured_data/policies.json")
-    # Return only the matching policy row.
-    return next((policy for policy in policies if policy["policy_number"] == policy_number), None)
+def initialize_data() -> None:
+    """Seed each empty table once, preserving existing claims and policies."""
+    with SessionLocal.begin() as db:
+        # Streamlit and FastAPI can start at the same time. Only one should import.
+        db.execute(text("BEGIN IMMEDIATE"))
+        if db.scalar(select(Policy.policy_number).limit(1)) is None:
+            for sample in load_json("structured_data/policies.json"):
+                db.add(Policy(**sample))
+
+        if db.scalar(select(Claim.claim_id).limit(1)):
+            return
+        for sample in load_json("structured_data/claims.json"):
+            db.add(Claim(**sample))
+        for row in db.scalars(select(Submission).filter_by(status="registered")):
+            db.add(claim_from_submission(row))
 
 
-# Return a sample orchestration scenario for a selected claim.
-def get_claim_scenario(claim_id: str) -> dict[str, Any] | None:
-    # Load the project's deterministic agent scenario list.
+def get_claim(claim_id: str, customer_id: str | None = None) -> dict | None:
+    """Find a single claim, restricting customers to their own records."""
+    query = select(Claim).filter_by(claim_id=claim_id)
+    if customer_id is not None:
+        query = query.filter_by(customer_id=customer_id)
+    with SessionLocal() as db:
+        claim = db.scalar(query)
+        return claim.as_dict() if claim else None
+
+
+def get_all_claims(customer_id: str | None = None) -> list[dict]:
+    """Read sample and registered claims with one database query."""
+    query = select(Claim).order_by(Claim.claim_id)
+    if customer_id is not None:
+        query = query.filter_by(customer_id=customer_id)
+    with SessionLocal() as db:
+        return [claim.as_dict() for claim in db.scalars(query)]
+
+
+def registered_policy_numbers(customer_id: str) -> list[str]:
+    """Only policies linked to this customer's registered claims are visible in chat."""
+    query = select(Claim.policy_number).filter_by(customer_id=customer_id).distinct()
+    with SessionLocal() as db:
+        return list(db.scalars(query))
+
+
+def get_policy(policy_number: str) -> dict | None:
+    """Read the exact policy terms and the ID of its wording PDF."""
+    with SessionLocal() as db:
+        policy = db.get(Policy, policy_number)
+        return policy.as_dict() if policy else None
+
+
+def list_policy_numbers() -> list[str]:
+    """Populate the intake dropdown from SQLite."""
+    with SessionLocal() as db:
+        return list(db.scalars(select(Policy.policy_number).order_by(Policy.policy_number)))
+
+
+def policy_document_ids() -> list[str]:
+    """Compare each policy wording once without exposing account details."""
+    with SessionLocal() as db:
+        return list(db.scalars(select(Policy.document_id).distinct()))
+
+
+def get_claim_scenario(claim_id: str) -> dict | None:
     scenarios = load_json("agent_scenarios/claim_workflow_scenarios.json")
-    # Find the scenario that references the selected synthetic claim.
     return next((scenario for scenario in scenarios if scenario["claim_id"] == claim_id), None)

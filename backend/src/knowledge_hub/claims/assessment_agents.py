@@ -2,6 +2,7 @@
 
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.claims.estimates import calculate_estimate
+from knowledge_hub.data.claims_data import get_policy
 from knowledge_hub.retrieve.offline_pdf_search import search_synthetic_pack
 
 
@@ -22,7 +23,13 @@ def evidence_agent(state: dict) -> dict:
             citations.append({"document_id": document_id, "section": section})
     else:
         query = f"{state['claim']['damage_type']} accident evidence claim inspection"
-        pages = search_synthetic_pack(query, ["policy", "sop"], 5, "claims_officer")
+        policy = get_policy(state["claim"]["policy_number"])
+        if not policy:
+            return {"ok": False, "message": "Policy record missing."}
+        pages = search_synthetic_pack(query, ["policy"], document_id=policy["document_id"])
+        if not pages:
+            return {"ok": False, "message": "Policy wording missing."}
+        pages.extend(search_synthetic_pack(query, ["sop"], 4))
         for page in pages:
             citations.append({"document_id": page["document_id"], "section": page["section"]})
     if not citations:

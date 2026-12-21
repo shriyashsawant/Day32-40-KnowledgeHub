@@ -1,6 +1,6 @@
 # Explain KnowledgeHub in five minutes
 
-Show page 3 of the [presentation](KnowledgeHub_Client_Overview.pdf). Its two buttons open the [published diagram](https://gitdiagram.com/shriyashsawant/day32-40-knowledgehub) and [GitHub repository](https://github.com/shriyashsawant/Day32-40-KnowledgeHub). Open [architecture.html](architecture.html#workspace) locally for the latest filenames. Select a file to show its code.
+Show page 3 of the [presentation](KnowledgeHub_Client_Overview.pdf). Its two buttons open the [published diagram](https://gitdiagram.com/shriyashsawant/Day32-40-KnowledgeHub) and [GitHub repository](https://github.com/shriyashsawant/Day32-40-KnowledgeHub). Open the [local GitDiagram export](architecture.html) and choose **Claims workflow** from **Jump to group**. Click a node to show its code.
 
 For a follow-up demo, use a customer claim. Have the reviewer request a garage name. In the customer overview, select the claim and send the name. The officer sees **Information received**, reads the timeline and confirms a new assessment. The reviewer can read the reply in the timeline. A text reply does not verify evidence or change the original estimate.
 
@@ -8,7 +8,7 @@ For a follow-up demo, use a customer claim. Have the reviewer request a garage n
 
 ## Minutes 1–2 · Start with a record
 
-After installing the project, run these from the repository root. No key, server or vector index is needed. The script reads sample JSON and searches PDFs by keyword. It creates no review and calls no model.
+After installing the project, run these from the repository root. No key, server or vector index is needed. The script reads sample claims from SQLite and searches PDFs by keyword. It creates no review and calls no model.
 
 ```bash
 export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
@@ -23,13 +23,13 @@ export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 | CLM-1003, dented rear door | The same rule applies. Missing close-up photos change the recommendation to request more information. | Should this evidence always be mandatory? |
 | CLM-1005, outside policy period | PERIOD-001 returns `not_covered`. The system still calculates repair cost and sends the case to a human. | Should the UI hide the estimate in this case? |
 
-Point to the two amounts for CLM-1001 if asked. The JSON record contains a reported estimate of INR 12,000. The rate card independently calculates INR 10,089. Neither amount authorizes a payment.
+Point to the two amounts for CLM-1001 if asked. The SQLite claim record contains a reported estimate of INR 12,000. The rate card independently calculates INR 10,089. Neither amount authorizes a payment.
 
 ## Minutes 3–4 · Show where GenAI helps
 
-For live chat follow the [setup](../README.md#run-locally), select Claims Officer and use a fresh session. These are expected paths. Model tool choices can vary.
+For live chat follow the [setup](../README.md#run-locally), sign in as the claims officer and use a fresh session. These are expected paths. Model tool choices can vary.
 
-1. Ask **“What photographs should be collected for accident damage?”** Look for SOP-002. Open the [source text](../data/KnowledgeHub_Synthetic_Data_Pack/rag_documents/sops/SOP-002_accident_evidence_and_photograph_requirements.txt) and check each factual claim. Retrieval-augmented generation (RAG) means finding relevant passages and giving them to the model to write an answer.
+1. Ask **“What photographs should be collected for accident damage?”** Look for SOP-002. Open the [source PDF](../data/KnowledgeHub_Synthetic_Data_Pack/rag_documents/sops/SOP-002_accident_evidence_and_photograph_requirements.pdf) and check each factual claim. Retrieval-augmented generation (RAG) means finding relevant passages and giving them to the model to write an answer.
 2. Ask **“Check coverage for CLM-1005. Which rule applies?”** Expect PERIOD-001. Python compares the incident date with policy dates. The model explains the result. A general policy passage alone cannot establish the dates for this claim.
 3. Ask **“Check coverage for CLM-9999.”** With the original sample data, expect a missing record. Treat invented details as a failed test. If a live call fails, show the offline example and label it clearly.
 

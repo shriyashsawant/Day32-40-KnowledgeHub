@@ -31,18 +31,27 @@ def calculate_estimate(damage_type: str, vehicle_type: str, severity: str) -> di
 
     # Round each displayed charge before adding tax so the breakdown reconciles.
     line_items = [
-        {"item": name, "amount": round(amount * multiplier, 2)}
+        {"item": name, "base_amount": amount, "amount": round(amount * multiplier, 2)}
         for name, amount in damage["parts"].items()
     ]
-    parts = sum(item["amount"] for item in line_items)
+    # The rate card includes diagnostic and inspection allowances among its items.
+    items_total = sum(item["amount"] for item in line_items)
     labour = round(damage["labour_hours"] * hourly_rate * multiplier, 2)
-    subtotal = parts + labour
+    subtotal = round(items_total + labour, 2)
     tax = round(subtotal * rate_card["tax_rate"], 2)
     return {
         "ok": True,
         "rate_card_id": rate_card["rate_card_id"],
         "currency": rate_card["currency"],
+        "damage_type": damage_type,
+        "vehicle_type": vehicle_type,
+        "severity": severity,
+        "severity_multiplier": multiplier,
         "line_items": line_items,
+        "labour_hours": damage["labour_hours"],
+        "hourly_rate": hourly_rate,
+        "subtotal": subtotal,
+        "tax_rate": rate_card["tax_rate"],
         "labour": labour,
         "tax": tax,
         "total": round(subtotal + tax, 2),

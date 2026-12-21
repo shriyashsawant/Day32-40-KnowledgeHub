@@ -8,7 +8,7 @@ from knowledge_hub.claims import (
     route_claim,
     search_synthetic_pack,
 )
-from knowledge_hub.data.claims_data import load_json
+from knowledge_hub.data.claims_data import get_all_claims
 
 
 def explain(claim: dict) -> None:
@@ -31,9 +31,11 @@ def explain(claim: dict) -> None:
     estimate = calculate_estimate(damage, claim["vehicle_type"], claim["severity"])
     print(f"4. Repair estimate | {claim['vehicle_type']} | {claim['severity']}")
     if estimate["ok"]:
-        parts = sum(item["amount"] for item in estimate["line_items"])
-        print(f"   Parts {parts:,.2f} + labour {estimate['labour']:,.2f} "
+        for item in estimate["line_items"]:
+            print(f"   {item['item'].replace('_', ' ').capitalize()} {item['amount']:,.2f}")
+        print(f"   Labour {estimate['labour']:,.2f} | Subtotal {estimate['subtotal']:,.2f} "
               f"+ tax {estimate['tax']:,.2f} = {estimate['currency']} {estimate['total']:,.2f}")
+        print(f"   Source | rate_card.json · {estimate['rate_card_id']}")
     else:
         print(f"   {estimate['message']}")
 
@@ -43,7 +45,7 @@ def explain(claim: dict) -> None:
 
 
 if __name__ == "__main__":
-    samples = {row["claim_id"]: row for row in load_json("structured_data/claims.json")}
+    samples = {row["claim_id"]: row for row in get_all_claims() if row["submission_id"] is None}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("claim_id", nargs="?", choices=samples, default="CLM-1001")
     explain(samples[parser.parse_args().claim_id])

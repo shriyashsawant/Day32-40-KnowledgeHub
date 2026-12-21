@@ -51,6 +51,50 @@ class Submission(Base):
     created_at: Mapped[str] = mapped_column(default=timestamp)
 
 
+class Policy(Base):
+    __tablename__ = "policies"
+
+    policy_number: Mapped[str] = mapped_column(primary_key=True)
+    policy_type: Mapped[str]
+    document_id: Mapped[str]
+    effective_date: Mapped[str]
+    expiry_date: Mapped[str]
+    cancelled_effective_date: Mapped[str | None]
+    insured_declared_value: Mapped[int]
+    deductible_inr: Mapped[int]
+    status: Mapped[str]
+
+    def as_dict(self) -> dict:
+        return {column.name: getattr(self, column.name) for column in Policy.__table__.columns}
+
+
+class Claim(Base):
+    """One row per claim. Only customer claims have a submission and owner."""
+    __tablename__ = "claims"
+
+    claim_id: Mapped[str] = mapped_column(primary_key=True)
+    submission_id: Mapped[int | None] = mapped_column(unique=True)
+    customer_id: Mapped[str | None]
+    policy_number: Mapped[str]
+    incident_date: Mapped[str]
+    claim_status: Mapped[str]
+    vehicle_type: Mapped[str]
+    damage_type: Mapped[str]
+    severity: Mapped[str | None]
+    reported_description: Mapped[str]
+    estimated_damage_amount: Mapped[float | None]
+    claimed_amount: Mapped[float | None]
+    assigned_team: Mapped[str]
+    evidence_present: Mapped[list] = mapped_column(JSON)
+    evidence_missing: Mapped[list] = mapped_column(JSON)
+
+    def as_dict(self) -> dict:
+        """Give the tools plain Python values without SQLAlchemy's internal fields."""
+        data = {column.name: getattr(self, column.name) for column in Claim.__table__.columns}
+        data["record_source"] = "registered_claims" if self.submission_id else "sample_claims"
+        return data
+
+
 class ReviewRequest(Base):
     __tablename__ = "review_requests"
 

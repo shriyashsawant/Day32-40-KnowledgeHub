@@ -4,7 +4,6 @@ import uuid
 from pathlib import Path
 
 import streamlit as st
-from frontend.ui.timeline import render_assignment
 from knowledge_hub.data.claim_intake import CUSTOMERS
 
 from frontend.ui.dashboard import render_dashboard
@@ -14,6 +13,7 @@ from frontend.ui.history import render_history_page
 from frontend.ui.intake import render_file_claim_page, render_intake_page
 from frontend.ui.review import render_review_page
 from frontend.ui.client import login
+from knowledge_hub.api.auth import token_identity
 
 
 def allowed_groups_for_user(user_id: str) -> list[str]:
@@ -32,7 +32,12 @@ def main() -> None:
     st.set_page_config(page_title="KnowledgeHub · Motor claims", page_icon=":material/shield:", layout="wide")
     st.html(Path(__file__).parent / "ui" / "theme.css")
 
-    if not st.session_state.get("access_token") or not st.session_state.get("auth_user"):
+    token = st.session_state.get("access_token")
+    auth_user = token_identity(token) if token else None
+    if not auth_user:
+        if token:
+            st.session_state.clear()
+            st.warning("Your session expired. Please sign in again.")
         st.title("KnowledgeHub sign in")
         st.caption("Sign in to open your claims workspace.")
         with st.form("login_form"):
@@ -43,17 +48,12 @@ def main() -> None:
             try:
                 signed_in = login(username.strip(), password)
                 st.session_state["access_token"] = signed_in["access_token"]
-                st.session_state["auth_user"] = {
-                    "username": signed_in["username"],
-                    "role": signed_in["role"],
-                }
                 st.rerun()
             except RuntimeError as error:
                 st.error(str(error))
         st.info("Demo accounts: officer/officer, reviewer/reviewer, customer/customer")
         return
 
-    auth_user = st.session_state["auth_user"]
     role = auth_user["role"]
     username = auth_user["username"]
 
@@ -81,7 +81,7 @@ def main() -> None:
         st.divider()
         pages = {
             "customer": ["Overview", "File a claim", "Chat"],
-            "claims_officer": ["Overview", "Pending requests", "Claim records", "Assign requests", "Chat"],
+            "claims_officer": ["Overview", "Pending requests", "Claim records", "Chat"],
             "claims_reviewer": ["Overview", "Review", "History", "Chat"],
         }[role]
         page = st.radio("Workspace", pages, key="navigation")
@@ -108,12 +108,11 @@ def main() -> None:
         render_claims_page()
     elif page == "Pending requests":
         render_intake_page()
-    elif page == "Assign requests":
-        render_assignment()
     elif page == "Review":
         render_review_page(user_id)
     elif page == "History":
-        render_history_page(user_id)
+        # Staff chat sessions are stored under their role.
+        render_history_page(role)
 
 
 if __name__ == "__main__":

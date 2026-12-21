@@ -38,3 +38,27 @@ def test_markdown_front_matter_is_preserved_as_metadata(tmp_path):
     # Confirm older documents receive a safe default group.
     assert documents[0].metadata["effective_date"] == "2026-01-01"
 
+
+
+def test_general_ingestion_skips_renamed_claims_pdfs(tmp_path):
+    from knowledge_hub.ingest.loaders import CLAIMS_FOLDER, load_folder
+    from knowledge_hub.ingest.service import ingest_folder
+
+    original = next(CLAIMS_FOLDER.rglob("*.pdf"))
+    (tmp_path / "renamed.pdf").write_bytes(original.read_bytes())
+    # A claims-only folder must never replace the existing general collection.
+    with pytest.raises(ValueError, match="ingest_claims_pack"):
+        ingest_folder(tmp_path)
+    (tmp_path / "guide.md").write_text("General guide", encoding="utf-8")
+    pages, errors = load_folder(tmp_path)
+    assert not errors
+    assert [page.page_content for page in pages] == ["General guide"]
+    assert load_one_file(original)
+
+
+def test_general_ingestion_cannot_overwrite_claims(tmp_path, monkeypatch):
+    from knowledge_hub.ingest import service
+
+    monkeypatch.setattr(service, "CHROMA_COLLECTION", service.CLAIMS_COLLECTION)
+    with pytest.raises(ValueError, match="separate CHROMA_COLLECTION"):
+        service.ingest_folder(tmp_path)

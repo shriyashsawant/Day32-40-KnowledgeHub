@@ -61,8 +61,8 @@ def test_customer_records_and_policies_are_scoped_by_selected_user():
     )
     other_claim = claim_intake.register_submission(second["id"], "Policy and submitted details checked.")
 
-    assert claim_intake.get_registered_claim(own_claim["claim_id"], "customer-1001") == own_claim
-    assert claim_intake.get_registered_claim(other_claim["claim_id"], "customer-1001") is None
+    assert get_claim(own_claim["claim_id"], "customer-1001") == own_claim
+    assert get_claim(other_claim["claim_id"], "customer-1001") is None
     assert _claim_lookup(claim_id=other_claim["claim_id"], customer_id="customer-1001") == {
         "ok": False,
         "claims": [],
@@ -188,10 +188,20 @@ def test_registered_claim_maps_directly_to_customer_tool(monkeypatch):
     def unexpected_list(*args):
         pytest.fail("Looking up one claim should not load all customer claims")
 
-    monkeypatch.setattr(tools, "list_registered_claims", unexpected_list)
+    monkeypatch.setattr(tools, "get_all_claims", unexpected_list)
     result = lookup.invoke({"claim_id": claim["claim_id"].lower()})
     assert result["claims"] == [claim]
     assert claim["submission_id"] == request["id"]
     assert claim["reported_description"] == request["description"]
     assert "officer_note" not in claim
     assert lookup.invoke({"claim_id": claim["claim_id"], "damage_type": "theft"})["claims"] == []
+
+
+def test_request_requires_a_known_customer():
+    with pytest.raises(ValueError, match="Select a demo customer"):
+        claim_intake.submit_claim(
+            "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
+            "The bumper was damaged outside the house.", 28000,
+            ["policy_schedule", "damage_photos"], customer_id="unassigned",
+        )
+    assert claim_intake.list_submissions() == []

@@ -60,7 +60,7 @@ flowchart TD
 | `backend/src/knowledge_hub/claims/assessment_supervisor.py` | Conditional routing, validation, failure handling and retry selection |
 | `backend/src/knowledge_hub/claims/assessment_agents.py` | Independent policy, evidence and estimate specialists |
 | `backend/src/knowledge_hub/claims/assessment_nodes.py` | Claim checks, report creation, reviewer interrupt and decision recording |
-| `backend/src/knowledge_hub/data/claims_data.py` | Read-only JSON access and adapters that combine seed claims with registered claims |
+| `backend/src/knowledge_hub/data/claims_data.py` | Initialize and query SQLite claims and policies, load scenario data |
 | `backend/src/knowledge_hub/data/intake_rules.py` | Customer input validation and evidence requirements |
 | `backend/src/knowledge_hub/data/claim_intake.py` | SQLite persistence, ownership checks and officer registration |
 | `backend/src/knowledge_hub/retrieve/hybrid_search.py` | Hybrid retrieval and offline keyword search |
@@ -74,7 +74,7 @@ flowchart TD
 
 - **Gemini API:** embeddings during indexing and semantic search, plus tool calling and answer writing for fallback chat.
 - **Chroma:** local persistent vector collection `knowledgehub_claims` for the synthetic document corpus.
-- **SQLite:** local intake, chat sessions and messages, assessment checkpoints, review-request and review-decision records.
+- **SQLite:** claims, policies, local intake, chat sessions and messages, assessment checkpoints, review-request and review-decision records.
 - **Filesystem JSON/PDF:** bundled fictional claims/policies/rules/rate card and source PDFs.
 
 ## 3. Startup and configuration
@@ -118,7 +118,7 @@ The API handles all Streamlit assessment requests using the SQLite checkpointer 
 
 ## 4. Document ingestion: source to Chroma
 
-The integrated ingestion entry point is `backend/scripts/ingest_claims_pack.py`.
+The integrated ingestion entry point is `backend/scripts/ingest_claims_pack.py`. It stores the bundled PDFs in `knowledgehub_claims`. General ingestion uses `knowledgehub` and skips byte-identical copies of the bundled PDFs, including renamed copies.
 
 ```mermaid
 flowchart TD
@@ -136,7 +136,7 @@ flowchart TD
 
 The manifest identifies the source PDFs. The ingestion script loads each PDF page, attaches stable source metadata (including document ID, source type, title, version, department, access level, source group and dates when supplied), then assigns a stable source ID and section/page. Recursive splitting copies page metadata onto each chunk. The script replaces the contents of the dedicated `knowledgehub_claims` collection, writes chunk IDs scoped by document, reopens the collection and runs a verification query.
 
-The bundled `.txt` mirrors and structured JSON are not embedded by this entry point. JSON remains available for exact deterministic lookups. The index contains policy, SOP and historical-claim document types. Index creation requires the embedding provider and configured key.
+This entry point embeds only PDFs. SQLite stores claim and policy records. Python reads coverage rules and rates from JSON. The index contains policy, SOP and historical-claim document types. Index creation requires the embedding provider and configured key.
 
 ## 5. Retrieval: question to cited passages
 
@@ -160,13 +160,13 @@ flowchart LR
 
 Chroma finds similar passages and BM25 finds matching words within the same permitted documents. LangChain combines both rankings by chunk ID using equal weights. The application keeps one citation per document and section. Offline evaluation uses a separate LangChain keyword retriever.
 
-Assessment always searches local policy and SOP PDFs by keyword. Chat uses the indexed hybrid search.
+For a known claim, assessment and coverage chat read the exact PDF linked by the SQLite policy record. Assessment searches procedures locally by keyword. General chat uses indexed hybrid search. Policy comparisons restrict that search to the distinct policy documents linked in SQLite.
 
 ## 6. Chat agent, context, and tools
 
 ### Request boundary
 
-Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Customer chat still includes a selected demo `customer_id`.
+Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Streamlit checks the signed token on each rerun before displaying records or accepting direct database updates. Customer chat still includes a selected demo `customer_id`.
 
 Gemini selects tools using the question, previous messages and tool descriptions.
 
@@ -202,7 +202,7 @@ The model chooses among typed tools bound to the agent. Tool functions validate 
 | Tool | Data source and operation | Tool result |
 |---|---|---|
 | `search_policy_documents` | Role-filtered policy/SOP/history search through hybrid search. | Cited passage records |
-| `lookup_claims` | Seed JSON plus registered claims; exact ID/damage type or role-visible list. Customer sees only own registered claims. | `{ok, claims}` |
+| `lookup_claims` | SQLite claims; exact ID/damage type or role-visible list. Customer sees only own registered claims. | `{ok, claims}` |
 | `lookup_policy` | Exact policy record; customer policy lookup checks selected demo-customer ownership. | Policy record or safe no-match |
 | `check_claim_coverage` | Deterministic period/rule checks for an identified claim. | Claim plus coverage result |
 | `estimate_repair_cost` | Deterministic `calculate_estimate()` using the rate card; severity defaults to moderate. | Estimate or missing vehicle type |
@@ -219,7 +219,7 @@ The API returns `session_id`, `answer`, `route`, and `sources`; Streamlit displa
 
 Officers see submitted requests in **Pending requests**. A request keeps its SUB- number through corrections. Registration adds a CLM- number to the same SQLite row. **Claim records** shows both numbers for registered requests. Preloaded JSON claims have only a CLM- number.
 
-The officer can link a legacy unassigned request to a demo customer once in **Assign requests**. The dashboard distinguishes samples, unassigned records and customer submissions.
+The selected customer profile owns the request from submission through registration and review. The dashboard distinguishes sample claims from customer submissions.
 
 `data/claim_timeline.py` combines submission dates, `claim_events`, review requests and decisions. After registration, the owner can reply once to the latest reviewer information request. This changes the displayed status to **Information received**. The officer confirms a new assessment using the previous review ID. The customer reply remains visible in the timeline for human review. It never changes verified evidence automatically.
 
@@ -235,7 +235,7 @@ The officer queue sees pending submissions. The UI shows the selected policy’s
 
 **Register and send for assessment** saves the claim, then calls the preliminary assessment API. If that call fails, the officer can retry from **Claim records** without registering again. **Review** and the reviewer dashboard show only claims with an undecided review request. History and structured claim lookups in reviewer chat include only claims sent for review. Opening one retrieves the paused report. If a legacy checkpoint is missing, the API rebuilds the workflow with the saved recommendation and citations and recalculates coverage and cost.
 
-Registration assigns the next available `CLM-####` without modifying bundled `claims.json`. `claims_data.get_claim()` and `get_all_claims()` adapt registered SQLite rows to the same claim shape as seed JSON. This lets downstream assessment reuse the same claim-loading function.
+Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note.
 
 **Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity.
 
@@ -270,7 +270,7 @@ Only read-only checks run in background threads. A timeout stops waiting and dis
 
 ```mermaid
 flowchart TD
-    S((START)) --> Load["load_claim\nseed JSON or registered SQLite claim"]
+    S((START)) --> Load["load_claim\nSQLite claims table"]
     Load --> Found{"claim found?"}
     Found -->|no| Stop((END: failed))
     Found -->|yes| Dispatch[Select checks]
@@ -306,21 +306,23 @@ The preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-asse
 | `data/KnowledgeHub_Synthetic_Data_Pack/structured_data/*.json` | Seed claims, policies, rules, rate card and fixtures | Bundled read-only fictional source data |
 | `data/KnowledgeHub_Synthetic_Data_Pack/metadata/document_metadata.json` and PDFs | Document manifest and originals | Bundled source corpus |
 | `data/chroma/` | Embedded chunks and Chroma metadata | Local persistent search index; rebuildable from PDFs |
-| `data/knowledgehub.sqlite` | Customer submissions, review requests/decisions, chat history, and assessment checkpoints in separate tables | Local persistent application data |
+| `data/knowledgehub.sqlite` | Claims, customer submissions, review requests/decisions, chat history, and assessment checkpoints in separate tables | Local persistent application data |
 
 SQLAlchemy creates missing application tables on a fresh installation. Startup ignores the old split databases.
 
-Seed JSON is not edited when a customer claim is registered. The registered row is adapted at read time.
+When the claims table is empty, `initialize_claims()` imports the ten examples from `claims.json` and any previously registered submissions. After that, `get_claim()` and `get_all_claims()` read SQLite. Sample claims have no customer ID or submission ID.
 
 ## 10. HTTP boundaries and errors
 
 | Endpoint | Data flow |
 |---|---|
+| `POST /auth/login` | Check the configured account and issue a time-limited JWT |
+| `GET /auth/me` | Read the signed-in username and role |
 | `GET /health` | Reports process/data/index availability without model calls |
 | `POST /knowledge/search` | Role-filtered document search; returns evidence snippets |
 | `POST /chat` | Validates question/role/customer/session ID, runs Gemini and saves the conversation |
-| `POST /claims/{claim_id}/preliminary-assessment` | Invokes assessment graph until failure or reviewer interrupt |
-| `POST /reviews/{review_id}/decision` | Validates paused thread and decision, resumes graph, returns status/audit |
+| `POST /claims/{claim_id}/preliminary-assessment` | Officers start assessments. Reviewers can reopen a queued assessment with its pending review ID. |
+| `POST /reviews/{review_id}/decision` | Verify the review thread, take the reviewer name from the JWT and record the decision |
 | `GET /cases/{claim_id}/audit` | Returns persisted review request and decision history for a claim |
 
 Duplicate execution IDs and competing decisions can return 409. FastAPI maps validation errors to 422, permissions to 403, missing/expired JWTs to 401, unavailable services to 503 and unknown claims/reviews to 404 where handled. Streamlit catches request errors and displays a user-facing message.

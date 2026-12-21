@@ -42,3 +42,58 @@ def test_reviewer_only_can_submit_review_decisions():
     path = "/reviews/12345/decision"
     assert client.post(path, json=payload, headers={"Authorization": f"Bearer {officer}"}).status_code == 403
     assert client.post(path, json=payload, headers={"Authorization": f"Bearer {reviewer}"}).status_code == 404
+
+
+def test_reviewer_can_only_open_forwarded_claims(monkeypatch):
+    from knowledge_hub.api import cases
+    from knowledge_hub.claims.assessment_graph import build_assessment_graph
+
+    monkeypatch.setattr(cases, "graph", build_assessment_graph())
+    client = TestClient(app)
+    reviewer = {"Authorization": "Bearer " + token(client, "reviewer", "reviewer")}
+    officer = {"Authorization": "Bearer " + token(client, "officer", "officer")}
+    path = "/claims/CLM-1001/preliminary-assessment"
+    assert client.post(path, headers=reviewer, json={}).status_code == 403
+    assert client.get("/cases/CLM-1001/audit", headers=reviewer).status_code == 404
+    started = client.post(path, headers=officer, json={}).json()
+    review_id = started["review_request"]["review_id"]
+    opened = client.post(path, headers=reviewer, json={"pending_review_id": review_id})
+    assert opened.json()["execution_id"] == started["execution_id"]
+    decision = client.post(f"/reviews/{review_id}/decision", headers=reviewer, json={
+        "execution_id": started["execution_id"], "decision": "approve",
+        "reason": "The officer checked the documents.",
+    })
+    assert decision.json()["reviewer_decision"]["reviewer_id"] == "reviewer"
+    assert client.post(path, headers=reviewer, json={"previous_review_id": review_id}).status_code == 403
+
+
+def test_streamlit_login_history_and_expiry(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+    from frontend.ui import client
+    from knowledge_hub.api import auth
+    from knowledge_hub.data.chat_history import save_session
+
+    api = TestClient(app)
+
+    def login(username, password):
+        return api.post("/auth/login", json={"username": username, "password": password}).json()
+
+    monkeypatch.setattr(client, "login", login)
+    ui = AppTest.from_file("../frontend/app.py", default_timeout=15).run()
+    ui.text_input[0].set_value("reviewer")
+    ui.text_input[1].set_value("reviewer")
+    ui.button[0].click().run()
+    save_session("visible-session", "claims_reviewer")
+    save_session("other-session", "claims_officer")
+    ui.sidebar.radio[0].set_value("History").run()
+    history = " ".join(item.value for item in ui.main.markdown)
+    assert "visible-session" in history and "other-session" not in history
+
+    monkeypatch.setattr(auth, "JWT_EXPIRE_MINUTES", -1)
+    expired = auth.create_access_token("reviewer", "claims_reviewer")
+    assert api.get("/auth/me", headers={"Authorization": "Bearer " + expired}).status_code == 401
+    ui.session_state["access_token"] = expired
+    ui.run()
+    assert not ui.exception and not ui.sidebar.radio
+    assert ui.button[0].label == "Sign in"
+    assert "session_id" not in ui.session_state

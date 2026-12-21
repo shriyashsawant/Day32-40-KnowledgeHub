@@ -4,7 +4,7 @@ A small document-search and synthetic claims-review application. Customers can f
 
 ## Start with one claim
 
-Open the [nine-page SME overview](docs/KnowledgeHub_Client_Overview.pdf) for the business case, system architecture and role workflows. On page 3, open GitDiagram or GitHub. For the latest local code, open [the interactive architecture](docs/architecture.html) in a browser and select **Current workspace**. Use the [five-minute walkthrough](docs/SME_WALKTHROUGH.md) to run the demo. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
+Open the [nine-page SME overview](docs/KnowledgeHub_Client_Overview.pdf) for the business case, system architecture and role workflows. On page 3, open GitDiagram or GitHub. Open the [local GitDiagram export](docs/architecture.html) in a browser. Use **Jump to group** to focus on one workflow. Click a node to open GitHub or select **Local files**. Use the [five-minute walkthrough](docs/SME_WALKTHROUGH.md) to run the demo. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
 
 ```bash
 python3 -m venv .venv

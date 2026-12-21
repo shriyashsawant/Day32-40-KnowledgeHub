@@ -7,12 +7,13 @@ from knowledge_hub.config.settings import CHROMA_PATH, PROJECT_ROOT
 from knowledge_hub.schemas import HealthResponse
 
 app = FastAPI(title="KnowledgeHub Demo", version="0.1.0")
-app.include_router(auth.router)
-app.include_router(assistant.router)
-app.include_router(cases.router)
+# Each router groups related endpoints. FastAPI uses their return types to validate replies.
+app.include_router(auth.router)       # Sign in and check the current user
+app.include_router(assistant.router)  # Chat and document search
+app.include_router(cases.router)      # Assessment, review and audit history
 
 
-@app.get("/health", response_model=HealthResponse)
+@app.get("/health")
 def health() -> HealthResponse:
     """Check that the API is running and the local data folders exist."""
     # Health checks never call Gemini.

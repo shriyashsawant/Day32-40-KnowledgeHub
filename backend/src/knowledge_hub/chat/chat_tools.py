@@ -4,13 +4,9 @@ from langchain_core.tools import tool
 
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.claims.estimates import calculate_estimate
-from knowledge_hub.data.claim_intake import (
-    get_registered_claim,
-    list_registered_claims,
-    registered_policy_numbers,
-)
-from knowledge_hub.data.claims_data import get_all_claims, get_claim, get_policy
+from knowledge_hub.data.claims_data import get_all_claims, get_claim, get_policy, policy_document_ids, registered_policy_numbers
 from knowledge_hub.data.reviews import latest_review_statuses, reviewed_claim_ids
+from knowledge_hub.retrieve.offline_pdf_search import search_synthetic_pack
 from knowledge_hub.retrieve.claims_rag import search_claim_documents
 
 
@@ -39,15 +35,10 @@ def _claim_lookup(
     if claim_id:
         # An exact ID needs only one record. Keep the customer filter in the SQL query.
         claim_id = claim_id.strip().upper()
-        if customer_id:
-            claim = get_registered_claim(claim_id, customer_id)
-        else:
-            claim = get_claim(claim_id)
+        claim = get_claim(claim_id, customer_id)
         matches = [claim] if claim else []
-    elif customer_id:
-        matches = list_registered_claims(customer_id)
     else:
-        matches = get_all_claims()
+        matches = get_all_claims(customer_id)
 
     if damage_type:
         damage = _normalize(damage_type)
@@ -73,7 +64,7 @@ def _policy_lookup(policy_number: str, customer_id: str | None = None) -> dict:
 
 def _visible_claim(claim_id: str, customer_id: str | None):
     claim_id = claim_id.strip().upper()
-    claim = get_registered_claim(claim_id, customer_id) if customer_id else get_claim(claim_id)
+    claim = get_claim(claim_id, customer_id)
     if claim:
         _refresh_status([claim])
     return claim
@@ -95,12 +86,12 @@ def _rate_card_estimate(
     vehicle_type: str | None = None,
     customer_id: str | None = None,
     claim_id: str | None = None,
+    severity: str = "moderate",
 ) -> dict:
     """Only standalone estimates may use a default severity."""
     claim = _visible_claim(claim_id, customer_id) if claim_id else None
     if claim_id and claim is None:
         return {"ok": False, "message": f"No claim found for {claim_id}."}
-    severity = "moderate"
     if claim:
         damage_type = claim.get("damage_type")
         vehicle_type = claim.get("vehicle_type")
@@ -133,9 +124,14 @@ def build_tools(role: str, customer_id: str | None):
         return review_ids is not None and claim_id.strip().upper() not in review_ids
 
     @tool
-    def search_policy_documents(query: str) -> dict:
-        """Find policy wording and claims procedures. No claim ID is required."""
+    def search_policy_documents(query: str, compare_policies: bool = False) -> dict:
+        """Find wording or procedures. Set compare_policies for which policy covers a loss."""
         try:
+            if compare_policies:
+                pages = search_claim_documents(
+                    query, role, source_types=["policy"], document_ids=policy_document_ids()
+                )
+                return {"ok": True, "results": pages}
             return {"ok": True, "results": search_claim_documents(query, role, top_k=5)}
         except RuntimeError as error:
             return {"ok": False, "message": str(error), "results": []}
@@ -163,16 +159,24 @@ def build_tools(role: str, customer_id: str | None):
         """Check the policy period and coverage rules for one registered claim ID."""
         if outside_review_scope(claim_id):
             return {"ok": False, "message": "No matching claim in review history."}
-        return _coverage_check(claim_id, owner)
+        result = _coverage_check(claim_id, owner)
+        if result["ok"]:
+            # The record already identifies the PDF, so no embedding call is needed.
+            document_id = result["coverage"]["applicable_clauses"][0]
+            result["results"] = search_synthetic_pack(
+                document_id, ["policy"], role=role, document_id=document_id
+            )
+        return result
 
     @tool
     def estimate_repair_cost(
-        damage_type: str | None = None, vehicle_type: str | None = None, claim_id: str | None = None
+        damage_type: str | None = None, vehicle_type: str | None = None,
+        claim_id: str | None = None, severity: str = "moderate",
     ) -> dict:
-        """Estimate repairs from a claim ID or the damaged part and vehicle type."""
+        """Estimate repairs and allowances by claim ID or damage, vehicle and severity."""
         if claim_id and outside_review_scope(claim_id):
             return {"ok": False, "message": "No matching claim in review history."}
-        return _rate_card_estimate(damage_type, vehicle_type, owner, claim_id)
+        return _rate_card_estimate(damage_type, vehicle_type, owner, claim_id, severity)
 
     return [
         search_policy_documents,

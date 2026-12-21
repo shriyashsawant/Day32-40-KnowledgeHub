@@ -13,7 +13,7 @@ from knowledge_hub.config.settings import (
 from knowledge_hub.ingest.chunking import recursive_chunks, semantic_chunks
 from knowledge_hub.ingest.embeddings import make_embeddings
 from knowledge_hub.ingest.loaders import load_folder
-from knowledge_hub.ingest.vector_store import open_vector_store, replace_collection
+from knowledge_hub.ingest.vector_store import CLAIMS_COLLECTION, open_vector_store, replace_collection
 
 
 def ingest_folder(
@@ -22,9 +22,11 @@ def ingest_folder(
     chunk_size: int = CHUNK_SIZE,
     chunk_overlap: int = CHUNK_OVERLAP,
 ) -> dict:
+    if CHROMA_COLLECTION == CLAIMS_COLLECTION:
+        raise ValueError("Choose a separate CHROMA_COLLECTION for general documents.")
     documents, failures = load_folder(folder_path)
     if not documents:
-        raise ValueError("No supported documents were loaded; check the folder and failure report")
+        raise ValueError("No general documents were loaded. Use backend.scripts.ingest_claims_pack for claims PDFs.")
     embeddings = make_embeddings()
     if strategy == "recursive":
         chunks = recursive_chunks(documents, chunk_size, chunk_overlap)

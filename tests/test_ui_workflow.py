@@ -37,7 +37,7 @@ def test_pages_and_review(monkeypatch):
     assert another["review_request"]["review_id"] == pending["review_request"]["review_id"]
     app.main.selectbox[1].select("override").run()
     app.main.text_area[0].set_value("Require inspection before progression.")
-    app.main.text_input[1].set_value("Await inspection")
+    app.main.text_input[0].set_value("Await inspection")
     app.main.button[-1].click().run()
     assert not app.exception
     assert app.session_state["last_decision"]["status"] == "overridden_for_progression"
@@ -155,7 +155,7 @@ def test_overview_keeps_submissions_scoped_and_counts_registered_claim_once():
     from frontend.ui.dashboard import dashboard_records
     from knowledge_hub.data.claim_intake import submit_claim, register_submission
 
-    for owner in ["customer-1001", "customer-1002", "unassigned"]:
+    for owner in ["customer-1001", "customer-1002"]:
         submit_claim(
             "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
             "A bumper was damaged outside the house.", 28000,
@@ -172,7 +172,7 @@ def test_overview_keeps_submissions_scoped_and_counts_registered_claim_once():
     assert records[0]["Request"] == first[0]["Request"]
     staff = dashboard_records("claims_officer", "")
     assert sum(row["Claim"] == claim["claim_id"] for row in staff) == 1
-    assert sum(row["Status"] == "Submitted" for row in staff) == 2
+    assert sum(row["Status"] == "Submitted" for row in staff) == 1
 
 
 def test_dashboard_action_opens_correct_screen():
@@ -243,3 +243,31 @@ def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form():
     assert not app.main.text_area
     assert len(list_submissions()) == 1
     assert list_submissions("submitted")[0]["id"] == original
+
+
+def test_pending_selection_displays_and_updates_only_the_chosen_request():
+    from knowledge_hub.data.claim_intake import submit_claim, list_submissions
+
+    def submit(owner, description):
+        return submit_claim(
+            "POLICY-5004", "2026-10-18", "SUV", "side_mirror", "minor",
+            description, 25000, ["damage_photos"], customer_id=owner,
+        )["id"]
+
+    first = submit("customer-1001", "Mirror damaged while parking outside.")
+    second = submit("customer-1001", "Mirror damaged while parking outside.")
+    third = submit("customer-1002", "The mirror broke during a collision.")
+    app = logged_in_app("claims_officer")
+    app.sidebar.radio[0].set_value("Pending requests").run()
+    assert f"SUB-{third:05d}" in app.main.subheader[0].value
+    app.main.selectbox[0].select(first).run()
+    assert f"SUB-{first:05d}" in app.main.subheader[0].value
+    assert f"SUB-{second:05d}" in app.main.info[0].value
+    details = " ".join(item.value for item in app.main.markdown)
+    assert "customer-1001" in details and "Mirror damaged while parking outside." in details
+    assert "during a collision" not in details
+    app.main.text_area[0].set_value("Please send the policy schedule.")
+    app.main.button[0].click().run()
+    assert not app.exception
+    assert [row["id"] for row in list_submissions("needs_information")] == [first]
+    assert {row["id"] for row in list_submissions("submitted")} == {second, third}

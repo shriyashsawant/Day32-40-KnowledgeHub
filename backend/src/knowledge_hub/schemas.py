@@ -42,7 +42,6 @@ class AssessmentRequest(BaseModel):
 
 class ReviewDecisionRequest(BaseModel):
     execution_id: str = Field(min_length=1, max_length=80)
-    reviewer_id: str = Field(min_length=1, max_length=80)
     decision: str = Field(pattern="^(approve|override|request_more_information)$")
     reason: str = Field(min_length=10, max_length=1000)
     new_recommendation: str | None = Field(default=None, max_length=500)

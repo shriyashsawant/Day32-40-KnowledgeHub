@@ -4,7 +4,7 @@ import streamlit as st
 
 from frontend.ui.client import send_for_assessment
 from knowledge_hub.claims import lookup_policy_coverage
-from knowledge_hub.data.claims_data import get_policy, load_json
+from knowledge_hub.data.claims_data import get_policy, list_policy_numbers, load_json
 from knowledge_hub.data.claim_intake import (
     EVIDENCE_OPTIONS,
     list_submissions,
@@ -30,7 +30,6 @@ def render_file_claim_page(customer_id: str) -> None:
             st.rerun()
         return
 
-    policies = load_json("structured_data/policies.json")
     rate_card = load_json("structured_data/rate_card.json")
     returned = list_submissions(
         status="needs_information", customer_id=customer_id
@@ -48,7 +47,7 @@ def render_file_claim_page(customer_id: str) -> None:
     if existing:
         st.info("Officer's note: " + (existing.get("officer_note") or "Please update the details."))
 
-    policy_numbers = [policy["policy_number"] for policy in policies]
+    policy_numbers = list_policy_numbers()
     vehicle_types = list(rate_card["labour_rate_per_hour"])
     damage_types = list(rate_card["damage_types"])
     severities = list(rate_card["severity_multiplier"])
@@ -146,7 +145,12 @@ def render_intake_page() -> None:
         return
 
     requested = st.session_state.pop("selected_request", None)
-    ids = [item["id"] for item in submissions]
+    requests = {row["id"]: row for row in submissions}
+    ids = list(requests)
+    labels = {
+        number: f"SUB-{number:05d} · {row['customer_id']} · {row['policy_number']}"
+        for number, row in requests.items()
+    }
     if st.session_state.get("intake_request_id") not in ids:
         st.session_state.pop("intake_request_id", None)
     if requested in ids:
@@ -155,9 +159,9 @@ def render_intake_page() -> None:
         "Select a request",
         ids,
         key="intake_request_id",
-        format_func=lambda value: f"SUB-{value:05d}",
+        format_func=labels.get,
     )
-    submission = next(item for item in submissions if item["id"] == selected_id)
+    submission = requests[selected_id]
     policy = get_policy(submission["policy_number"])
     coverage = lookup_policy_coverage(
         submission["policy_number"],
@@ -165,11 +169,21 @@ def render_intake_page() -> None:
         submission["damage_type"],
     )
 
-    st.subheader("Customer-submitted details")
+    st.subheader(f"SUB-{selected_id:05d} · Customer-submitted details")
+    submitted = submission["created_at"][:23].replace("T", " ")
+    st.caption(f"Submitted on {submitted} UTC")
+
+    # Identical incidents can be separate submissions. Never merge them automatically.
+    fields = ("customer_id", "policy_number", "incident_date", "vehicle_type", "damage_type",
+              "severity", "claimed_amount", "description", "evidence_present", "evidence_missing")
+    matches = [
+        f"SUB-{row['id']:05d}" for row in submissions
+        if row["id"] != selected_id and all(row[key] == submission[key] for key in fields)
+    ]
+    if matches:
+        st.info("Other pending requests from this customer have identical details: " + ", ".join(matches))
     st.write(f"Policy: {submission['policy_number']} · {policy['policy_type'] if policy else 'not found'}")
     st.write(f"Customer ID: {submission['customer_id']}")
-    if submission["customer_id"] == "unassigned":
-        st.warning("This legacy request has no customer account. Open Assign requests to link it to a customer.")
     st.write(f"Incident date: {submission['incident_date']}")
     st.write(
         f"Vehicle: {submission['vehicle_type']} · Damage: {submission['damage_type']} · "
@@ -242,10 +256,7 @@ def render_intake_page() -> None:
                 st.session_state["intake_notice"] = notice
             else:
                 update_submission_status(selected_id, "needs_information", officer_note)
-                if submission["customer_id"] == "unassigned":
-                    st.session_state["intake_notice"] = f"Held SUB-{selected_id:05d} until you link a customer in Assign requests."
-                else:
-                    st.session_state["intake_notice"] = f"Returned SUB-{selected_id:05d} to the customer for more information."
+                st.session_state["intake_notice"] = f"Returned SUB-{selected_id:05d} to the customer for more information."
             st.rerun()
         except ValueError as error:
             st.error(str(error))

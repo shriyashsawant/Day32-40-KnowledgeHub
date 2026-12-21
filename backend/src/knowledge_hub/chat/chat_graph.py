@@ -14,6 +14,7 @@ def build_chat_graph(model, tools):
     graph.add_node("agent", agent)
     graph.add_node("tools", ToolNode(tools))
     graph.add_edge(START, "agent")
+    # tools_condition checks for tool calls. ToolNode runs them, then Gemini reads the results.
     graph.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     graph.add_edge("tools", "agent")
     return graph.compile()

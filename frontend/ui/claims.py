@@ -1,5 +1,6 @@
 import streamlit as st
 from frontend.ui.timeline import show_timeline
+from frontend.ui.estimate import show_estimate
 
 from frontend.ui.client import send_for_assessment
 from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews
@@ -11,10 +12,9 @@ def render_claims_page() -> None:
     st.header("Claim records")
     st.write("Use a CLM- number to check coverage and repair costs. Requests awaiting registration are under Pending requests.")
 
-    try:
-        claims = get_all_claims()
-    except FileNotFoundError:
-        st.error("Claims data file is missing.")
+    claims = get_all_claims()
+    if not claims:
+        st.info("No claims have been registered.")
         return
 
     claim_ids = [c["claim_id"] for c in claims]
@@ -84,15 +84,7 @@ def render_claims_page() -> None:
     try:
         estimate = calculate_estimate(claim["damage_type"], claim["vehicle_type"], claim.get("severity"))
         if estimate.get("ok"):
-            e1, e2, e3 = st.columns(3)
-            for column, field in zip((e1, e2, e3), ("total", "labour", "tax")):
-                column.metric(field.title(), f"{estimate['currency']} {estimate[field]:,.2f}")
-            st.write("Parts:")
-            for item in estimate.get("line_items", []):
-                st.write("- " + item["item"] + ": " + estimate.get("currency", "") + str(item["amount"]))
-            with st.expander("How this estimate was calculated"):
-                for note in estimate.get("assumptions", []):
-                    st.write("- " + note)
+            show_estimate(estimate)
         else:
             st.warning("Estimate could not be calculated: " + estimate.get("message", "unknown error"))
     except Exception as error:

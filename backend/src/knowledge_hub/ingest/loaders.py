@@ -1,11 +1,15 @@
 """Read local PDFs, text and Markdown into LangChain documents."""
 
+import hashlib
 import re
 from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_core.documents import Document
 
+from knowledge_hub.config.settings import PROJECT_ROOT
+
+CLAIMS_FOLDER = PROJECT_ROOT / "data" / "KnowledgeHub_Synthetic_Data_Pack" / "rag_documents"
 SUPPORTED_SUFFIXES = {".pdf", ".txt", ".md"}
 
 
@@ -59,16 +63,26 @@ def load_one_file(file_path: Path) -> list[Document]:
     return documents
 
 
+def pdf_fingerprint(path: Path) -> bytes:
+    """Identify identical PDF files even when a copy has a different name."""
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").digest()
+
+
 def load_folder(folder_path: Path) -> tuple[list[Document], list[str]]:
     folder = Path(folder_path)
     if not folder.is_dir():
         raise NotADirectoryError(f"Folder does not exist: {folder}")
+    # The dedicated claims loader adds document IDs and role restrictions.
+    claims_pdfs = {pdf_fingerprint(path) for path in CLAIMS_FOLDER.rglob("*.pdf")}
     loaded_documents = []
     failures = []
     for file_path in sorted(folder.rglob("*")):
         if not file_path.is_file() or file_path.suffix.lower() not in SUPPORTED_SUFFIXES:
             continue
         try:
+            if file_path.suffix.lower() == ".pdf" and pdf_fingerprint(file_path) in claims_pdfs:
+                continue
             loaded_documents.extend(load_one_file(file_path))
         except Exception as error:
             failures.append(f"{file_path}: {error}")

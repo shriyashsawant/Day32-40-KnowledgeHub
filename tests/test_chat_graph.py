@@ -11,6 +11,7 @@ from knowledge_hub.chat.chat_tools import (
     _rate_card_estimate,
     build_tools,
 )
+from knowledge_hub.config.settings import SQLITE_DB_PATH
 from knowledge_hub.ingest.chunking import recursive_chunks
 from backend.scripts.ingest_claims_pack import load_claims_pdfs
 
@@ -56,7 +57,7 @@ def test_agent_binds_tools_executes_lookup_and_writes_reply(monkeypatch):
 
     assert len(model_calls) == 2
     assert "POLICY-5010" in result["answer"]
-    assert {"source": "claims.json", "page": "CLM-1010"} in result["sources"]
+    assert {"source": SQLITE_DB_PATH.name, "page": "CLM-1010"} in result["sources"]
 
 
 def test_agent_includes_conversation_after_system_prompt(monkeypatch):
@@ -153,7 +154,7 @@ def test_claim_tools_show_current_decision_and_accept_lowercase_ids():
 
 def test_estimate_does_not_guess_missing_severity_for_a_claim(monkeypatch):
     from knowledge_hub.chat import chat_tools
-    monkeypatch.setattr(chat_tools, "get_claim", lambda _: {
+    monkeypatch.setattr(chat_tools, "get_claim", lambda _, owner: {
         "claim_id": "CLM-1001", "damage_type": "windscreen", "vehicle_type": "sedan"
     })
     result = _rate_card_estimate(claim_id="CLM-1001")

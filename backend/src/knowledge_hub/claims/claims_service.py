@@ -1,4 +1,4 @@
-"""Deterministic access to the fictional claims-pack JSON data."""
+"""Look up SQLite claims and apply the policy rules from the synthetic pack."""
 
 from datetime import date
 from typing import Any
@@ -45,27 +45,34 @@ def lookup_policy_coverage(policy_number: str, incident_date: str, damage_type: 
         }
 
     rules = {item["rule_id"]: item for item in load_json("structured_data/coverage_rules.json")["rules"]}
-    rule_id, result = "UNMATCHED-001", "needs_review"
-    if incident < date.fromisoformat(policy["effective_date"]) or incident > date.fromisoformat(
-        policy["expiry_date"]
-    ):
-        rule_id, result = "PERIOD-001", "not_covered"
-    elif policy.get("cancelled_effective_date") and incident >= date.fromisoformat(
-        policy["cancelled_effective_date"]
-    ):
-        rule_id, result = "CANCEL-001", "not_covered"
+    damage = damage_type.strip().casefold().replace(" ", "_")
+    # Check dates and policy type before considering the cause of damage.
+    rule_id = "UNMATCHED-001"
+    if not date.fromisoformat(policy["effective_date"]) <= incident <= date.fromisoformat(policy["expiry_date"]):
+        rule_id = "PERIOD-001"
+    elif policy["cancelled_effective_date"] and incident >= date.fromisoformat(policy["cancelled_effective_date"]):
+        rule_id = "CANCEL-001"
     elif policy["policy_type"] == "third_party_only":
-        rule_id, result = "TP-OWN-001", "not_covered"
-    elif damage_type.casefold() in {"wear_and_tear", "mechanical_breakdown"}:
-        rule_id, result = "WEAR-001", "not_covered"
+        rule_id = "TP-OWN-001"
+    elif damage in {"wear_and_tear", "mechanical_breakdown"}:
+        rule_id = "WEAR-001"
     elif policy["policy_type"] == "comprehensive":
-        rule_id, result = "OD-ACC-001", "needs_review"
-    rule = rules.get(rule_id, {"reason": "No sample rule matched; human review is required."})
+        if damage == "theft":
+            rule_id = "THEFT-001"
+        elif damage == "fire_damage":
+            rule_id = "FIRE-001"
+        elif damage in {"front_bumper", "rear_bumper", "windscreen", "rear_door", "side_mirror", "front_fender"}:
+            rule_id = "OD-ACC-001"
+
+    # An engine failure alone does not tell us whether an accident caused it.
+    rule = rules.get(rule_id, {
+        "result": "needs_review",
+        "reason": "The cause of damage needs human review.",
+    })
     return {
         "ok": True,
-        "policy_active_on_incident_date": result != "not_covered"
-        or rule_id not in {"PERIOD-001", "CANCEL-001"},
-        "coverage_result": result,
+        "policy_active_on_incident_date": rule_id not in {"PERIOD-001", "CANCEL-001"},
+        "coverage_result": rule["result"],
         "applicable_clauses": [policy["document_id"]],
         "exclusions_checked": ["WEAR-001"],
         "rule_ids": [rule_id],

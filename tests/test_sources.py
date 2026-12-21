@@ -21,7 +21,7 @@ def test_repeated_calls_keep_pages_and_records_in_order():
     add("check_claim_coverage", {"claim": claim, "coverage": {"rule_ids": ["OD-ACC-001"]}})
     add("estimate_repair_cost", {"claim": claim, "estimate": {"rate_card_id": "RC-2026-01"}})
     assert list(map(source_label, collect_sources(messages))) == [
-        "POL-001, page 1", "POL-001, page 2", "claims.json, CLM-1001", "claims.json, CLM-1002",
-        f"{SQLITE_DB_PATH.name}, CLM-1011", "policies.json, POLICY-5001",
+        "POL-001, page 1", "POL-001, page 2", f"{SQLITE_DB_PATH.name}, CLM-1001", f"{SQLITE_DB_PATH.name}, CLM-1002",
+        f"{SQLITE_DB_PATH.name}, CLM-1011", f"{SQLITE_DB_PATH.name}, POLICY-5001",
         "coverage_rules.json, OD-ACC-001", "rate_card.json, RC-2026-01",
     ]

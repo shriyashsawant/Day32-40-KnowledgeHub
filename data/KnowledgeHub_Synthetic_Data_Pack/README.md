@@ -17,8 +17,6 @@ This package contains a fictional motor-claims corpus and supporting structured 
 
 **Ingest the PDF files only** from the three folders under `rag_documents/`.
 
-The paired `.txt` files are plain-text mirrors supplied for inspection and debugging PDF text extraction. They are not a second corpus. Do not ingest both PDF and TXT copies, because that would duplicate the same content and can distort retrieval rankings.
-
 The JSON files are not part of the document-ingestion corpus. Load them through the application's structured-data/repository layer or use them in tests, as appropriate.
 
 ## 3. Metadata
