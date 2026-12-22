@@ -2,17 +2,19 @@ import streamlit as st
 from frontend.ui.timeline import show_timeline
 from frontend.ui.estimate import show_estimate
 
+from frontend.ui import client
 from frontend.ui.client import send_for_assessment
-from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews
-from knowledge_hub.claims import calculate_estimate, lookup_policy_coverage
-from knowledge_hub.data.claims_data import get_all_claims
 
 
 def render_claims_page() -> None:
     st.header("Claim records")
     st.write("Use a CLM- number to check coverage and repair costs. Requests awaiting registration are under Pending requests.")
 
-    claims = get_all_claims()
+    try:
+        claims = client.get("/claims/records").get("claims", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     if not claims:
         st.info("No claims have been registered.")
         return
@@ -27,13 +29,18 @@ def render_claims_page() -> None:
     if not claim:
         st.error("Claim not found.")
         return
+    try:
+        record = client.get(f"/claims/{claim_id}/record")
+    except RuntimeError as error:
+        st.error(str(error))
+        return
 
     if claim.get("submission_id") is not None:
         st.caption(f"Original request SUB-{claim['submission_id']:05d} → Claim {claim_id}")
     else:
         st.caption("Preloaded example claim · No customer request")
-    review_id = pending_reviews().get(claim_id)
-    latest = latest_review_statuses([claim_id]).get(claim_id)
+    review_id = record.get("pending_review_id")
+    latest = record.get("latest_status")
     label = "Start a new assessment" if latest else "Send for preliminary assessment"
     if review_id:
         st.info(f"{claim_id} is awaiting reviewer decision (review #{review_id}).")
@@ -69,23 +76,17 @@ def render_claims_page() -> None:
 
     st.divider()
     st.subheader("Coverage check")
-    try:
-        coverage_result = lookup_policy_coverage(claim["policy_number"], claim["incident_date"], claim["damage_type"])
-        v1, v2 = st.columns(2)
-        v1.write("Coverage result: " + str(coverage_result.get("coverage_result", "unknown")))
-        rule_ids = coverage_result.get("rule_ids", [])
-        v2.write("Rule applied: " + (rule_ids[0] if rule_ids else "none"))
-        st.write("Reason: " + coverage_result.get("reason", "No reason recorded."))
-    except Exception as error:
-        st.error("Coverage check failed: " + str(error))
+    coverage_result = record["coverage"]
+    v1, v2 = st.columns(2)
+    v1.write("Coverage result: " + str(coverage_result.get("coverage_result", "unknown")))
+    rule_ids = coverage_result.get("rule_ids", [])
+    v2.write("Rule applied: " + (rule_ids[0] if rule_ids else "none"))
+    st.write("Reason: " + coverage_result.get("reason", "No reason recorded."))
 
     st.divider()
     st.subheader("Repair estimate")
-    try:
-        estimate = calculate_estimate(claim["damage_type"], claim["vehicle_type"], claim.get("severity"))
-        if estimate.get("ok"):
-            show_estimate(estimate)
-        else:
-            st.warning("Estimate could not be calculated: " + estimate.get("message", "unknown error"))
-    except Exception as error:
-        st.error("Estimate calculation failed: " + str(error))
+    estimate = record["estimate"]
+    if estimate.get("ok"):
+        show_estimate(estimate)
+    else:
+        st.warning("Estimate could not be calculated: " + estimate.get("message", "unknown error"))

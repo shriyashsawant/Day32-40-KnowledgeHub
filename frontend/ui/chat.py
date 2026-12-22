@@ -1,6 +1,6 @@
 import streamlit as st
 
-from knowledge_hub.data.chat_history import load_messages as load_chat_messages
+from frontend.ui import client
 from frontend.ui.client import run_rag_agent
 from frontend.ui.estimate import RATE_CARD_URL
 from knowledge_hub.sources import source_label
@@ -24,7 +24,14 @@ def render_chat_page(
     st.header("Claims assistant")
     st.caption("Ask about a policy, check a claim or explore a repair estimate. Verify important details in the sources.")
 
-    messages = load_chat_messages(session_id)
+    try:
+        messages = client.get(
+            f"/chat/sessions/{session_id}/messages",
+            {"customer_id": customer_id if role == "customer" else None},
+        ).get("messages", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     suggestion = None
     if not messages:
         st.html("""<div class="kh-welcome"><strong>How can I help with your claim?</strong>

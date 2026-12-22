@@ -2,7 +2,7 @@ import streamlit as st
 from frontend.ui.timeline import show_timeline
 from frontend.ui.estimate import show_estimate
 
-from knowledge_hub.data.reviews import pending_reviews
+from frontend.ui import client
 from frontend.ui.client import post
 
 
@@ -24,7 +24,11 @@ def render_review_page(user_id: str) -> None:
     if saved:
         st.success(f"Decision saved for {saved}. Open History to see the audit trail.")
 
-    queue = pending_reviews()
+    try:
+        queue = client.get("/reviews/pending").get("reviews", {})
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     if not queue:
         st.session_state.pop("pending_review", None)
         st.info("No claims are awaiting a decision. Claims appear here after preliminary assessment.")

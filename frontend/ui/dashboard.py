@@ -4,49 +4,10 @@ from collections import Counter
 from html import escape
 
 import streamlit as st
+from frontend.ui import client
 from frontend.ui.timeline import customer_history
 
-from knowledge_hub.data.claim_intake import list_submissions
-from knowledge_hub.data.claims_data import get_all_claims
-from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews
-
 COLORS = ["#087A69", "#367DA9", "#D48824", "#8262B2", "#C45561", "#5F737F", "#53A8B5", "#97633F", "#596AB5", "#91496D"]
-
-
-def dashboard_records(role: str, customer_id: str) -> list[dict]:
-    """Include each registered request once, under its new claim number."""
-    if role == "customer" and not customer_id:
-        return []
-    owner = customer_id if role == "customer" else None
-    rows = get_all_claims(owner)
-    if role != "claims_reviewer":
-        # Registered requests already appear as claims.
-        pending = [row for row in list_submissions(customer_id=owner) if not row["claim_id"]]
-        rows = pending + rows
-    # Only an open review request puts a claim in the reviewer queue.
-    if role == "claims_reviewer":
-        queue = pending_reviews()
-        rows = [row for row in rows if row.get("claim_id") in queue]
-        statuses = {claim_id: "awaiting_review" for claim_id in queue}
-    else:
-        statuses = latest_review_statuses([row["claim_id"] for row in rows if row.get("claim_id")])
-    records = []
-    for row in rows:
-        claim = row.get("claim_id")
-        status = statuses.get(claim) or row.get("claim_status") or row["status"]
-        request_id = row.get("submission_id") or row.get("id")
-        source = "Customer" if request_id else "Sample"
-        records.append({
-            "Claim": claim or "—",
-            "Request": f"SUB-{request_id:05d}" if request_id else "—",
-            "Incident": row["incident_date"],
-            "Vehicle": row["vehicle_type"].title().replace("Suv", "SUV"),
-            "Damage": row["damage_type"].replace("_", " ").title(),
-            "Status": status.replace("_", " ").capitalize(),
-            "Policy": row["policy_number"],
-            "Source": source,
-        })
-    return records
 
 
 def _card(title, value, color):
@@ -117,7 +78,7 @@ def render_dashboard(role: str, customer_id: str):
     title.header(titles[role])
     target = {"customer": "File a claim", "claims_officer": "Pending requests", "claims_reviewer": "Review"}[role]
     action.button(target, on_click=go_to, args=(target,), type="primary", width="stretch")
-    records = dashboard_records(role, customer_id)
+    records = client.get("/dashboard", {"customer_id": customer_id}).get("records", [])
     if reviewer and not records:
         st.info("No claims are awaiting review. Completed reviews are available in History.")
         return

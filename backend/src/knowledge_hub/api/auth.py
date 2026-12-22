@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from knowledge_hub.config import settings
 from knowledge_hub.config.settings import JWT_EXPIRE_MINUTES, JWT_SECRET_KEY
+from knowledge_hub.data.claim_intake import CUSTOMERS
 from knowledge_hub.schemas import LoginRequest, LoginResponse
 
 ALGORITHM = "HS256"
@@ -42,7 +43,7 @@ def login(request: LoginRequest) -> LoginResponse:
 
 
 def token_identity(token: str) -> dict[str, str] | None:
-    """Check the same token before API calls and direct Streamlit database access."""
+    """Validate a token for API authorization and Streamlit page navigation."""
     try:
         payload = jwt.decode(
             token, JWT_SECRET_KEY, algorithms=[ALGORITHM],
@@ -76,6 +77,14 @@ def current_user(
 def me(user=Depends(current_user)) -> dict[str, str]:
     """Return the identity represented by the current token."""
     return user
+
+
+@router.get("/customer-profiles")
+def customer_profiles(user: dict = Depends(current_user)) -> dict:
+    """Return the fictional customer profiles available to the demo customer."""
+    if user["role"] != "customer":
+        raise HTTPException(403, "Customer access required.")
+    return {"customers": CUSTOMERS}
 
 
 def require_staff(user: dict = Depends(current_user)) -> dict:

@@ -4,8 +4,8 @@ import uuid
 from pathlib import Path
 
 import streamlit as st
-from knowledge_hub.data.claim_intake import CUSTOMERS
 
+from frontend.ui import client
 from frontend.ui.dashboard import render_dashboard
 from frontend.ui.chat import render_chat_page
 from frontend.ui.claims import render_claims_page
@@ -13,7 +13,6 @@ from frontend.ui.history import render_history_page
 from frontend.ui.intake import render_file_claim_page, render_intake_page
 from frontend.ui.review import render_review_page
 from frontend.ui.client import login
-from knowledge_hub.api.auth import token_identity
 
 
 def allowed_groups_for_user(user_id: str) -> list[str]:
@@ -33,11 +32,16 @@ def main() -> None:
     st.html(Path(__file__).parent / "ui" / "theme.css")
 
     token = st.session_state.get("access_token")
-    auth_user = token_identity(token) if token else None
-    if not auth_user:
-        if token:
-            st.session_state.clear()
+    auth_user = None
+    if token:
+        try:
+            auth_user = client.get("/auth/me")
+        except RuntimeError as error:
+            if st.session_state.get("access_token"):
+                st.error(str(error))
+                return
             st.warning("Your session expired. Please sign in again.")
+    if not auth_user:
         st.title("KnowledgeHub sign in")
         st.caption("Sign in to open your claims workspace.")
         with st.form("login_form"):
@@ -56,6 +60,7 @@ def main() -> None:
 
     role = auth_user["role"]
     username = auth_user["username"]
+    customer_ids = client.get("/auth/customer-profiles")["customers"] if role == "customer" else []
 
     with st.sidebar:
         st.html('<div class="kh-logo"><i><b></b><b></b><b></b></i>KnowledgeHub</div>')
@@ -63,7 +68,7 @@ def main() -> None:
         if role == "customer":
             customer_id = st.selectbox(
                 "Customer user ID",
-                CUSTOMERS,
+                customer_ids,
                 help="Choose a fictional customer profile for this demo.",
             )
         else:
@@ -94,6 +99,9 @@ def main() -> None:
         with st.expander("Session details"):
             st.caption(session_id)
             st.caption("Groups · " + ", ".join(allowed_groups_for_user(role)))
+            request_id = st.session_state.get("last_api_request_id")
+            if request_id:
+                st.caption("Last API request · " + request_id)
 
     st.html('<div class="kh-tag">Motor insurance &nbsp; / &nbsp; ' + role.replace("_", " ") + '</div>')
     if page != "File a claim":
@@ -111,8 +119,7 @@ def main() -> None:
     elif page == "Review":
         render_review_page(user_id)
     elif page == "History":
-        # Staff chat sessions are stored under their role.
-        render_history_page(role)
+        render_history_page()
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ Press **Ctrl+C** in that terminal to stop both.
 Open the URL printed by Streamlit. It connects to the local API at
 `http://127.0.0.1:8001`. Use `./run.sh` as the single supported app startup
 command so both services receive the correct backend and frontend import paths.
+Streamlit sends SQLite-backed reads and writes to FastAPI with the signed-in JWT; it does not import database services.
 
 ## How chat works
 

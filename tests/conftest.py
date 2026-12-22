@@ -25,7 +25,7 @@ def logged_in_app(role="customer"):
 
 
 @pytest.fixture(autouse=True)
-def isolated_database(tmp_path):
+def isolated_database(tmp_path, monkeypatch):
     from knowledge_hub.data.claims_data import initialize_data
     from knowledge_hub.data.database import Base, SessionLocal, engine
 
@@ -33,6 +33,28 @@ def isolated_database(tmp_path):
     Base.metadata.create_all(test_engine)
     SessionLocal.configure(bind=test_engine)
     initialize_data()
+
+    # Streamlit's HTTP GET helper talks to the real FastAPI routes in-process.
+    from fastapi.testclient import TestClient
+    from frontend.ui import client as ui_client
+    from knowledge_hub.api.api import app
+
+    api_client = TestClient(app)
+
+    def api_get(path, params=None):
+        token = ui_client.st.session_state.get("access_token")
+        response = api_client.get(
+            path, params=params, headers={"Authorization": f"Bearer {token}"}
+        )
+        if response.status_code == 401:
+            ui_client.st.session_state.clear()
+        if response.status_code >= 400:
+            raise RuntimeError(
+                f"FastAPI GET {path} failed with HTTP {response.status_code}: {response.text}"
+            )
+        return response.json()
+
+    monkeypatch.setattr(ui_client, "get", api_get)
     yield
     SessionLocal.configure(bind=engine)
     test_engine.dispose()

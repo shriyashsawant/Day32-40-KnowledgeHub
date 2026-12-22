@@ -9,7 +9,7 @@ Each FastAPI request produces one basic log record with:
 - status code, and
 - elapsed milliseconds.
 
-The API returns that ID in the `X-Request-ID` response header. Search/chat prompts, request bodies, bearer tokens, and customer IDs are not written to this request log.
+The API returns that ID in the `X-Request-ID` response header. Streamlit shows the last received ID under **Session details**, so it can be matched to the API terminal log. Search/chat prompts, request bodies, bearer tokens, and customer IDs are not written to this request log.
 
 ## What is retained for audit
 
@@ -26,4 +26,4 @@ Logs are local process output. There is no centralized log store, distributed tr
 
 ## Basic check
 
-Run `tests/test_api_observability.py` to verify that `/health` returns a request ID and emits a route/status/timing log record. To debug a local UI request, copy its `X-Request-ID` from the browser/network response and find that ID in the API terminal output.
+Run `tests/test_api_observability.py` to verify that `/health` returns a request ID and emits a route/status/timing log record. To debug a UI request, copy the ID from Session details and find that ID in the API terminal output.

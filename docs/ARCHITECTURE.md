@@ -22,12 +22,13 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    UI[Streamlit interface] -->|Direct call| Intake[Python intake]
-    UI -->|HTTP| API[FastAPI]
-    Intake --> DB[(SQLite)]
+    UI[Streamlit interface] -->|Authenticated HTTP read/write| API[FastAPI]
     API --> Assessment[LangGraph assessment]
     API --> Chat[LangGraph chat with Gemini]
-    Assessment --> DB
+    API --> Data[Python data services]
+    Assessment --> Data
+    Chat --> Data
+    Data --> DB[(SQLite)]
     Assessment --> Local[Local PDF search and Python rules]
     Local --> JSON
     Tools[Chat tools]
@@ -48,6 +49,7 @@ flowchart TD
 | `backend/src/knowledge_hub/chat/chat_tools.py` | Tool descriptions and access scope |
 | `backend/src/knowledge_hub/api/api.py` | FastAPI setup and health check |
 | `backend/src/knowledge_hub/api/auth.py` | Demo login, signed JWT creation, and role checks |
+| `backend/src/knowledge_hub/api/reads.py` | Authenticated dashboard, intake, claim, timeline, chat-history and review-queue reads |
 | `backend/src/knowledge_hub/api/assistant.py` | Chat and knowledge search endpoints |
 | `backend/src/knowledge_hub/api/cases.py` | Assessment, review and audit endpoints with SQLite checkpoints |
 | `backend/src/knowledge_hub/chat/chat_agent.py` | Prepare messages, run Gemini and collect citations |
@@ -169,7 +171,7 @@ For a known claim, assessment and coverage chat read the exact PDF linked by the
 
 ### Request boundary
 
-Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Streamlit validates the signed token on each rerun before displaying records. All user-triggered writes from Streamlit go through FastAPI routes; Python data services are called by the API, not by UI callbacks. Customer chat and intake still include a selected demo `customer_id`.
+Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on every data request. FastAPI derives the role from the signed token, checks customer scope, and returns the allowed records. Streamlit also validates the signed token on each rerun before displaying a page. UI modules do not call SQLite services directly. Customer chat and intake still include a selected demo `customer_id`.
 
 Gemini selects tools using the question, previous messages and tool descriptions.
 
@@ -321,7 +323,19 @@ When the claims table is empty, `initialize_data()` imports the ten examples fro
 |---|---|
 | `POST /auth/login` | Check the configured account and issue a time-limited JWT |
 | `GET /auth/me` | Read the signed-in username and role |
+| `GET /auth/customer-profiles` | Return the allowed fictional customer profile choices |
 | `GET /health` | Reports process/data/index availability without model calls |
+| `GET /dashboard` | Return the role/customer-scoped overview records |
+| `GET /intake/options` | Return policy, rate-card and evidence choices for the intake screens |
+| `GET /submissions` | Return the customer's requests or the officer's pending queue |
+| `GET /policies/{policy_number}/check` | Return policy details and the preliminary coverage check for officers |
+| `GET /claims/records` | Return records for the officer's Claim records page |
+| `GET /claims/{claim_id}/record` | Return one claim with coverage, estimate and review status |
+| `GET /reviews/pending` | Return the reviewer-only decision queue |
+| `GET /timeline` | Return customer-owned or staff-visible case events |
+| `GET /chat/sessions` | List chat sessions owned by the signed-in role/profile |
+| `GET /chat/sessions/{session_id}/messages` | Read messages only when the session owner matches |
+| `GET /cases/reviewed-claims` | List claims sent to review for reviewer history |
 | `POST /submissions` | Customer creates or resubmits an intake request |
 | `POST /submissions/{submission_id}/register` | Officer registers an eligible request |
 | `POST /submissions/{submission_id}/hold` | Officer returns a request for more information |
@@ -337,7 +351,7 @@ Duplicate execution IDs and competing decisions can return 409. FastAPI maps val
 ## 11. Security and operational limits
 
 - The role comes from the JWT login. The customer ID remains a selectable demo value, so customer ownership is not production-grade identity verification.
-- Customer data filtering in the UI/chat reduces accidental cross-demo display; it does not replace server-side authentication/authorization for production.
+- Streamlit does not import SQLite data services. Read routes enforce role checks, while the customer profile is still a selectable demo value rather than a verified real identity.
 - The review history endpoint and reviewer surfaces are demo-wide; case-level authorization is not implemented.
 - The API should bind to localhost for this training workflow. Do not expose it publicly.
 - Only synthetic data belongs in this repository/runtime. Do not enter real names, contact details or claims.

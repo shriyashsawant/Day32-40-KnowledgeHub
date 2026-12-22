@@ -28,7 +28,7 @@ def test_pages_and_review(monkeypatch):
     for page in ["History", "Review"]:
         app.sidebar.radio[0].set_value(page).run()
         assert not app.exception
-        assert not app.error
+        assert not app.error, [item.value for item in app.error]
     app.sidebar.radio[0].set_value("Review").run()
 
     app.main.button[0].click().run()
@@ -153,7 +153,7 @@ def test_officer_retries_assessment_after_registration_when_api_unavailable(monk
 
 
 def test_overview_keeps_submissions_scoped_and_counts_registered_claim_once():
-    from frontend.ui.dashboard import dashboard_records
+    from knowledge_hub.data.dashboard import dashboard_records
     from knowledge_hub.data.claim_intake import submit_claim, register_submission
 
     for owner in ["customer-1001", "customer-1002"]:
@@ -190,7 +190,7 @@ def test_dashboard_action_opens_correct_screen():
 
 
 def test_reviewer_sees_only_forwarded_claims(monkeypatch):
-    from frontend.ui.dashboard import dashboard_records
+    from knowledge_hub.data.dashboard import dashboard_records
     from knowledge_hub.chat.chat_tools import build_tools
 
     monkeypatch.setattr(cases, "graph", assessment.build_assessment_graph())

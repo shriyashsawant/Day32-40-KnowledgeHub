@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI
 
-from knowledge_hub.api import assistant, auth, cases, intake
+from knowledge_hub.api import assistant, auth, cases, intake, reads
 from knowledge_hub.config.settings import CHROMA_PATH, PROJECT_ROOT
 from knowledge_hub.data.claims_data import initialize_data
 from knowledge_hub.data.database import initialize_database
@@ -29,6 +29,7 @@ app.include_router(auth.router)       # Sign in and check the current user
 app.include_router(assistant.router)  # Chat and document search
 app.include_router(cases.router)      # Assessment, review and audit history
 app.include_router(intake.router)     # Customer submissions and officer intake writes
+app.include_router(reads.router)       # SQLite-backed workspace reads
 
 
 @app.middleware("http")

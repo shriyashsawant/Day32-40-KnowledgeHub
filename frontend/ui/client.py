@@ -4,23 +4,31 @@ import json
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 
 import streamlit as st
 
 
-def post(path: str, payload: dict, *, authenticated: bool = True) -> dict:
-    """Send JSON to FastAPI and show a short message when the service fails."""
+def _request(method: str, path: str, payload=None, params=None, authenticated=True) -> dict:
+    """Send one authenticated HTTP request to FastAPI."""
     base = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/")
-    headers = {"Content-Type": "application/json"}
+    url = base + path
+    if params:
+        url += "?" + urlencode({key: value for key, value in params.items() if value is not None})
+    headers = {}
     token = st.session_state.get("access_token") if authenticated else None
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(
-        base + path, data=json.dumps(payload).encode(),
-        headers=headers, method="POST",
-    )
+    data = None
+    if method == "POST":
+        data = json.dumps(payload or {}).encode()
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=45) as response:
+            request_id = getattr(response, "headers", {}).get("X-Request-ID")
+            if request_id:
+                st.session_state["last_api_request_id"] = request_id
             return json.load(response)
     except urllib.error.HTTPError as error:
         if error.code == 404 and path == "/auth/login":
@@ -41,6 +49,16 @@ def post(path: str, payload: dict, *, authenticated: bool = True) -> dict:
         if isinstance(getattr(error, "reason", error), TimeoutError):
             raise RuntimeError("The service took too long. Refresh to check the result before retrying.") from error
         raise RuntimeError("Cannot reach KnowledgeHub. Check the API is running and retry.") from error
+
+
+def get(path: str, params: dict | None = None) -> dict:
+    """Read data through an authenticated FastAPI GET endpoint."""
+    return _request("GET", path, params=params)
+
+
+def post(path: str, payload: dict, *, authenticated: bool = True) -> dict:
+    """Send JSON to FastAPI and show a short message when the service fails."""
+    return _request("POST", path, payload=payload, authenticated=authenticated)
 
 
 def login(username: str, password: str) -> dict:

@@ -3,15 +3,26 @@
 import streamlit as st
 from frontend.ui import client
 
-from knowledge_hub.data.claim_timeline import timeline
-
 
 def show_timeline(claim_id=None, submission_id=None, customer_id=None):
-    events, latest = timeline(claim_id, submission_id, customer_id)
+    try:
+        result = client.get("/timeline", {
+            "claim_id": claim_id,
+            "submission_id": submission_id,
+            "customer_id": customer_id,
+        })
+    except RuntimeError as error:
+        st.error(str(error))
+        return None
+    events = result.get("events", [])
+    latest = result.get("latest_review_id")
     with st.expander("Status timeline", expanded=bool(customer_id)):
         if not events:
             st.caption("Preloaded example · No workflow events yet")
-        for date, label, note in events:
+        for item in events:
+            date = item["date"]
+            label = item["label"]
+            note = item["note"]
             st.text(f"{date[:16].replace('T', ' ')} UTC   ·   {label}" if date else f"Date unavailable · {label}")
             if note:
                 st.text(note)

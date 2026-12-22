@@ -1,16 +1,18 @@
 import streamlit as st
+from frontend.ui import client
 from frontend.ui.timeline import show_timeline
 
-from knowledge_hub.data.chat_history import list_sessions as list_chat_sessions
-from knowledge_hub.data.reviews import review_audit_for_claim, reviewed_claim_ids
 
-
-def render_history_page(user_id: str) -> None:
+def render_history_page() -> None:
     st.header("History")
     st.write("View past chat sessions and claim review decisions.")
 
     st.subheader("Chat sessions")
-    sessions = list_chat_sessions(user_id if user_id else None)
+    try:
+        sessions = client.get("/chat/sessions").get("sessions", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     if sessions:
         for session in sessions:
             st.write("Session " + session["session_id"] + " — user " + session["user_id"] + " — " + session["created_at"])
@@ -22,14 +24,22 @@ def render_history_page(user_id: str) -> None:
     st.caption(
         "Only the newest review for a claim can await a decision. Earlier reviews stay here for reference."
     )
-    claim_ids = reviewed_claim_ids()
+    try:
+        claim_ids = client.get("/cases/reviewed-claims").get("claim_ids", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     if not claim_ids:
         st.info("No claims have been sent for review yet.")
         return
     claim_id = st.selectbox("Claim sent for review", claim_ids)
     if st.button("Show claim history"):
         show_timeline(claim_id)
-        history = review_audit_for_claim(claim_id.strip())
+        try:
+            history = client.get(f"/cases/{claim_id.strip()}/audit")
+        except RuntimeError as error:
+            st.error(str(error))
+            return
         reviews = history.get("reviews", []) if history.get("ok") else []
         if reviews:
             for review in reviews:

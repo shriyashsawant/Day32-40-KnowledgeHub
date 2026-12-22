@@ -4,12 +4,6 @@ import streamlit as st
 
 from frontend.ui import client
 from frontend.ui.client import send_for_assessment
-from knowledge_hub.claims import lookup_policy_coverage
-from knowledge_hub.data.claims_data import get_policy, list_policy_numbers, load_json
-from knowledge_hub.data.claim_intake import (
-    EVIDENCE_OPTIONS,
-    list_submissions,
-)
 
 
 def render_file_claim_page(customer_id: str) -> None:
@@ -28,10 +22,16 @@ def render_file_claim_page(customer_id: str) -> None:
             st.rerun()
         return
 
-    rate_card = load_json("structured_data/rate_card.json")
-    returned = list_submissions(
-        status="needs_information", customer_id=customer_id
-    )
+    try:
+        options = client.get("/intake/options")
+        returned = client.get("/submissions", {
+            "status": "needs_information", "customer_id": customer_id,
+        }).get("submissions", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
+    rate_card = options["rate_card"]
+    evidence_options = options["evidence_options"]
     submission_id = st.selectbox(
         "Request to update (or start a new one)",
         [None, *[item["id"] for item in returned]],
@@ -45,13 +45,13 @@ def render_file_claim_page(customer_id: str) -> None:
     if existing:
         st.info("Officer's note: " + (existing.get("officer_note") or "Please update the details."))
 
-    policy_numbers = list_policy_numbers()
+    policy_numbers = options["policy_numbers"]
     vehicle_types = list(rate_card["labour_rate_per_hour"])
     damage_types = list(rate_card["damage_types"])
     severities = list(rate_card["severity_multiplier"])
     evidence_defaults = [
         item for item in (existing or {}).get("evidence_present", [])
-        if item in EVIDENCE_OPTIONS
+        if item in evidence_options
     ]
     with st.form(f"customer_claim_form_{submission_id or 'new'}"):
         policy_number = st.selectbox(
@@ -90,8 +90,8 @@ def render_file_claim_page(customer_id: str) -> None:
         )
         evidence = st.multiselect(
             "Documents available",
-            list(EVIDENCE_OPTIONS),
-            format_func=lambda key: EVIDENCE_OPTIONS[key],
+            list(evidence_options),
+            format_func=lambda key: evidence_options[key],
             default=evidence_defaults,
         )
         submit_label = (
@@ -120,7 +120,7 @@ def render_file_claim_page(customer_id: str) -> None:
             )
             st.session_state["submitted_request"] = {
                 "message": f"Request SUB-{submission['id']:05d} {result_text}. Track it in Overview.",
-                "missing": [EVIDENCE_OPTIONS[item] for item in submission["evidence_missing"]],
+                "missing": [evidence_options[item] for item in submission["evidence_missing"]],
             }
             st.rerun()
         except (ValueError, FileNotFoundError, RuntimeError) as error:
@@ -137,7 +137,13 @@ def render_intake_page() -> None:
     failure = st.session_state.pop("assessment_failure", None)
     if failure:
         st.warning(failure)
-    submissions = list_submissions(status="submitted")
+    try:
+        options = client.get("/intake/options")
+        evidence_options = options["evidence_options"]
+        submissions = client.get("/submissions", {"status": "submitted"}).get("submissions", [])
+    except RuntimeError as error:
+        st.error(str(error))
+        return
     if not submissions:
         st.info("No new customer submissions are waiting for officer review.")
         return
@@ -160,12 +166,16 @@ def render_intake_page() -> None:
         format_func=labels.get,
     )
     submission = requests[selected_id]
-    policy = get_policy(submission["policy_number"])
-    coverage = lookup_policy_coverage(
-        submission["policy_number"],
-        submission["incident_date"],
-        submission["damage_type"],
-    )
+    try:
+        policy_check = client.get(f"/policies/{submission['policy_number']}/check", {
+            "incident_date": submission["incident_date"],
+            "damage_type": submission["damage_type"],
+        })
+    except RuntimeError as error:
+        st.error(str(error))
+        return
+    policy = policy_check["policy"]
+    coverage = policy_check["coverage"]
 
     st.subheader(f"SUB-{selected_id:05d} · Customer-submitted details")
     submitted = submission["created_at"][:23].replace("T", " ")
@@ -189,8 +199,8 @@ def render_intake_page() -> None:
     )
     st.write(f"Amount claimed: INR {submission['claimed_amount']:,.2f}")
     st.write("Description: " + submission["description"])
-    present = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_present"]]
-    missing = [EVIDENCE_OPTIONS.get(item, item) for item in submission["evidence_missing"]]
+    present = [evidence_options.get(item, item) for item in submission["evidence_present"]]
+    missing = [evidence_options.get(item, item) for item in submission["evidence_missing"]]
     st.write("Marked available: " + (", ".join(present) if present else "None"))
     st.write("Checklist gaps: " + (", ".join(missing) if missing else "None"))
     if missing:

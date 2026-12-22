@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from streamlit.testing.v1 import AppTest
 
-from frontend.ui.dashboard import dashboard_records
+from knowledge_hub.data.dashboard import dashboard_records
 from knowledge_hub.api import api, cases
 from knowledge_hub.chat import chat_agent
 from knowledge_hub.claims.assessment_graph import build_assessment_graph

@@ -97,6 +97,28 @@ def test_api_startup_owns_database_and_seed_setup(monkeypatch):
     assert calls == ["tables", "seed"]
 
 
+def test_read_endpoints_apply_role_checks():
+    client = TestClient(app)
+    customer = token(client, "customer", "customer")
+    officer = token(client, "officer", "officer")
+    reviewer = token(client, "reviewer", "reviewer")
+    customer_headers = {"Authorization": f"Bearer {customer}"}
+    officer_headers = {"Authorization": f"Bearer {officer}"}
+    reviewer_headers = {"Authorization": f"Bearer {reviewer}"}
+
+    assert client.get("/intake/options", headers=customer_headers).status_code == 200
+    assert client.get("/intake/options", headers=reviewer_headers).status_code == 403
+    assert client.get("/submissions", headers=reviewer_headers).status_code == 403
+    assert client.get("/claims/records", headers=officer_headers).status_code == 200
+    assert client.get("/claims/records", headers=reviewer_headers).status_code == 403
+    assert client.get("/reviews/pending", headers=reviewer_headers).status_code == 200
+    assert client.get("/reviews/pending", headers=officer_headers).status_code == 403
+    assert client.get("/dashboard", params={"customer_id": "customer-1001"},
+                      headers=customer_headers).status_code == 200
+    assert client.get("/dashboard", params={"customer_id": "customer-9999"},
+                      headers=customer_headers).status_code == 403
+
+
 def test_reviewer_can_only_open_forwarded_claims(monkeypatch):
     from knowledge_hub.api import cases
     from knowledge_hub.claims.assessment_graph import build_assessment_graph
@@ -139,6 +161,7 @@ def test_streamlit_login_history_and_expiry(monkeypatch):
     save_session("visible-session", "claims_reviewer")
     save_session("other-session", "claims_officer")
     ui.sidebar.radio[0].set_value("History").run()
+    assert not ui.error, [item.value for item in ui.error]
     history = " ".join(item.value for item in ui.main.markdown)
     assert "visible-session" in history and "other-session" not in history
 
