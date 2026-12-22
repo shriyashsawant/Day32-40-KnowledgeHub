@@ -74,7 +74,7 @@ flowchart TD
 
 ### External/local services
 
-- **Gemini API:** embeddings during indexing and semantic search, plus tool calling and answer writing for fallback chat.
+- **Gemini API:** embeddings during indexing/search, chat tool selection and answer writing, and the policy-text advisory in assessment when configured.
 - **Chroma:** local persistent vector collection `knowledgehub_claims` for the synthetic document corpus.
 - **SQLite:** claims, policies, local intake, chat sessions and messages, assessment checkpoints, review-request and review-decision records.
 - **Filesystem JSON/PDF:** bundled fictional claims/policies/rules/rate card and source PDFs.
@@ -246,7 +246,7 @@ Registration assigns the next available `CLM-####` and writes the claim and subm
 
 ## 8. Assessment and human-review graph
 
-Gemini is the only model-driven agent, in chat. The assessment graph uses three Python specialists and a Python report function; it makes zero LLM and embedding calls. Its evidence specialist searches local PDF text and returns document/page citations only. It does not summarize passages. The report's meaning comes from deterministic coverage rules, the structured evidence checklist, and the rate-card calculation. The reviewer reads the report and cited pages. The graph is compiled in `claims/assessment_graph.py`. The API uses the SQLite `SqliteSaver` in `data/knowledgehub.sqlite`; the same execution ID resumes a paused workflow after process restarts.
+Gemini is used in chat and for an advisory policy-text comparison in assessment when `GOOGLE_API_KEY` is configured. The policy specialist first runs deterministic coverage rules, then asks Gemini to compare the claim description with retrieved policy wording. Its structured result is marked as consistent, conflicting, or unclear and includes supporting/missing details and the page references. Gemini cannot change the Python coverage result or make the final decision. The evidence specialist supplies citations, the estimate specialist uses the rate card, and Python builds the preliminary report. Without a key or when the model call fails, the deterministic result is kept and the report marks the AI text comparison unavailable. The graph is compiled in `claims/assessment_graph.py`; the API saves checkpoints in SQLite so a paused workflow can resume after a restart.
 
 ### Assessment state
 
@@ -254,7 +254,7 @@ Gemini is the only model-driven agent, in chat. The assessment graph uses three 
 |---|---|
 | `claim_id`, `execution_id` | Assessment request |
 | `claim` | `load_claim` from structured claim service |
-| `policy_result` | `policy_agent` from deterministic coverage rules |
+| `policy_result` | `policy_agent` from deterministic coverage rules plus optional Gemini policy-text comparison |
 | `evidence` | `evidence_agent` from local PDFs or saved citations |
 | `estimate` | `estimate_agent` from rate-card JSON |
 | `issues` | `validate_results` after each parallel round |
@@ -294,8 +294,8 @@ flowchart TD
 ```
 
 1. `load_claim` looks up one claim; unknown IDs take a controlled failed path.
-2. `policy_agent` applies deterministic dates, policy type and exclusions.
-3. `evidence_agent` searches the claim's exact policy PDF and relevant SOP pages locally, then returns citation IDs/page numbers. On a resumed review it reuses the saved citations.
+2. `policy_agent` applies deterministic dates, policy type and exclusions, then optionally compares the description with exact-policy passages using Gemini.
+3. `evidence_agent` searches policy/SOP pages locally and returns citation IDs/page numbers. On a resumed review it reuses saved citations.
 4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
 5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, evidence gaps, estimate and citations, then creates an idempotent review request. The recommendation is `preliminary_only`, not a decision.
 6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.

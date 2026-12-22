@@ -76,6 +76,26 @@ def render_review_page(user_id: str) -> None:
         r2.write("Recommendation: " + str(report.get("recommendation", "—")).replace("_", " ").title())
         st.write("Coverage result: " + str(report.get("coverage_result", "—")))
         st.write("Summary: " + report.get("summary", "—"))
+        policy_assessment = report.get("policy_assessment") or {}
+        if policy_assessment:
+            st.subheader("Policy wording check (AI advisory)")
+            if policy_assessment.get("status") == "completed":
+                match = policy_assessment.get("match", "unclear").replace("_", " ").title()
+                st.write(f"Description alignment: {match}")
+                st.write(policy_assessment.get("explanation", "No explanation returned."))
+                pages = policy_assessment.get("sources", [])
+                if pages:
+                    st.caption("Compared pages: " + ", ".join(
+                        f"{page['document_id']} page {page['section']}" for page in pages
+                    ))
+                if policy_assessment.get("supporting_details"):
+                    st.write("Supporting details: " + "; ".join(policy_assessment["supporting_details"]))
+                if policy_assessment.get("missing_or_conflicting_details"):
+                    st.write("Needs reviewer attention: " + "; ".join(
+                        policy_assessment["missing_or_conflicting_details"]
+                    ))
+            else:
+                st.caption(policy_assessment.get("message", "Policy text comparison not available."))
 
         estimate = report.get("estimate", {})
         if estimate and estimate.get("ok"):

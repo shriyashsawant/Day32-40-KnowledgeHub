@@ -43,6 +43,33 @@ def test_explicit_document_id_wins_without_bypassing_role():
     assert search_synthetic_pack("HIST-008", role="customer") == []
 
 
+def test_known_policy_search_ranks_inside_that_policy_only(monkeypatch):
+    from knowledge_hub.retrieve import offline_pdf_search
+
+    class Page:
+        def __init__(self, text):
+            self.text = text
+
+        def extract_text(self):
+            return self.text
+
+    monkeypatch.setattr(offline_pdf_search, "load_json", lambda _: [{
+        "document_id": "POL-001", "source_type": "policy", "title": "Policy",
+        "file_pdf": "policy.pdf", "access_level": "shared",
+    }])
+    monkeypatch.setattr(offline_pdf_search, "PdfReader", lambda _: type(
+        "Reader", (), {"pages": [Page("unrelated page"), Page("front bumper accident cover")]}
+    )())
+    monkeypatch.setattr(offline_pdf_search, "keyword_search", lambda pages, query, limit: [pages[1]])
+
+    result = offline_pdf_search.search_synthetic_pack(
+        "front bumper accident", ["policy"], top_k=1, role="claims_officer", document_id="POL-001"
+    )
+
+    assert result[0]["document_id"] == "POL-001"
+    assert result[0]["text"] == "front bumper accident cover"
+
+
 def test_hybrid_generation_uses_claims_evidence_without_a_live_model(monkeypatch):
     from langchain_core.runnables import RunnableLambda
     from knowledge_hub.retrieve import rag

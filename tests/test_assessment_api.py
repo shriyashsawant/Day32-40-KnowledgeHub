@@ -24,6 +24,7 @@ def test_assessment_graph_pauses_and_resumes_with_override():
     assert result["paused"] is True
     assert result["report"]["claim_id"] == "CLM-1004"
     assert result["report"]["coverage_result"] == "needs_review"
+    assert result["report"]["policy_assessment"]["status"] == "not_configured"
     assert result["report"]["citations"]
     assert result["report"]["estimate"]["total"] > 0
     assert result["reviewer_decision"]["original_request"]["recommendation"] == "human_review"

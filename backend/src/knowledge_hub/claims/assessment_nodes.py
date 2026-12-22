@@ -98,6 +98,7 @@ def report_agent(state: AssessmentState) -> dict[str, Any]:
         "summary": claim.get("reported_description") or "No description supplied.",
         "coverage_result": policy.get("coverage_result", "unavailable"),
         "policy_rule_ids": policy.get("rule_ids", []),
+        "policy_assessment": policy.get("policy_assessment"),
         "citations": citations,
         "evidence_present": claim.get("evidence_present", []),
         "missing_information": missing,

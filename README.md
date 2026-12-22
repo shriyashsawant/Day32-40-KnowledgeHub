@@ -71,7 +71,7 @@ Open **Overview** to see claims by status and damage type. The customer dashboar
 |---|---|---|
 | Chat with Gemini | [Chat agent](backend/src/knowledge_hub/chat/chat_agent.py) | [Chat graph](backend/src/knowledge_hub/chat/chat_graph.py) loops between Gemini and [tools](backend/src/knowledge_hub/chat/chat_tools.py) |
 | Answer from documents | [Claims RAG](backend/src/knowledge_hub/retrieve/claims_rag.py) | [Hybrid search](backend/src/knowledge_hub/retrieve/hybrid_search.py) combines Chroma and BM25. The chat agent uses the cited passages to answer. |
-| Prepare an assessment | [Assessment graph](backend/src/knowledge_hub/claims/assessment_graph.py) | [Supervisor](backend/src/knowledge_hub/claims/assessment_supervisor.py) routes and retries [three rule-based specialists](backend/src/knowledge_hub/claims/assessment_agents.py) |
+| Prepare an assessment | [Assessment graph](backend/src/knowledge_hub/claims/assessment_graph.py) | Policy checks stay deterministic; with Gemini configured the policy specialist also compares the claim description with retrieved policy text. Evidence and estimate specialists feed the Python report and reviewer. |
 | Review the decision | [Report and review nodes](backend/src/knowledge_hub/claims/assessment_nodes.py) | [Reviewer screen](frontend/ui/review.py) and [decision ledger](backend/src/knowledge_hub/data/reviews.py) |
 
 The standalone `retrieve/rag.py` serves the CLI and evaluation. The live chat enters document search through `search_policy_documents()` in `chat_tools.py`.

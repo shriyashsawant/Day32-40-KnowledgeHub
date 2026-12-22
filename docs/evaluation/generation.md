@@ -2,7 +2,7 @@
 
 ## What is evaluated
 
-`evaluate_claims --generate` takes the benchmark question and passages returned by the selected retriever, then generates an answer using the standalone grounded RAG chain. It does **not** exercise the live chat agent’s tool selection or conversation history.
+`evaluate_claims --generate` takes the benchmark question and passages returned by the selected retriever, then generates an answer using the standalone grounded RAG chain. It does **not** exercise the live chat agent's tool selection/conversation history or the assessment policy specialist. The policy specialist needs its own labeled claim-description/policy-match examples before it can be scored with RAGAS.
 
 The generation prompt now tells the model to check each factual sentence against the supplied passages, remove or qualify unsupported claims, say when evidence is missing or conflicting, and cite the supporting page. This is an instruction for the model, not a formal proof that the answer is correct.
 
