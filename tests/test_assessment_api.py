@@ -32,6 +32,36 @@ def test_assessment_graph_pauses_and_resumes_with_override():
     assert result["audit"]["decisions"][0]["reviewer_id"] == "reviewer-test"
 
 
+def test_sqlite_checkpoint_can_resume_after_rebuilding_the_graph(tmp_path):
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    from langgraph.types import Command
+
+    checkpoint_path = tmp_path / "assessment-checkpoints.sqlite"
+    config = {"configurable": {"thread_id": "restartable-assessment"}}
+    first_saver = SqliteSaver(sqlite3.connect(checkpoint_path, check_same_thread=False))
+    first_graph = build_assessment_graph(checkpointer=first_saver)
+
+    paused = first_graph.invoke(
+        {"claim_id": "CLM-1004", "execution_id": "restartable-assessment"}, config
+    )
+    assert paused.get("__interrupt__")
+
+    second_saver = SqliteSaver(sqlite3.connect(checkpoint_path, check_same_thread=False))
+    restarted_graph = build_assessment_graph(checkpointer=second_saver)
+    saved = restarted_graph.get_state(config)
+    assert saved.next
+    assert saved.values["report"]["claim_id"] == "CLM-1004"
+
+    completed = restarted_graph.invoke(Command(resume={
+        "decision": "approve",
+        "reviewer_id": "reviewer-restarted",
+        "reason": "The preliminary checks and citations were reviewed.",
+    }), config)
+    assert completed["status"] == "approved_for_progression"
+
+
 def test_unknown_claim_stops_before_review():
     result = run_release_demo(
         "CLM-9999",
