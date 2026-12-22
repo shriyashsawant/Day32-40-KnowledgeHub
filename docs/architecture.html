@@ -161,7 +161,7 @@ footer{padding:10px 0 0;color:#56476b}footer a{font-weight:bold}footer a:hover{t
 <path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
 <a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/api/cases.py" target="_blank" rel="noopener noreferrer" data-node="case_routes" class="tile toneAmber" data-depth="4" data-shape="rect" data-tone="toneAmber" aria-label="Claim routes, open cases.py on GitHub" style="left: 348.8px; top: 930.32px; width: 144px; height: 58.24px;"><b>Claim routes</b><small><span>cases.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
 <path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claim_intake.py" target="_blank" rel="noopener noreferrer" data-node="intake_rules" class="tile toneAmber wrap" data-depth="3" data-shape="database" data-tone="toneAmber" aria-label="Intake records, open claim_intake.py on GitHub" style="left: 329.496px; top: 764.552px; width: 139.089px; height: 73.696px;"><b>Intake records</b><small><span>claim_intake.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claim_intake.py" target="_blank" rel="noopener noreferrer" data-node="intake_rules" class="tile toneAmber wrap" data-depth="3" data-shape="database" data-tone="toneAmber" aria-label="Demo customer policy and vehicle mappings plus intake, open claim_intake.py on GitHub" style="left: 329.496px; top: 764.552px; width: 139.089px; height: 73.696px;"><b>Assets + intake</b><small><span>claim_intake.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
 <path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
 <a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claims_data.py" target="_blank" rel="noopener noreferrer" data-node="claim_data" class="tile toneAmber wrap" data-depth="3" data-shape="database" data-tone="toneAmber" aria-label="Claim and policy data, open claims_data.py on GitHub" style="left: 171.84px; top: 766.112px; width: 133.2px; height: 73.696px;"><b>Claim and policy data</b><small><span>claims_data.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
 <path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
@@ -219,7 +219,7 @@ end
 subgraph group_claims[&quot;Claims workflow&quot;]
 node_api[&quot;FastAPI read/write routes&lt;br/&gt;[api.py + reads.py]&quot;]
   node_case_routes[&quot;Claim routes&lt;br/&gt;[cases.py]&quot;]
-  node_intake_rules[(&quot;Intake records&lt;br/&gt;[claim_intake.py]&quot;)]
+  node_intake_rules[(&quot;Demo customer policy/vehicle mapping + intake&lt;br/&gt;[claim_intake.py]&quot;)]
   node_claim_data[(&quot;Claim and policy data&lt;br/&gt;[claims_data.py]&quot;)]
   node_assessment[&quot;Assessment graph&quot;]
 node_specialists[&quot;Assessment specialists&lt;br/&gt;Optional Gemini policy-text check&quot;]
@@ -263,7 +263,7 @@ node_intake_ui --&gt;|&quot;GET + POST with JWT&quot;| node_http_client
 node_dashboard_ui --&gt;|&quot;GET with JWT&quot;| node_http_client
 node_review_ui --&gt;|&quot;GET + POST with JWT&quot;| node_http_client
 node_http_client --&gt;|&quot;authenticated HTTP&quot;| node_api
-node_api --&gt;|&quot;read / write services&quot;| node_intake_rules
+node_api --&gt;|&quot;scopes demo policies; validates vehicle type&quot;| node_intake_rules
 node_api --&gt;|&quot;read / write services&quot;| node_claim_data
 node_api -.-&gt;|&quot;routes claims&quot;| node_case_routes
 node_case_routes --&gt;|&quot;starts assessment&quot;| node_assessment

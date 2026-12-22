@@ -8,7 +8,8 @@ KnowledgeHub uses synthetic claims for training. A basic username/password login
 
 ```mermaid
 flowchart LR
-    Customer[Customer submits a request] --> Officer[Officer checks evidence]
+    Customer[Customer selects a linked demo policy and vehicle] --> Submit[Customer submits a request]
+    Submit --> Officer[Officer checks evidence]
     Officer --> Ready{Evidence complete?}
     Ready -->|No| Return[Officer requests missing items]
     Return -->|Resubmit| Customer
@@ -224,11 +225,11 @@ The API returns `session_id`, `answer`, `route`, and `sources`; Streamlit displa
 
 Officers see submitted requests in **Pending requests**. A request keeps its SUB- number through corrections. Registration adds a CLM- number to the same SQLite row. **Claim records** shows both numbers for registered requests. Preloaded JSON claims have only a CLM- number.
 
-The selected customer profile owns the request from submission through registration and review. The dashboard distinguishes sample claims from customer submissions.
+The selected customer demo profile owns the request from submission through registration and review. For claim intake, each profile has a small explicit mapping to its demo policies and vehicle types in `DEMO_CUSTOMER_ASSETS` in `data/claim_intake.py`. The customer options endpoint returns only those mapped policies; the form derives the vehicle type from the selected policy. `submit_claim()` checks the mapping again, so a direct API request cannot use another demo profile's policy or submit a mismatched vehicle type. These are fictional fixtures, not verified policy ownership or vehicle registration records. The dashboard distinguishes sample claims from customer submissions.
 
 `data/claim_timeline.py` combines submission dates, `claim_events`, review requests and decisions. After registration, the owner can reply once to the latest reviewer information request. This changes the displayed status to **Information received**. The officer confirms a new assessment using the previous review ID. The customer reply remains visible in the timeline for human review. It never changes verified evidence automatically.
 
-The customer form is independent of chat. It collects policy number, incident date, vehicle, damage type, reported severity, description, amount claimed and evidence marked available. Streamlit posts the form to `POST /submissions`; FastAPI calls `submit_claim()`, which validates fields, calculates checklist gaps, then inserts a `claim_submissions` row in `data/knowledgehub.sqlite`. A resubmission updates the same row only when it is waiting for more information and belongs to the selected demo customer.
+The customer form is independent of chat. It first requests `GET /intake/options?customer_id=...`, which returns only the policies mapped to that selected demo profile and each policy's vehicle type. The customer chooses a linked policy; the form derives rather than separately asks for the vehicle type. It then collects incident date, damage type, reported severity, description, amount claimed and evidence marked available. Streamlit posts the form to `POST /submissions`; FastAPI calls `submit_claim()`, which validates the customer/policy/vehicle mapping and other fields, calculates checklist gaps, then inserts a `claim_submissions` row in `data/knowledgehub.sqlite`. A resubmission updates the same row only when it is waiting for more information and belongs to the selected demo customer.
 
 The SQLite row contains submission ID/time, customer ID, policy and incident fields, description, claimed amount, evidence-present/missing JSON, status, officer note and eventual claim ID. Typical states are:
 
@@ -242,7 +243,7 @@ The officer queue sees pending submissions. The UI shows the selected policy’s
 
 Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note; the officer Claim record API reads that note from the linked submission. Each new review request also stores the full preliminary report and each decision stores its reviewer/reason, so Claim records and History can display them after the decision. For older requests, the API tries the saved LangGraph checkpoint; if that is missing, the UI indicates the full report was not saved. Customer replies are sent to `POST /claims/{claim_id}/customer-response`; the API checks the customer role before writing the timeline event.
 
-**Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity.
+**Ownership boundary:** customer-facing claim/policy chat lookups, intake policy choices and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity; the static policy/vehicle mapping is only a training fixture.
 
 ## 8. Assessment and human-review graph
 
@@ -326,7 +327,7 @@ When the claims table is empty, `initialize_data()` imports the ten examples fro
 | `GET /auth/customer-profiles` | Return the allowed fictional customer profile choices |
 | `GET /health` | Reports process/data/index availability without model calls |
 | `GET /dashboard` | Return the role/customer-scoped overview records |
-| `GET /intake/options` | Return policy, rate-card and evidence choices for the intake screens |
+| `GET /intake/options?customer_id=...` | For a customer, return only that demo profile's mapped policies and vehicle types plus rate-card/evidence choices; officers receive the complete policy list |
 | `GET /submissions` | Return the customer's requests or the officer's pending queue |
 | `GET /policies/{policy_number}/check` | Return policy details and the preliminary coverage check for officers |
 | `GET /claims/records` | Return records for the officer's Claim records page |
