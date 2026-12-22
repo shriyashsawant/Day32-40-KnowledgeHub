@@ -36,7 +36,7 @@ For live chat follow the [setup](../README.md#run-locally), sign in as the claim
 ## Minute 5 · Explain control and ownership
 
 - **Chat** sends every question to Gemini. Ask “How much might it cost to fix CLM-1001?” Gemini can request the estimate tool. Python calculates the amount and Gemini explains it. Open the sources and verify the rate card.
-- **Assessment** loads the claim and runs three specialists in parallel. Python computes coverage and rate-card costs; when Gemini is configured, the policy specialist also compares the claim description with retrieved policy wording and returns a structured advisory with page references. This advisory cannot change the deterministic rule result or reviewer decision. The evidence specialist supplies citations. A temporary failure gets up to two retries. LangGraph saves progress so the reviewer can resume.
+- **Assessment** loads the claim and runs three specialists in parallel. Python computes coverage and rate-card costs; when Gemini is configured, the policy specialist also compares the claim description with retrieved policy wording and returns a structured advisory with page references. This advisory cannot change the deterministic rule result or reviewer decision. The evidence specialist supplies citations. A temporary failure gets up to two retries. LangGraph saves progress so the reviewer can resume. **Claim records** shows the saved officer intake note and review history; **History** shows the reviewer’s decision reason.
 - **Scope** is local training. Sign in as `officer/officer` or `reviewer/reviewer`; JWTs protect the API routes. The customer profile remains a demo selector. Use fictional data only.
 
 ## Intermediate walkthrough · Where to make a change

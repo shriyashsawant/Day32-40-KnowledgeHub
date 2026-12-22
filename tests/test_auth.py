@@ -75,6 +75,11 @@ def test_intake_writes_are_authenticated_and_role_scoped():
                              headers={"Authorization": f"Bearer {officer}"})
     assert registered.status_code == 200
     assert registered.json()["claim_id"].startswith("CLM-")
+    record = client.get(
+        f"/claims/{registered.json()['claim_id']}/record",
+        headers={"Authorization": f"Bearer {officer}"},
+    ).json()
+    assert record["intake"]["officer_note"] == payload["officer_note"]
 
 
 def test_only_customer_role_can_post_customer_timeline_replies():

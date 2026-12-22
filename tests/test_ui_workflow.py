@@ -41,6 +41,26 @@ def test_pages_and_review(monkeypatch):
     app.main.button[-1].click().run()
     assert not app.exception
     assert app.session_state["last_decision"]["status"] == "overridden_for_progression"
+    assert "CLM-1001" not in client.get(
+        "/reviews/pending", headers={"Authorization": f"Bearer {reviewer_token}"}
+    ).json()["reviews"]
+
+    app.sidebar.radio[0].set_value("History").run()
+    app.main.selectbox[0].select("CLM-1001").run()
+    app.main.button[0].click().run()
+    history_text = " ".join(item.value for item in app.main.markdown)
+    assert "Require inspection before progression." in history_text
+    assert "Assessment summary" in history_text
+    assert "CLM-1001" not in client.get(
+        "/reviews/pending", headers={"Authorization": f"Bearer {reviewer_token}"}
+    ).json()["reviews"]
+
+    app.sidebar.radio[0].set_value("History").run()
+    app.main.selectbox[0].select("CLM-1001").run()
+    app.main.button[0].click().run()
+    history_text = " ".join(item.value for item in app.main.markdown)
+    assert "Require inspection before progression." in history_text
+    assert "Assessment summary" in history_text
 
     replay = client.post(
         f"/reviews/{pending['review_request']['review_id']}/decision",
@@ -93,6 +113,7 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
     app.sidebar.radio[0].set_value("Claim records").run()
     assert app.main.selectbox[0].value == claim_id
     assert any(request_id in caption.value for caption in app.main.caption)
+    assert any("Checked policy and photos." in item.value for item in app.main.markdown)
     review_id = pending_reviews()[claim_id]
     assert "awaiting reviewer" in app.main.info[0].value
 

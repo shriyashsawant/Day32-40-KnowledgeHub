@@ -37,6 +37,10 @@ def render_claims_page() -> None:
 
     if claim.get("submission_id") is not None:
         st.caption(f"Original request SUB-{claim['submission_id']:05d} → Claim {claim_id}")
+        intake = record.get("intake") or {}
+        st.subheader("Intake decision")
+        st.write("Status: " + str(intake.get("status", "registered")).replace("_", " ").title())
+        st.write("Officer note: " + (intake.get("officer_note") or "No officer note was recorded."))
     else:
         st.caption("Preloaded example claim · No customer request")
     review_id = record.get("pending_review_id")
@@ -45,7 +49,10 @@ def render_claims_page() -> None:
     if review_id:
         st.info(f"{claim_id} is awaiting reviewer decision (review #{review_id}).")
     elif latest:
-        st.info("Previous review outcome · " + latest.replace("_", " ").capitalize())
+        st.info(
+            "Previous review outcome · " + latest.replace("_", " ").capitalize()
+            + ". A new assessment creates a separate review; it does not re-open the old decision."
+        )
     elif claim["claim_status"] in {"under_review", "pending_review"}:
         st.caption("The sample status predates this workflow. No review has been sent here yet.")
     previous = show_timeline(claim_id)
@@ -90,3 +97,42 @@ def render_claims_page() -> None:
         show_estimate(estimate)
     else:
         st.warning("Estimate could not be calculated: " + estimate.get("message", "unknown error"))
+
+    reviews = record.get("review_history", [])
+    if reviews:
+        st.divider()
+        st.subheader("Assessment and review history")
+        for review in reviews:
+            request = review.get("request", {})
+            decisions = review.get("decisions", [])
+            with st.expander(f"Review #{review['review_id']} · {review['created_at']}"):
+                st.write("Recommendation: " + str(request.get("recommendation", "—")).replace("_", " ").title())
+                report = request.get("report")
+                if report:
+                    st.write("Assessment: " + report.get("summary", "No summary."))
+                    st.write("Coverage: " + report.get("coverage_result", "Unavailable"))
+                    st.write("Missing information: " + ", ".join(report.get("missing_information", [])))
+                    report_estimate = report.get("estimate", {})
+                    if report_estimate.get("ok"):
+                        show_estimate(report_estimate)
+                    citations = report.get("citations", [])
+                    if citations:
+                        st.write("Cited pages: " + ", ".join(
+                            f"{item['document_id']} page {item['section']}" for item in citations
+                        ))
+                    advisory = report.get("policy_assessment") or {}
+                    if advisory:
+                        st.write("Policy text check: " + advisory.get("status", "unknown"))
+                        if advisory.get("explanation"):
+                            st.write(advisory["explanation"])
+                else:
+                    st.caption("Full report details were not saved for this older review.")
+                if decisions:
+                    for decision in decisions:
+                        st.markdown("---")
+                        st.write("Decision: " + decision.get("decision", "").replace("_", " ").title())
+                        st.write("Reviewer: " + decision.get("reviewer_id", "—"))
+                        st.write("Reason: " + decision.get("reason", "—"))
+                        st.write("Status: " + decision.get("new_status", "—").replace("_", " ").title())
+                else:
+                    st.info("No reviewer decision has been recorded yet.")

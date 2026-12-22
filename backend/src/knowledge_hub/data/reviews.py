@@ -11,7 +11,7 @@ def _latest_review_ids():
     return select(func.max(ReviewRequest.id)).group_by(ReviewRequest.payload["claim_id"].as_string())
 
 
-def create_review_request(idempotency_key, claim_id, recommendation, rationale, evidence):
+def create_review_request(idempotency_key, claim_id, recommendation, rationale, evidence, report=None):
     """Reuse an identical outstanding review, even across browser sessions."""
     if not idempotency_key.strip() or not claim_id.strip():
         raise ValueError("idempotency key and claim ID are required")
@@ -21,6 +21,8 @@ def create_review_request(idempotency_key, claim_id, recommendation, rationale, 
         "rationale": rationale,
         "evidence": evidence,
     }
+    if report is not None:
+        payload["report"] = report
     with SessionLocal.begin() as db:
         db.execute(text("BEGIN IMMEDIATE"))
         row = db.scalar(select(ReviewRequest).filter_by(idempotency_key=idempotency_key))

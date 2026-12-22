@@ -60,6 +60,23 @@ def render_history_page() -> None:
                     st.markdown(
                         f"**Recommendation:** {recommendation.replace('_', ' ').title()}"
                     )
+                    report = request.get("report")
+                    if report:
+                        st.markdown("**Assessment summary:** " + report.get("summary", "—"))
+                        st.markdown("**Coverage result:** " + report.get("coverage_result", "—"))
+                        st.markdown(
+                            "**Missing information:** "
+                            + (", ".join(report.get("missing_information", [])) or "None")
+                        )
+                        citations = report.get("citations", [])
+                        if citations:
+                            st.markdown(
+                                "**Cited pages:** "
+                                + ", ".join(
+                                    f"{item['document_id']} page {item['section']}"
+                                    for item in citations
+                                )
+                            )
                     if not decisions:
                         st.info("No reviewer decision has been recorded for this request.")
                     for decision in decisions:

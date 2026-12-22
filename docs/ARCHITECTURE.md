@@ -240,7 +240,7 @@ The officer queue sees pending submissions. The UI shows the selected policy’s
 
 **Register and send for assessment** saves the claim, then calls the preliminary assessment API. If that call fails, the officer can retry from **Claim records** without registering again. **Review** and the reviewer dashboard show only claims with an undecided review request. History and structured claim lookups in reviewer chat include only claims sent for review. Opening one retrieves the paused report. If a legacy checkpoint is missing, the API rebuilds the workflow with the saved recommendation and citations and recalculates coverage and cost.
 
-Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note. Customer replies are sent to `POST /claims/{claim_id}/customer-response`; the API checks the customer role before writing the timeline event.
+Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note; the officer Claim record API reads that note from the linked submission. Each new review request also stores the full preliminary report and each decision stores its reviewer/reason, so Claim records and History can display them after the decision. Older review requests created before full-report persistence can show only their saved recommendation and citations. Customer replies are sent to `POST /claims/{claim_id}/customer-response`; the API checks the customer role before writing the timeline event.
 
 **Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity.
 
@@ -297,7 +297,7 @@ flowchart TD
 2. `policy_agent` applies deterministic dates, policy type and exclusions, then optionally compares the description with exact-policy passages using Gemini.
 3. `evidence_agent` searches policy/SOP pages locally and returns citation IDs/page numbers. On a resumed review it reuses saved citations.
 4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
-5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, evidence gaps, estimate and citations, then creates an idempotent review request. The recommendation is `preliminary_only`, not a decision.
+5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, the optional policy-text advisory, evidence gaps, estimate and citations, then stores the full report in an idempotent review request. The recommendation is preliminary, not a decision.
 6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.
 7. FastAPI verifies the review ID matches that paused thread, validates branch-specific fields, and invokes `Command(resume=...)`.
 8. `apply_human_decision` records a decision and audit event. `approve`, `override`, and `request_more_information` map to statuses; none means settlement/payment authorization.
@@ -330,7 +330,7 @@ When the claims table is empty, `initialize_data()` imports the ten examples fro
 | `GET /submissions` | Return the customer's requests or the officer's pending queue |
 | `GET /policies/{policy_number}/check` | Return policy details and the preliminary coverage check for officers |
 | `GET /claims/records` | Return records for the officer's Claim records page |
-| `GET /claims/{claim_id}/record` | Return one claim with coverage, estimate and review status |
+| `GET /claims/{claim_id}/record` | Return one claim with its intake note, coverage, estimate and assessment/review history |
 | `GET /reviews/pending` | Return the reviewer-only decision queue |
 | `GET /timeline` | Return an owned customer timeline, an officer-visible timeline, or a reviewer timeline for a claim sent for review |
 | `GET /chat/sessions` | List chat sessions owned by the signed-in role/profile |

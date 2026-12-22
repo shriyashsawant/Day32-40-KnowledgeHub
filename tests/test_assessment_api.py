@@ -111,6 +111,7 @@ def test_local_api_pause_resume_and_case_audit(monkeypatch):
     audit = client.get("/cases/CLM-1004/audit", headers=reviewer_headers)
     assert audit.status_code == 200
     assert audit.json()["reviews"][0]["decisions"][0]["reviewer_id"] == "reviewer"
+    assert audit.json()["reviews"][0]["request"]["report"]["claim_id"] == "CLM-1004"
 
 
 def test_chat_api_greeting_uses_agent(monkeypatch):

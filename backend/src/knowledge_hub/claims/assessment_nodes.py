@@ -121,6 +121,7 @@ def report_agent(state: AssessmentState) -> dict[str, Any]:
             recommendation,
             report["summary"],
             [f"{item['document_id']}:{item['section']}" for item in citations],
+            report=report,
         )
     stages = []
     for name, stage in [("policy", "policy_checked"), ("evidence", "evidence_retrieved"),

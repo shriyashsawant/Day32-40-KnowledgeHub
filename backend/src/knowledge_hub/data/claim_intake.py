@@ -80,6 +80,14 @@ def list_submissions(status=None, customer_id=None) -> list[dict]:
         return [_as_dict(row) for row in db.scalars(query)]
 
 
+def get_registered_submission(claim_id: str) -> dict | None:
+    """Read the original intake row, including its officer note, by claim ID."""
+    query = select(Submission).filter_by(claim_id=claim_id, status="registered")
+    with SessionLocal() as db:
+        row = db.scalar(query)
+        return _as_dict(row) if row else None
+
+
 def _pending_submission(db, submission_id: int) -> Submission:
     # Lock before reading so two officers cannot register the same request.
     db.execute(text("BEGIN IMMEDIATE"))

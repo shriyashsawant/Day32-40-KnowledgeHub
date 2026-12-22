@@ -6,11 +6,21 @@ from knowledge_hub.api.auth import current_user, require_officer, require_review
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.claims.estimates import calculate_estimate
 from knowledge_hub.data.chat_history import list_sessions, load_messages
-from knowledge_hub.data.claim_intake import CUSTOMERS, EVIDENCE_OPTIONS, list_submissions
+from knowledge_hub.data.claim_intake import (
+    CUSTOMERS,
+    EVIDENCE_OPTIONS,
+    get_registered_submission,
+    list_submissions,
+)
 from knowledge_hub.data.claim_timeline import timeline
 from knowledge_hub.data.claims_data import get_all_claims, get_claim, load_json, list_policy_numbers, get_policy
 from knowledge_hub.data.dashboard import dashboard_records
-from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews, reviewed_claim_ids
+from knowledge_hub.data.reviews import (
+    latest_review_statuses,
+    pending_reviews,
+    review_audit_for_claim,
+    reviewed_claim_ids,
+)
 
 router = APIRouter(tags=["workspace reads"])
 
@@ -84,8 +94,15 @@ def claim_record(claim_id: str, _user: dict = Depends(require_officer)) -> dict:
     claim = get_claim(claim_id)
     if claim is None:
         raise HTTPException(404, "Claim not found.")
+    submission = get_registered_submission(claim_id)
+    audit = review_audit_for_claim(claim_id)
     return {
         "claim": claim,
+        "intake": ({
+            "status": submission["status"],
+            "officer_note": submission.get("officer_note"),
+            "submitted_at": submission.get("created_at"),
+        } if submission else None),
         "coverage": lookup_policy_coverage(
             claim["policy_number"], claim["incident_date"], claim["damage_type"]
         ),
@@ -94,6 +111,7 @@ def claim_record(claim_id: str, _user: dict = Depends(require_officer)) -> dict:
         ),
         "pending_review_id": pending_reviews().get(claim_id),
         "latest_status": latest_review_statuses([claim_id]).get(claim_id),
+        "review_history": audit.get("reviews", []),
     }
 
 
