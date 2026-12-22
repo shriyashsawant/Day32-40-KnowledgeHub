@@ -1,5 +1,3 @@
-"""Tests for the bind-tools LangGraph chat agent and deterministic functions."""
-
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from knowledge_hub.chat.chat_agent import _content_as_text, answer_chat

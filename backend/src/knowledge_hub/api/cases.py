@@ -1,11 +1,11 @@
-"""Assessment, reviewer decisions and case audit endpoints."""
-
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from langgraph.types import Command
 
+from knowledge_hub.claims.assessment_agents import policy_advisory
+from knowledge_hub.claims.assessment_nodes import apply_review_guidance
 from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.claims.checkpoints import get_checkpointer
 from knowledge_hub.api.auth import require_staff, require_reviewer
@@ -44,7 +44,6 @@ def pending_review(claim_id: str, request: AssessmentRequest) -> dict | None:
             raise HTTPException(409, "Review already decided. Refresh the queue.")
         return saved
 
-    # A second assessment needs explicit confirmation of the last completed review.
     reviews = review_audit_for_claim(claim_id)["reviews"]
     latest = reviews[-1]["review_id"] if reviews else None
     if latest != request.previous_review_id:
@@ -95,7 +94,6 @@ def preliminary_assessment(
     if user["role"] == "claims_reviewer" and not request.pending_review_id:
         raise HTTPException(403, "Open an existing review from your queue.")
 
-    # LangGraph uses the execution ID to save and resume one assessment.
     execution_id = request.execution_id or str(uuid4())
     config = {"configurable": {"thread_id": execution_id}}
     if graph.get_state(config).values:
@@ -105,11 +103,20 @@ def preliminary_assessment(
     if saved and request.pending_review_id:
         paused = paused_assessment(claim_id, saved)
         if paused:
-            return AssessmentResponse(**paused, paused_for_review=True)
+            report = dict(paused["report"])
+            policy = paused.get("policy_result") or {}
+            report.setdefault("coverage_reason", policy.get("reason"))
+            advisory = report.get("policy_assessment") or {}
+            if (request.retry_policy_advisory and user["role"] == "claims_reviewer"
+                    and advisory.get("status") in {"unavailable", "not_configured"}
+                    and policy.get("ok") and paused.get("claim")):
+                report["policy_assessment"] = policy_advisory(paused["claim"])
+                report["advisory_refreshed"] = True
+            apply_review_guidance(report)
+            return AssessmentResponse(**{**paused, "report": report}, paused_for_review=True)
 
     initial = {"claim_id": claim_id, "execution_id": execution_id}
     if saved:
-        # If a checkpoint was lost, reuse the original evidence from SQLite.
         initial["review_request"] = {
             "review_id": saved["review_id"],
             "request": saved["request"],
@@ -132,7 +139,6 @@ def submit_review_decision(
 ) -> ReviewDecisionResponse:
     """Resume the same saved graph thread with one validated reviewer choice."""
     config = {"configurable": {"thread_id": request.execution_id}}
-    # Check the review ID before resuming a saved workflow.
     snapshot = graph.get_state(config)
     expected_review = snapshot.values.get("review_request", {}).get("review_id")
     if expected_review != review_id or not snapshot.next:
@@ -143,7 +149,6 @@ def submit_review_decision(
                 "message": "No paused workflow matches this review ID",
             },
         )
-    # The signed token supplies the reviewer name. The form supplies the decision.
     decision = request.model_dump(exclude={"execution_id"})
     decision["reviewer_id"] = user["username"]
     try:
@@ -169,7 +174,6 @@ def case_audit(
     user: dict = Depends(require_staff),
 ) -> CaseAuditResponse:
     """Review request and decision timeline for a synthetic case ID."""
-    # Reading the audit does not restart the assessment.
     audit = include_checkpoint_reports(review_audit_for_claim(claim_id))
     if user["role"] == "claims_reviewer" and not audit["reviews"]:
         raise HTTPException(404, "No review found for this claim.")

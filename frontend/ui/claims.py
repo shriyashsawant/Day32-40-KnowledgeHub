@@ -7,6 +7,7 @@ from frontend.ui.client import send_for_assessment
 
 
 def render_claims_page() -> None:
+    """Show registered claims and let officers request assessment."""
     st.header("Claim records")
     st.write("Use a CLM- number to check coverage and repair costs. Requests awaiting registration are under Pending requests.")
 
@@ -109,6 +110,8 @@ def render_claims_page() -> None:
                 st.write("Recommendation: " + str(request.get("recommendation", "—")).replace("_", " ").title())
                 report = request.get("report")
                 if report:
+                    if report.get("suggested_action"):
+                        st.write("Suggested action · " + report["suggested_action"])
                     st.write("Assessment: " + report.get("summary", "No summary."))
                     st.write("Coverage: " + report.get("coverage_result", "Unavailable"))
                     st.write("Missing information: " + ", ".join(report.get("missing_information", [])))

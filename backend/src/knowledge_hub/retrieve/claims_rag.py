@@ -1,5 +1,3 @@
-"""Live claims RAG retrieval. Filter by role, rank chunks and return cited pages."""
-
 from typing import Any
 
 from knowledge_hub.ingest import vector_store
@@ -21,7 +19,7 @@ def search_claim_documents(
     if not permitted_types or document_ids == []:
         return []
     permitted_levels = permitted_access_levels(role)
-    store = vector_store.open_vector_store(collection_name=vector_store.CLAIMS_COLLECTION)
+    store = vector_store.open_vector_store()
     filters = [
         {"source_type": {"$in": permitted_types}},
         {"access_level": {"$in": list(permitted_levels)}},

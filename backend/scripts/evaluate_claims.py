@@ -1,5 +1,3 @@
-"""Run the synthetic claims benchmark. Default keyword mode uses no model calls."""
-
 import argparse
 import json
 import math
@@ -46,6 +44,7 @@ def ranking_metrics(expected_sources, retrieved_sources, k=TOP_K):
 
 
 def retrieve(question, role, mode):
+    """Retrieve benchmark evidence with the selected search mode and role."""
     if mode == "keyword":
         return search_synthetic_pack(question, role=role, top_k=TOP_K)
     if mode in {"dense", "hybrid"}:
@@ -54,6 +53,7 @@ def retrieve(question, role, mode):
 
 
 def evaluate(role="claims_reviewer", mode="keyword", generate=False, delay=0.0):
+    """Measure role-scoped retrieval and optionally generate answers for the benchmark."""
     questions = load_json("evaluation/rag_golden_questions.json")
     results = []
     if generate:
@@ -125,7 +125,7 @@ def evaluate(role="claims_reviewer", mode="keyword", generate=False, delay=0.0):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Run the synthetic claims benchmark. Default keyword mode uses no model calls.")
     parser.add_argument("--mode", choices=["keyword", "dense", "hybrid"], default="keyword")
     parser.add_argument("--role", choices=["customer", "claims_officer", "claims_reviewer"],
                         default="claims_reviewer")

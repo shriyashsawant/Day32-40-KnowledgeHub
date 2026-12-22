@@ -1,5 +1,3 @@
-"""Small JWT login for the local KnowledgeHub demo."""
-
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -24,7 +22,6 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 def create_access_token(username: str, role: str) -> str:
     """Sign a short-lived token containing the authenticated username and role."""
     expires = datetime.now(timezone.utc) + timedelta(minutes=JWT_EXPIRE_MINUTES)
-    # sub identifies the account. exp tells PyJWT when to reject the token.
     payload = {"sub": username, "role": role, "exp": expires}
     return jwt.encode(payload, JWT_SECRET_KEY, algorithm=ALGORITHM)
 
@@ -51,7 +48,6 @@ def token_identity(token: str) -> dict[str, str] | None:
         )
     except jwt.PyJWTError:
         return None
-    # Reject a token if the account was removed or its role changed.
     username = payload["sub"]
     user = USERS.get(username)
     if not user or user["role"] != payload["role"]:

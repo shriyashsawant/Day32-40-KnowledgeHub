@@ -1,10 +1,9 @@
-# Data access layer: structured claims data and customer intake.
 from knowledge_hub.data.claims_data import (
-    DATA_ROOT, get_all_claims, get_claim, get_claim_scenario, get_policy,
+    DATA_ROOT, get_all_claims, get_claim, get_policy,
     initialize_data, load_json,
 )
+from knowledge_hub.data.intake_rules import EVIDENCE_OPTIONS
 from knowledge_hub.data.claim_intake import (
-    EVIDENCE_OPTIONS,
     list_submissions,
     register_submission,
     submit_claim,
@@ -16,7 +15,6 @@ __all__ = [
     "EVIDENCE_OPTIONS",
     "get_all_claims",
     "get_claim",
-    "get_claim_scenario",
     "get_policy",
     "list_submissions",
     "load_json",

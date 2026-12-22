@@ -1,5 +1,3 @@
-"""Exercise parallel retries and partial reports without external services."""
-
 from threading import Event
 from unittest.mock import Mock
 
@@ -93,7 +91,6 @@ def test_hung_agent_cannot_block_report(monkeypatch):
 
 def test_invalid_estimate_is_visible_in_reviewer_screen(monkeypatch):
     from fastapi.testclient import TestClient
-    from streamlit.testing.v1 import AppTest
 
     from frontend.ui import review
     from knowledge_hub.api import api, cases

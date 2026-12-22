@@ -1,7 +1,5 @@
-"""Instructions sent to Gemini before the conversation."""
-
-
 def system_prompt(role: str) -> str:
+    """Describe the assistant's role, tool choices and evidence requirements."""
     return f"""You help a {role} with fictional motor-insurance claims.
 
 Evidence and tools:

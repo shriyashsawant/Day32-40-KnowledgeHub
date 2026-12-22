@@ -17,6 +17,7 @@ def _paused_review_fields(graph_result: dict) -> tuple[dict, dict]:
 
 
 def render_review_page(user_id: str) -> None:
+    """Open a queued assessment and record the reviewer's decision."""
     st.header("Review decisions")
     st.write("Review pending claims and record a decision. Each decision is saved to the audit ledger.")
 
@@ -44,16 +45,16 @@ def render_review_page(user_id: str) -> None:
         st.session_state.pop("pending_review")
         pending = None
 
-    if st.button("Open pending review", type="primary", disabled=bool(pending)):
+    label = "Refresh pending review" if pending else "Open pending review"
+    if st.button(label, type="primary" if not pending else "secondary"):
         try:
-            payload = {"pending_review_id": queue[claim_id]}
+            payload = {"pending_review_id": queue[claim_id], "retry_policy_advisory": True}
             with st.spinner("Loading assessment and evidence…", show_time=True):
                 pending = post(f"/claims/{claim_id}/preliminary-assessment", payload)
             if not pending.get("paused_for_review"):
                 st.error("Claim could not be sent to review.")
                 return
             st.session_state["pending_review"] = pending
-            st.session_state.pop("last_decision", None)
             st.rerun()
         except RuntimeError as error:
             st.error(str(error))
@@ -63,6 +64,16 @@ def render_review_page(user_id: str) -> None:
         report, review_request = _paused_review_fields(pending)
         st.divider()
         st.subheader("Preliminary report")
+        st.write("**" + claim_id + "** · " + report.get("summary", "No description supplied."))
+        policy_assessment = report.get("policy_assessment") or {}
+        if report.get("suggested_action"):
+            needs_check = (
+                policy_assessment.get("status") == "completed"
+                and policy_assessment.get("match") in {"conflict", "unclear"}
+            )
+            show_action = st.warning if needs_check else st.info
+            show_action("**Suggested action**\n\n" + report["suggested_action"])
+        st.caption("The workflow suggests the next step. Only a reviewer can approve progression.")
         show_timeline(claim_id)
         if report.get("issues"):
             st.warning("Incomplete assessment. Review the missing or unavailable checks before deciding.")
@@ -71,14 +82,18 @@ def render_review_page(user_id: str) -> None:
         if report.get("attempts"):
             counts = [f"{name} {count}" for name, count in report["attempts"].items()]
             st.caption("Check attempts: " + " · ".join(counts))
-        r1, r2 = st.columns(2)
-        r1.write("Claim ID: " + report.get("claim_id", ""))
-        r2.write("Recommendation: " + str(report.get("recommendation", "—")).replace("_", " ").title())
-        st.write("Coverage result: " + str(report.get("coverage_result", "—")))
-        st.write("Summary: " + report.get("summary", "—"))
-        policy_assessment = report.get("policy_assessment") or {}
+        route = str(report.get("recommendation", "—")).replace("_", " ").capitalize()
+        coverage = str(report.get("coverage_result", "—")).replace("_", " ").capitalize()
+        st.write(f"**Workflow recommendation** · {route}")
+        st.write(f"**Coverage result** · {coverage}")
+        if report.get("coverage_reason"):
+            st.write(report["coverage_reason"])
+        if report.get("policy_rule_ids"):
+            st.caption("Applied rules · " + ", ".join(report["policy_rule_ids"]))
         if policy_assessment:
             st.subheader("Policy wording check (AI advisory)")
+            if report.get("advisory_refreshed"):
+                st.caption("Rechecked for this session. The original report remains in the audit history.")
             if policy_assessment.get("status") == "completed":
                 match = policy_assessment.get("match", "unclear").replace("_", " ").title()
                 st.write(f"Description alignment: {match}")
@@ -88,6 +103,7 @@ def render_review_page(user_id: str) -> None:
                     st.caption("Compared pages: " + ", ".join(
                         f"{page['document_id']} page {page['section']}" for page in pages
                     ))
+                    st.caption("These are the pages Gemini received. Verify its explanation against the policy.")
                 if policy_assessment.get("supporting_details"):
                     st.write("Supporting details: " + "; ".join(policy_assessment["supporting_details"]))
                 if policy_assessment.get("missing_or_conflicting_details"):
@@ -95,7 +111,9 @@ def render_review_page(user_id: str) -> None:
                         policy_assessment["missing_or_conflicting_details"]
                     ))
             else:
-                st.caption(policy_assessment.get("message", "Policy text comparison not available."))
+                st.warning(policy_assessment.get("message", "Policy text comparison not available."))
+                if policy_assessment.get("status") == "unavailable":
+                    st.caption("Use Refresh pending review to retry the wording check.")
 
         estimate = report.get("estimate", {})
         if estimate and estimate.get("ok"):
@@ -106,12 +124,18 @@ def render_review_page(user_id: str) -> None:
         for citation in report.get("citations", []):
             st.write("- " + citation.get("document_id", "") + " section " + str(citation.get("section", "")))
 
-        st.write("Evidence on file: " + (", ".join(report.get("evidence_present") or []) or "None"))
-        st.write("Missing information: " + (", ".join(report.get("missing_information", [])) or "—"))
+        present = [item.replace("_", " ") for item in report.get("evidence_present") or []]
+        missing = report.get("missing_information") or []
+        required = [item.replace("_", " ") for item in missing if item != "police_report_if_required"]
+        st.write("Evidence on file · " + (", ".join(present) or "None"))
+        st.write("Missing information · " + (", ".join(required) or "None confirmed"))
+        if "police_report_if_required" in missing:
+            st.write("Conditional evidence · Police report, only if required")
 
         st.divider()
         st.subheader("Your decision")
         decision = st.selectbox("Decision", ["approve", "override", "request_more_information"],
+                                index=None, placeholder="Choose a decision",
                                 key=f"decision_{review_request['review_id']}",
                                 format_func=lambda value: value.replace("_", " ").title())
         with st.form(f"review_decision_{review_request['review_id']}", border=True):
@@ -123,13 +147,13 @@ def render_review_page(user_id: str) -> None:
                 new_recommendation = st.text_input("New recommendation")
             if decision == "request_more_information":
                 missing_items = st.text_input("Missing items (comma separated)")
-            submit = st.form_submit_button("Save decision", type="primary")
+            submit = st.form_submit_button("Save decision", type="primary", disabled=decision is None)
 
         if submit:
             missing_list = [x.strip() for x in missing_items.split(",") if x.strip()]
             review_id = review_request["review_id"]
             try:
-                st.session_state["last_decision"] = post(f"/reviews/{review_id}/decision", {
+                post(f"/reviews/{review_id}/decision", {
                     "execution_id": pending["execution_id"],
                     "decision": decision,
                     "reason": reason.strip(),

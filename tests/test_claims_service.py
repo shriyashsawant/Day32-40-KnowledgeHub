@@ -1,5 +1,3 @@
-"""Tests for deterministic JSON-backed claims services."""
-
 import pytest
 
 from knowledge_hub.claims import claims_service

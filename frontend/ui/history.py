@@ -4,6 +4,7 @@ from frontend.ui.timeline import show_timeline
 
 
 def render_history_page() -> None:
+    """Show past assessments and decisions for a reviewed claim."""
     st.header("History")
     st.write("View past chat sessions and claim review decisions.")
 
@@ -62,6 +63,8 @@ def render_history_page() -> None:
                     )
                     report = request.get("report")
                     if report:
+                        if report.get("suggested_action"):
+                            st.write("Suggested action · " + report["suggested_action"])
                         st.markdown("**Assessment summary:** " + report.get("summary", "—"))
                         st.markdown("**Coverage result:** " + report.get("coverage_result", "—"))
                         st.markdown(

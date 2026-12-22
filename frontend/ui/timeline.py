@@ -1,10 +1,9 @@
-"""Claim history shared by the three workspaces."""
-
 import streamlit as st
 from frontend.ui import client
 
 
 def show_timeline(claim_id=None, submission_id=None, customer_id=None):
+    """Show the history of one request or claim and return its latest review ID."""
     try:
         result = client.get("/timeline", {
             "claim_id": claim_id,
@@ -30,6 +29,7 @@ def show_timeline(claim_id=None, submission_id=None, customer_id=None):
 
 
 def customer_history(records, customer_id):
+    """Show customer requests and collect replies to outstanding information requests."""
     records = sorted(records, key=lambda row: row["Status"] != "More information requested")
     options = {row["Request"] + " · " + row["Claim"]: row for row in records}
     selected = st.selectbox("Request history and replies", list(options))

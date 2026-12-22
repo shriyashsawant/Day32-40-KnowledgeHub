@@ -1,5 +1,3 @@
-"""Tests for customer claim intake and officer registration."""
-
 import pytest
 from langgraph.checkpoint.memory import MemorySaver
 

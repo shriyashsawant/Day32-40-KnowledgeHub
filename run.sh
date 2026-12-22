@@ -51,6 +51,7 @@ if ! curl --silent --fail http://127.0.0.1:8001/health >/dev/null; then
   exit 1
 fi
 
+echo "Swagger UI: http://127.0.0.1:8001/docs"
 echo "Starting KnowledgeHub frontend; open the Streamlit URL shown below."
 "$PYTHON" -m streamlit run frontend/app.py --server.headless true &
 UI_PID=$!

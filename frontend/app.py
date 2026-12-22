@@ -1,9 +1,9 @@
-"""Streamlit entry point. Each page lives in frontend.ui."""
-
 import uuid
 from pathlib import Path
 
 import streamlit as st
+
+from knowledge_hub.config.settings import ROLE_ACCESS_LEVELS
 
 from frontend.ui import client
 from frontend.ui.dashboard import render_dashboard
@@ -15,19 +15,8 @@ from frontend.ui.review import render_review_page
 from frontend.ui.client import login
 
 
-def allowed_groups_for_user(user_id: str) -> list[str]:
-    """Return the source_group values a user is allowed to read."""
-    lower = user_id.strip().lower()
-    if lower == "claims_reviewer":
-        return ["shared", "claims_officer", "claims_reviewer"]
-    if lower == "claims_officer":
-        return ["shared", "claims_officer"]
-    if lower == "customer":
-        return ["shared"]
-    return []
-
-
 def main() -> None:
+    """Sign in and route each user to their permitted workspace pages."""
     st.set_page_config(page_title="KnowledgeHub · Motor claims", page_icon=":material/shield:", layout="wide")
     st.html(Path(__file__).parent / "ui" / "theme.css")
 
@@ -76,7 +65,7 @@ def main() -> None:
         user_id = customer_id if role == "customer" else username
         active_identity = f"{role}:{user_id}"
         if st.session_state.get("active_identity") != active_identity:
-            for key in ("pending_review", "last_decision", "decision_notice", "selected_request",
+            for key in ("pending_review", "decision_notice", "selected_request",
                         "recent_claim_id", "submitted_request", "intake_notice", "assessment_failure", "failed_chat"):
                 st.session_state.pop(key, None)
             st.session_state["session_id"] = "sess-" + uuid.uuid4().hex
@@ -96,9 +85,10 @@ def main() -> None:
             for key in list(st.session_state.keys()):
                 del st.session_state[key]
             st.rerun()
+        st.link_button("Swagger API docs", client.api_url() + "/docs")
         with st.expander("Session details"):
             st.caption(session_id)
-            st.caption("Groups · " + ", ".join(allowed_groups_for_user(role)))
+            st.caption("Groups · " + ", ".join(ROLE_ACCESS_LEVELS[role]))
             request_id = st.session_state.get("last_api_request_id")
             if request_id:
                 st.caption("Last API request · " + request_id)

@@ -67,10 +67,10 @@ flowchart TD
 | `backend/src/knowledge_hub/data/intake_rules.py` | Customer input validation and evidence requirements |
 | `backend/src/knowledge_hub/data/claim_intake.py` | SQLite persistence, ownership checks and officer registration |
 | `backend/src/knowledge_hub/retrieve/hybrid_search.py` | Hybrid retrieval and offline keyword search |
-| `backend/src/knowledge_hub/retrieve/metadata.py` | Exact metadata filter construction and optional fail-closed source-group filter |
-| `backend/src/knowledge_hub/retrieve/reliability.py` | Retrieval fallback and retry helpers |
+| `backend/src/knowledge_hub/retrieve/metadata.py` | Role-based document types and access levels for indexed and offline search |
+| `backend/src/knowledge_hub/retrieve/rag.py` | Grounded answer generation for the evaluation benchmark |
 | `backend/src/knowledge_hub/data/reviews.py` | Review requests and decision history |
-| `backend/src/knowledge_hub/ingest/` | PDF/text loading, chunking, embedding and persistent Chroma helpers |
+| `backend/src/knowledge_hub/ingest/` | PDF loading, recursive chunking, embeddings and Chroma storage |
 | `backend/src/knowledge_hub/config/settings.py` | Project paths, model names, Chroma settings and chunk settings from environment |
 
 ### External/local services
@@ -91,8 +91,6 @@ flowchart TD
 | `EMBEDDING_MODEL` | `gemini-embedding-001` |
 | `CHROMA_PATH` | `data/chroma` |
 | `SQLITE_DB_PATH` | `data/knowledgehub.sqlite`; shared application and checkpoint database |
-| `CHROMA_COLLECTION` | General default collection name; claims ingestion explicitly uses `knowledgehub_claims` |
-| `CHUNKING_STRATEGY` | `recursive` |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `700` / `100` defaults |
 | `KNOWLEDGEHUB_API_URL` | Streamlit’s API address; defaults to `http://127.0.0.1:8001` |
 | `OFFICER_USERNAME` / `OFFICER_PASSWORD` | Demo officer account; defaults to `officer` / `officer` |
@@ -121,7 +119,7 @@ The API handles all Streamlit assessment requests using the SQLite checkpointer 
 
 ## 4. Document ingestion: source to Chroma
 
-The integrated ingestion entry point is `backend/scripts/ingest_claims_pack.py`. It stores the bundled PDFs in `knowledgehub_claims`. General ingestion uses `knowledgehub` and skips byte-identical copies of the bundled PDFs, including renamed copies.
+The ingestion command in `backend/scripts/ingest_claims_pack.py` loads the PDFs listed in the manifest and builds the `knowledgehub_claims` collection. It uses `RecursiveCharacterTextSplitter` for all pages.
 
 ```mermaid
 flowchart TD
@@ -247,7 +245,7 @@ Registration assigns the next available `CLM-####` and writes the claim and subm
 
 ## 8. Assessment and human-review graph
 
-Gemini is used in chat and for an advisory policy-text comparison in assessment when `GOOGLE_API_KEY` is configured. The policy specialist first runs deterministic coverage rules, then asks Gemini to compare the claim description with retrieved policy wording. Its structured result is marked as consistent, conflicting, or unclear and includes supporting/missing details and the page references. Gemini cannot change the Python coverage result or make the final decision. The evidence specialist supplies citations, the estimate specialist uses the rate card, and Python builds the preliminary report. Without a key or when the model call fails, the deterministic result is kept and the report marks the AI text comparison unavailable. The graph is compiled in `claims/assessment_graph.py`; the API saves checkpoints in SQLite so a paused workflow can resume after a restart.
+Gemini is used in chat and for an advisory policy-text comparison in assessment when `GOOGLE_API_KEY` is configured. The policy specialist checks deterministic coverage rules. Once the specialist checks finish, report preparation compares the claim description with the linked policy wording using Gemini. Its structured result is marked as consistent, conflicting, or unclear and includes supporting/missing details and the page references. Gemini cannot change the Python coverage result or make the final decision. The evidence specialist supplies citations, the estimate specialist uses the rate card, and Python builds the preliminary report. Without a key or when the model call fails, the deterministic result is kept and the report marks the AI text comparison unavailable. The graph is compiled in `claims/assessment_graph.py`; the API saves checkpoints in SQLite so a paused workflow can resume after a restart.
 
 ### Assessment state
 
@@ -255,7 +253,7 @@ Gemini is used in chat and for an advisory policy-text comparison in assessment 
 |---|---|
 | `claim_id`, `execution_id` | Assessment request |
 | `claim` | `load_claim` from structured claim service |
-| `policy_result` | `policy_agent` from deterministic coverage rules plus optional Gemini policy-text comparison |
+| `policy_result` | `policy_agent` from deterministic coverage rules |
 | `evidence` | `evidence_agent` from local PDFs or saved citations |
 | `estimate` | `estimate_agent` from rate-card JSON |
 | `issues` | `validate_results` after each parallel round |
@@ -268,7 +266,7 @@ Gemini is used in chat and for an advisory policy-text comparison in assessment 
 
 Each specialist checks its own inputs. Missing fields skip only the affected specialist. The graph records zero attempts for a skipped check. For example, missing severity leaves the estimate unavailable while policy and evidence checks can still succeed.
 
-The graph allows two retries after the first attempt for timeouts, connection errors and transient service failures. Each attempt has five seconds. Each branch stores its attempt count in state. The graph has a separate limit of 16 steps per invocation. The human pause has no deadline.
+The graph allows two retries after the first attempt for timeouts, connection errors and transient service failures. Each specialist attempt has five seconds. The optional wording check runs separately with a 15-second Gemini deadline, one retry for temporary server errors and an overall 17-second wait limit. A reviewer opening a pending report can request a fresh comparison if the original was unavailable. The fresh result is displayed for that session without rewriting the checkpoint or audit record. Each branch stores its attempt count in state. The graph has a separate limit of 16 steps per invocation. The human pause has no deadline.
 
 Only read-only checks run in background threads. A timeout stops waiting and discards late results. The thread can continue until its work returns. A process-wide cap of 12 simultaneous checks bounds resource use. Report creation and decision writes stay outside the retry loop.
 
@@ -295,13 +293,17 @@ flowchart TD
 ```
 
 1. `load_claim` looks up one claim; unknown IDs take a controlled failed path.
-2. `policy_agent` applies deterministic dates, policy type and exclusions, then optionally compares the description with exact-policy passages using Gemini.
+2. `policy_agent` checks policy dates, type and exclusions.
 3. `evidence_agent` searches policy/SOP pages locally and returns citation IDs/page numbers. On a resumed review it reuses saved citations.
 4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
-5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, the optional policy-text advisory, evidence gaps, estimate and citations, then stores the full report in an idempotent review request. The recommendation is preliminary, not a decision.
+5. `prepare_report` uses fixed routing rules to suggest a specific action and adds the coverage reason, optional Gemini wording check, evidence gaps, estimate and citations. The full report is saved with the review request. The recommendation is preliminary, not a decision.
 6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.
 7. FastAPI verifies the review ID matches that paused thread, validates branch-specific fields, and invokes `Command(resume=...)`.
 8. `apply_human_decision` records a decision and audit event. `approve`, `override`, and `request_more_information` map to statuses; none means settlement/payment authorization.
+
+During report preparation, `apply_review_guidance()` combines the checklist and coverage rules with a completed wording comparison. The prompt omits the Python coverage result. A conflict changes ordinary human review to `review_policy_conflict`. An unclear match changes it to `verify_policy_wording`. Both stay in the same reviewer queue. If information is missing, checks failed or coverage rules indicate an exclusion, the original action takes priority and the wording concern appears alongside it. A consistent or unavailable comparison leaves the recommendation unchanged.
+
+The cited pages identify the text supplied to Gemini. Retrieval can miss relevant wording, and the model can misinterpret a page. Reviewers verify the policy before deciding. The tests check how the workflow handles each match value. They do not measure the accuracy of the comparison.
 
 The preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-assessment`; its decision endpoint is `POST /reviews/{review_id}/decision`. Streamlit keeps the returned execution and review IDs. Only FastAPI resumes the graph. The ledger rejects duplicate decisions, including attempts from another paused session. Review-request/decision audit rows and graph checkpoints persist in separate tables in `knowledgehub.sqlite`.
 
@@ -365,6 +367,7 @@ Duplicate execution IDs and competing decisions can return 409. FastAPI maps val
 Run the offline suite:
 
 ```bash
+python -m pip install -e '.[dev]'
 python -m pytest -q
 ```
 

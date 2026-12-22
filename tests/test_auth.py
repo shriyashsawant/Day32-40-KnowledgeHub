@@ -1,5 +1,3 @@
-"""Authentication and role authorization checks for the local API."""
-
 from fastapi.testclient import TestClient
 
 from knowledge_hub.api.api import app

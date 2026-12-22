@@ -1,5 +1,3 @@
-"""Read claims from SQLite and reference data from the synthetic pack."""
-
 import json
 from typing import Any
 
@@ -40,7 +38,6 @@ def claim_from_submission(row: Submission) -> Claim:
 def initialize_data() -> None:
     """Seed each empty table once, preserving existing claims and policies."""
     with SessionLocal.begin() as db:
-        # Streamlit and FastAPI can start at the same time. Only one should import.
         db.execute(text("BEGIN IMMEDIATE"))
         if db.scalar(select(Policy.policy_number).limit(1)) is None:
             for sample in load_json("structured_data/policies.json"):
@@ -97,8 +94,3 @@ def policy_document_ids() -> list[str]:
     """Compare each policy wording once without exposing account details."""
     with SessionLocal() as db:
         return list(db.scalars(select(Policy.document_id).distinct()))
-
-
-def get_claim_scenario(claim_id: str) -> dict | None:
-    scenarios = load_json("agent_scenarios/claim_workflow_scenarios.json")
-    return next((scenario for scenario in scenarios if scenario["claim_id"] == claim_id), None)

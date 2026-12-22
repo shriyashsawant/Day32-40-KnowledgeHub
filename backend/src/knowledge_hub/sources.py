@@ -1,17 +1,15 @@
-"""Identify a source by both the document and its page or record key."""
-
 import json
-
-from langchain_core.messages import ToolMessage
 
 from knowledge_hub.config.settings import SQLITE_DB_PATH
 
 
 def claim_reference(claim):
+    """Identify a claim by its database file and claim ID."""
     return SQLITE_DB_PATH.name, claim["claim_id"]
 
 
 def source_label(reference):
+    """Format a PDF page or database record as a citation."""
     name = reference["source"]
     key = reference["page"]
     if name.startswith(("POL-", "SOP-", "HIST-")):
@@ -46,6 +44,8 @@ def tool_references(name, result):
 
 def collect_sources(messages):
     """Keep first-seen order and deduplicate exact record/page pairs across calls."""
+    from langchain_core.messages import ToolMessage
+
     seen = {}
     for message in messages:
         if not isinstance(message, ToolMessage):

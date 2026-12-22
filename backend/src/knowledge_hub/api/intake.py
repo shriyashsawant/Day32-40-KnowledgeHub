@@ -1,5 +1,3 @@
-"""Authenticated customer intake and officer registration writes."""
-
 from fastapi import APIRouter, Depends, HTTPException, Path
 
 from knowledge_hub.api.auth import require_customer, require_officer

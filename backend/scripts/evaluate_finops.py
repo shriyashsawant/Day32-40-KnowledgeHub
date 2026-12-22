@@ -1,5 +1,3 @@
-"""Check whether saved generation/evaluation reports contain usage or cost data."""
-
 import argparse
 import json
 from pathlib import Path
@@ -34,7 +32,8 @@ def evaluate_finops(folder: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Summarize usage and cost reporting across saved evaluation results."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--folder", type=Path, default=Path("data/evaluation"))
     parser.add_argument("--output", type=Path, default=Path("data/evaluation/finops_latest.json"))
     args = parser.parse_args()

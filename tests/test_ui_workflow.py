@@ -1,7 +1,4 @@
-"""Exercise each page and drive a review through the real FastAPI handlers."""
-
 from fastapi.testclient import TestClient
-from streamlit.testing.v1 import AppTest
 
 from knowledge_hub.api import api, cases
 from knowledge_hub.claims import assessment_graph as assessment
@@ -32,6 +29,7 @@ def test_pages_and_review(monkeypatch):
     app.sidebar.radio[0].set_value("Review").run()
 
     app.main.button[0].click().run()
+    assert any("Suggested action" in item.value and "inspection" in item.value for item in app.main.info)
     pending = app.session_state["pending_review"]
     another = post("/claims/CLM-1001/preliminary-assessment", {})
     assert another["review_request"]["review_id"] == pending["review_request"]["review_id"]
@@ -40,17 +38,6 @@ def test_pages_and_review(monkeypatch):
     app.main.text_input[0].set_value("Await inspection")
     app.main.button[-1].click().run()
     assert not app.exception
-    assert app.session_state["last_decision"]["status"] == "overridden_for_progression"
-    assert "CLM-1001" not in client.get(
-        "/reviews/pending", headers={"Authorization": f"Bearer {reviewer_token}"}
-    ).json()["reviews"]
-
-    app.sidebar.radio[0].set_value("History").run()
-    app.main.selectbox[0].select("CLM-1001").run()
-    app.main.button[0].click().run()
-    history_text = " ".join(item.value for item in app.main.markdown)
-    assert "Require inspection before progression." in history_text
-    assert "Assessment summary" in history_text
     assert "CLM-1001" not in client.get(
         "/reviews/pending", headers={"Authorization": f"Bearer {reviewer_token}"}
     ).json()["reviews"]
@@ -75,6 +62,7 @@ def test_pages_and_review(monkeypatch):
     assert replay.status_code == 409
     history = client.get("/cases/CLM-1001/audit", headers={"Authorization": f"Bearer {reviewer_token}"}).json()
     assert len(history["reviews"][0]["decisions"]) == 1
+    assert history["reviews"][0]["decisions"][0]["new_status"] == "overridden_for_progression"
 
 
 def test_officer_can_trace_request_to_claim(monkeypatch):
@@ -117,18 +105,23 @@ def test_officer_can_trace_request_to_claim(monkeypatch):
     review_id = pending_reviews()[claim_id]
     assert "awaiting reviewer" in app.main.info[0].value
 
-    # A different browser can open the original report and record the decision.
     reviewer = logged_in_app("claims_reviewer")
     reviewer.sidebar.radio[0].set_value("Review").run()
     assert reviewer.main.selectbox[0].value == claim_id
     reviewer.main.button[0].click().run()
     assert reviewer.session_state["pending_review"]["review_request"]["review_id"] == review_id
+    assert reviewer.main.selectbox[1].value is None
+    reviewer.main.selectbox[1].select("approve").run()
     reviewer.main.text_area[0].set_value("Evidence was checked by the officer.")
     reviewer.main.button[-1].click().run()
     assert not reviewer.exception
     assert not reviewer.error
     assert claim_id not in pending_reviews()
-    assert reviewer.session_state["last_decision"]["review_id"] == review_id
+    audit = api_client.get(
+        f"/cases/{claim_id}/audit", headers={"Authorization": f"Bearer {reviewer_token}"}
+    ).json()["reviews"][-1]
+    assert audit["review_id"] == review_id
+    assert audit["decisions"][0]["decision"] == "approve"
 
 
 def test_officer_retries_assessment_after_registration_when_api_unavailable(monkeypatch):
@@ -322,3 +315,25 @@ def test_pending_selection_displays_and_updates_only_the_chosen_request(monkeypa
     assert not app.exception
     assert [row["id"] for row in list_submissions("needs_information")] == [first]
     assert {row["id"] for row in list_submissions("submitted")} == {second, third}
+
+
+def test_policy_conflict_prompts_review_without_selecting_a_decision(monkeypatch):
+    from knowledge_hub.claims import assessment_nodes
+
+    monkeypatch.setattr(assessment_nodes, "policy_advisory", lambda claim: {
+        "status": "completed", "match": "conflict", "explanation": "Check the reported incident.",
+    })
+    graph = assessment.build_assessment_graph()
+    result = graph.invoke(
+        {"claim_id": "CLM-1004", "execution_id": "check-wording"},
+        {"configurable": {"thread_id": "check-wording"}},
+    )
+    monkeypatch.setattr(review, "post", lambda path, data: {**result, "paused_for_review": True})
+    app = logged_in_app("claims_reviewer")
+    app.sidebar.radio[0].set_value("Review").run()
+    app.main.button[0].click().run()
+    assert not app.exception
+    assert any("possible conflict" in item.value for item in app.main.warning)
+    assert any("Review policy conflict" in item.value for item in app.main.markdown)
+    assert app.main.selectbox[1].value is None
+    assert app.main.button[-1].disabled

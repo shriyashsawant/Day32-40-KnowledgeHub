@@ -1,5 +1,3 @@
-"""The tool descriptions and typed arguments tell Gemini what it can request."""
-
 from langchain_core.tools import tool
 
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
@@ -33,7 +31,6 @@ def _claim_lookup(
     if not claim_id and not damage_type and not list_all:
         return {"ok": False, "claims": [], "message": "Provide a claim ID or damage type."}
     if claim_id:
-        # An exact ID needs only one record. Keep the customer filter in the SQL query.
         claim_id = claim_id.strip().upper()
         claim = get_claim(claim_id, customer_id)
         matches = [claim] if claim else []
@@ -63,6 +60,7 @@ def _policy_lookup(policy_number: str, customer_id: str | None = None) -> dict:
 
 
 def _visible_claim(claim_id: str, customer_id: str | None):
+    """Load a claim within the customer's scope and refresh its review status."""
     claim_id = claim_id.strip().upper()
     claim = get_claim(claim_id, customer_id)
     if claim:
@@ -121,6 +119,7 @@ def build_tools(role: str, customer_id: str | None):
     review_ids = set(reviewed_claim_ids()) if role == "claims_reviewer" else None
 
     def outside_review_scope(claim_id):
+        """Check whether a claim falls outside the reviewer's assigned records."""
         return review_ids is not None and claim_id.strip().upper() not in review_ids
 
     @tool
@@ -161,7 +160,6 @@ def build_tools(role: str, customer_id: str | None):
             return {"ok": False, "message": "No matching claim in review history."}
         result = _coverage_check(claim_id, owner)
         if result["ok"]:
-            # The record already identifies the PDF, so no embedding call is needed.
             document_id = result["coverage"]["applicable_clauses"][0]
             result["results"] = search_synthetic_pack(
                 document_id, ["policy"], role=role, document_id=document_id

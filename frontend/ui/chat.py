@@ -7,6 +7,7 @@ from knowledge_hub.sources import source_label
 
 
 def show_sources(sources):
+    """Display distinct citations and link to the repair rate card."""
     if sources:
         with st.expander("Sources"):
             for label in dict.fromkeys(map(source_label, sources)):
@@ -21,6 +22,7 @@ def render_chat_page(
     role: str,
     customer_id: str,
 ) -> None:
+    """Show saved messages and handle new questions or retries."""
     st.header("Claims assistant")
     st.caption("Ask about a policy, check a claim or explore a repair estimate. Verify important details in the sources.")
 

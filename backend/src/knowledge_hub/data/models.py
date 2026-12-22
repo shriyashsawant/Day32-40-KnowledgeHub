@@ -1,18 +1,20 @@
-"""Application tables. LangGraph manages its own checkpoint tables."""
-
 from datetime import datetime, timezone
 
 from sqlalchemy import JSON
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from knowledge_hub.data.database import Base
+
+class Base(DeclarativeBase):
+    """Register all application tables in one SQLAlchemy schema."""
 
 
 def timestamp() -> str:
+    """Return a UTC timestamp for a stored record."""
     return datetime.now(timezone.utc).isoformat()
 
 
 class ChatSession(Base):
+    """Associate a conversation with its owner."""
     __tablename__ = "chat_sessions"
 
     session_id: Mapped[str] = mapped_column(primary_key=True)
@@ -21,6 +23,7 @@ class ChatSession(Base):
 
 
 class ChatMessage(Base):
+    """Store one conversation turn and its supporting sources."""
     __tablename__ = "chat_messages"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -32,6 +35,7 @@ class ChatMessage(Base):
 
 
 class Submission(Base):
+    """Track a customer request through intake and claim registration."""
     __tablename__ = "claim_submissions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -52,6 +56,7 @@ class Submission(Base):
 
 
 class Policy(Base):
+    """Link policy dates and financial terms to the wording PDF."""
     __tablename__ = "policies"
 
     policy_number: Mapped[str] = mapped_column(primary_key=True)
@@ -65,6 +70,7 @@ class Policy(Base):
     status: Mapped[str]
 
     def as_dict(self) -> dict:
+        """Return the stored policy terms as plain Python values."""
         return {column.name: getattr(self, column.name) for column in Policy.__table__.columns}
 
 
@@ -96,6 +102,7 @@ class Claim(Base):
 
 
 class ReviewRequest(Base):
+    """Store a preliminary assessment awaiting a human decision."""
     __tablename__ = "review_requests"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -105,6 +112,7 @@ class ReviewRequest(Base):
 
 
 class ReviewDecision(Base):
+    """Record the reviewer's decision, rationale and resulting status."""
     __tablename__ = "review_decisions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -120,6 +128,7 @@ class ReviewDecision(Base):
 
 
 class ClaimEvent(Base):
+    """Record a dated change or customer reply in the claim timeline."""
     __tablename__ = "claim_events"
 
     id: Mapped[int] = mapped_column(primary_key=True)

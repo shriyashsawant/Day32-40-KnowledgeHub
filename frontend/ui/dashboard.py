@@ -1,5 +1,3 @@
-"""Show each role its claims, open requests and review progress."""
-
 from collections import Counter
 from html import escape
 
@@ -11,6 +9,7 @@ COLORS = ["#087A69", "#367DA9", "#D48824", "#8262B2", "#C45561", "#5F737F", "#53
 
 
 def _card(title, value, color):
+    """Display a dashboard metric with its label and value."""
     return f"""<div class="kh-card">
         <small><i class="kh-dot" style="--color:{color}"></i>{title}</small>
         <div class="kh-total">{value}</div></div>"""
@@ -49,6 +48,7 @@ def _charts(records, reviewer=False):
 
 
 def go_to(page):
+    """Switch to the selected workspace page."""
     st.session_state["navigation"] = page
 
 
@@ -71,6 +71,7 @@ def open_record(role, records):
 
 
 def render_dashboard(role: str, customer_id: str):
+    """Summarize the records visible to the current user."""
     customer = role == "customer"
     reviewer = role == "claims_reviewer"
     title, action = st.columns([3, 1])

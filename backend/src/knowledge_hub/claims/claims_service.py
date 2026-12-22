@@ -1,5 +1,4 @@
-"""Look up SQLite claims and apply the policy rules from the synthetic pack."""
-
+from collections.abc import Callable
 from datetime import date
 from typing import Any
 
@@ -20,8 +19,14 @@ def get_claim_details(claim_id: str) -> dict[str, Any]:
     return {"ok": True, "claim": claim}
 
 
-def lookup_policy_coverage(policy_number: str, incident_date: str, damage_type: str) -> dict[str, Any]:
-    """Apply deterministic policy-period and coverage rules from JSON fixtures."""
+def lookup_policy_coverage(
+    policy_number: str,
+    incident_date: str,
+    damage_type: str,
+    *,
+    policy_lookup: Callable[[str], dict | None] = get_policy,
+) -> dict[str, Any]:
+    """Apply the same coverage rules to stored policies and offline samples."""
     if not policy_number.strip() or not damage_type.strip():
         return {
             "ok": False,
@@ -36,7 +41,7 @@ def lookup_policy_coverage(policy_number: str, incident_date: str, damage_type: 
             "error_code": "INVALID_ARGUMENT",
             "message": "incident_date must use YYYY-MM-DD",
         }
-    policy = get_policy(policy_number)
+    policy = policy_lookup(policy_number)
     if policy is None:
         return {
             "ok": False,
@@ -46,7 +51,6 @@ def lookup_policy_coverage(policy_number: str, incident_date: str, damage_type: 
 
     rules = {item["rule_id"]: item for item in load_json("structured_data/coverage_rules.json")["rules"]}
     damage = damage_type.strip().casefold().replace(" ", "_")
-    # Check dates and policy type before considering the cause of damage.
     rule_id = "UNMATCHED-001"
     if not date.fromisoformat(policy["effective_date"]) <= incident <= date.fromisoformat(policy["expiry_date"]):
         rule_id = "PERIOD-001"
@@ -64,7 +68,6 @@ def lookup_policy_coverage(policy_number: str, incident_date: str, damage_type: 
         elif damage in {"front_bumper", "rear_bumper", "windscreen", "rear_door", "side_mirror", "front_fender"}:
             rule_id = "OD-ACC-001"
 
-    # An engine failure alone does not tell us whether an accident caused it.
     rule = rules.get(rule_id, {
         "result": "needs_review",
         "reason": "The cause of damage needs human review.",

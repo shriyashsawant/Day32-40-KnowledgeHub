@@ -1,5 +1,3 @@
-"""Walk through a seeded claim locally, without a model, index or review writes."""
-
 import argparse
 
 from knowledge_hub.claims import (
@@ -12,11 +10,15 @@ from knowledge_hub.data.claims_data import load_json
 
 
 def explain(claim: dict) -> None:
+    """Show the claim, coverage rules, evidence and estimate without saving a review."""
     damage = claim["damage_type"]
     print(f"1. Record | {claim['claim_id']} | {claim['reported_description']}")
     print(f"   {claim['policy_number']} | {claim['incident_date']} | {damage}")
 
-    coverage = lookup_policy_coverage(claim["policy_number"], claim["incident_date"], damage)
+    policies = {row["policy_number"]: row for row in load_json("structured_data/policies.json")}
+    coverage = lookup_policy_coverage(
+        claim["policy_number"], claim["incident_date"], damage, policy_lookup=policies.get
+    )
     if not coverage["ok"]:
         print(f"2. Coverage check failed | {coverage['message']}")
         return
@@ -46,6 +48,6 @@ def explain(claim: dict) -> None:
 
 if __name__ == "__main__":
     samples = {row["claim_id"]: row for row in load_json("structured_data/claims.json")}
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Walk through a seeded claim locally, without a model, index or review writes.")
     parser.add_argument("claim_id", nargs="?", choices=samples, default="CLM-1001")
     explain(samples[parser.parse_args().claim_id])

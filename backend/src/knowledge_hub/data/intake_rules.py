@@ -1,5 +1,3 @@
-"""Validate customer input and evidence before opening a database transaction."""
-
 from datetime import date
 from math import isfinite
 

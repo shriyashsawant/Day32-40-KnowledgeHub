@@ -1,5 +1,3 @@
-"""Customer submissions and officer registration in the shared SQLite database."""
-
 from typing import Any
 
 from sqlalchemy import select, text
@@ -7,7 +5,6 @@ from sqlalchemy import select, text
 from knowledge_hub.data.claims_data import claim_from_submission
 from knowledge_hub.data.database import SessionLocal
 from knowledge_hub.data.intake_rules import (
-    EVIDENCE_OPTIONS,
     check_evidence,
     require_complete_evidence,
     validate_submission,
@@ -16,8 +13,6 @@ from knowledge_hub.data.models import Claim, ClaimEvent, Submission
 
 CUSTOMERS = ["customer-1001", "customer-1002"]
 
-# Small, explicit fixtures for the two selectable demo customer profiles.
-# Each listed policy is tied to the vehicle type used by that demo asset.
 DEMO_CUSTOMER_ASSETS = {
     "customer-1001": [
         {"policy_number": "POLICY-5001", "vehicle_type": "sedan"},
@@ -121,7 +116,7 @@ def get_registered_submission(claim_id: str) -> dict | None:
 
 
 def _pending_submission(db, submission_id: int) -> Submission:
-    # Lock before reading so two officers cannot register the same request.
+    """Lock and load a submission still awaiting officer review."""
     db.execute(text("BEGIN IMMEDIATE"))
     row = db.get(Submission, submission_id)
     if not row or row.status != "submitted":
@@ -149,7 +144,6 @@ def register_submission(submission_id: int, officer_note: str) -> dict[str, Any]
         row = _pending_submission(db, submission_id)
         require_complete_evidence(row.evidence_missing)
 
-        # Seeded and newly registered claims share the same ID sequence.
         ids = db.scalars(select(Claim.claim_id))
         last = max((int(value.split("-")[1]) for value in ids), default=1000)
         row.claim_id = f"CLM-{last + 1:04d}"

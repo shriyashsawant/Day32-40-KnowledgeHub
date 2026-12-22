@@ -1,5 +1,3 @@
-"""Chat and knowledge search endpoints."""
-
 from fastapi import APIRouter, Depends, HTTPException
 
 from knowledge_hub.api.auth import current_user
@@ -37,7 +35,6 @@ def knowledge_search(
 @router.post("/chat")
 def chat(request: ChatRequest, user: dict = Depends(current_user)) -> ChatResponse:
     """Load the session, ask Gemini and return the saved answer with its sources."""
-    # Chat owns the SQL history and the model loop. The API validates the reply.
     if request.role != user["role"]:
         raise HTTPException(status_code=403, detail="Chat role must match the signed-in account.")
     try:

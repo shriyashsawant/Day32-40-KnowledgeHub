@@ -1,6 +1,5 @@
 import pytest
 from fastapi.testclient import TestClient
-from streamlit.testing.v1 import AppTest
 
 from knowledge_hub.data.dashboard import dashboard_records
 from knowledge_hub.api import api, cases

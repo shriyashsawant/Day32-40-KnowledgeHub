@@ -1,20 +1,25 @@
-"""Validate specialist inputs, track attempts and route the next graph step."""
-
 import logging
 
 from langgraph.graph import END
 
 from knowledge_hub.claims.assessment_limits import run_with_deadline
 from knowledge_hub.claims.assessment_nodes import AssessmentState
-from knowledge_hub.retrieve.reliability import is_transient_error
 
-
-# Node name -> result field and required claim inputs.
 CHECKS = {
     "policy_agent": ("policy_result", ("policy_number", "incident_date", "damage_type")),
     "evidence_agent": ("evidence", ("damage_type",)),
     "estimate_agent": ("estimate", ("damage_type", "vehicle_type", "severity")),
 }
+
+
+def is_transient_error(error: Exception) -> bool:
+    """Retry specialist calls on timeouts, connection failures, rate limits and server errors."""
+    status = getattr(error, "status_code", None)
+    return (
+        isinstance(error, (ConnectionError, TimeoutError))
+        or status == 429
+        or (isinstance(status, int) and 500 <= status <= 599)
+    )
 
 
 def validate_specialist_result(name, result):
@@ -50,7 +55,7 @@ def run_specialist(state: AssessmentState, *, name, agent, timeout):
         result = run_with_deadline(agent, state, timeout)
         validate_specialist_result(name, result)
     except Exception as error:
-        transient = isinstance(error, ConnectionError) or is_transient_error(error)
+        transient = is_transient_error(error)
         logging.getLogger(__name__).warning("%s attempt %s: %s", name, attempts, type(error).__name__)
         result = {
             "ok": False,
@@ -87,5 +92,4 @@ def next_step(state: AssessmentState, *, max_retries):
             retry.append(name)
     if retry:
         return retry
-    # The report includes any unresolved issues for the human reviewer.
     return "prepare_report"

@@ -1,5 +1,3 @@
-"""Combine intake events and recorded decisions without copying review data."""
-
 from sqlalchemy import select, text
 
 from knowledge_hub.data.database import SessionLocal

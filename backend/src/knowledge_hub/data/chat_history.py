@@ -1,5 +1,3 @@
-"""Save and read complete conversations in chronological order."""
-
 from sqlalchemy import select
 
 from knowledge_hub.data.database import SessionLocal
@@ -15,7 +13,6 @@ def save_session(session_id: str, user_id: str) -> None:
                 raise PermissionError("This conversation belongs to another demo user.")
             return
 
-        # Old messages without an owner must never be attached to a new user.
         if db.scalar(select(ChatMessage.id).filter_by(session_id=session_id).limit(1)):
             raise PermissionError("This conversation has no recorded owner. Start a new session.")
         db.add(ChatSession(session_id=session_id, user_id=user_id))

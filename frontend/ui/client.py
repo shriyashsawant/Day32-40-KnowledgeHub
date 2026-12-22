@@ -1,5 +1,3 @@
-"""HTTP requests shared by the chat and review pages."""
-
 import json
 import os
 import urllib.error
@@ -9,10 +7,14 @@ from urllib.parse import urlencode
 import streamlit as st
 
 
+def api_url() -> str:
+    """Return the base URL for the API and its local Swagger page."""
+    return os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/")
+
+
 def _request(method: str, path: str, payload=None, params=None, authenticated=True) -> dict:
     """Send one authenticated HTTP request to FastAPI."""
-    base = os.getenv("KNOWLEDGEHUB_API_URL", "http://127.0.0.1:8001").rstrip("/")
-    url = base + path
+    url = api_url() + path
     if params:
         url += "?" + urlencode({key: value for key, value in params.items() if value is not None})
     headers = {}

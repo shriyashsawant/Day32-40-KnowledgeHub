@@ -1,5 +1,3 @@
-"""Authenticated read endpoints used by the Streamlit pages."""
-
 from fastapi import APIRouter, Depends, HTTPException
 
 from knowledge_hub.api.auth import current_user, require_officer, require_reviewer
@@ -9,7 +7,6 @@ from knowledge_hub.claims.estimates import calculate_estimate
 from knowledge_hub.data.chat_history import list_sessions, load_messages
 from knowledge_hub.data.claim_intake import (
     CUSTOMERS,
-    EVIDENCE_OPTIONS,
     customer_assets,
     get_registered_submission,
     list_submissions,
@@ -17,6 +14,7 @@ from knowledge_hub.data.claim_intake import (
 from knowledge_hub.data.claim_timeline import timeline
 from knowledge_hub.data.claims_data import get_all_claims, get_claim, load_json, list_policy_numbers, get_policy
 from knowledge_hub.data.dashboard import dashboard_records
+from knowledge_hub.data.intake_rules import EVIDENCE_OPTIONS
 from knowledge_hub.data.reviews import (
     latest_review_statuses,
     pending_reviews,
@@ -192,7 +190,6 @@ def chat_messages(
     if not any(row["session_id"] == session_id for row in owned_sessions):
         if any(row["session_id"] == session_id for row in list_sessions()):
             raise HTTPException(404, "Chat session not found.")
-        # A fresh session has no database row until its first message is posted.
         return {"messages": []}
     return {"messages": load_messages(session_id)}
 

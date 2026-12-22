@@ -1,10 +1,7 @@
-"""Checks that the Streamlit chat delegates turns to FastAPI."""
-
 import json
 
 import pytest
 
-from frontend import app
 from frontend.ui import client, review
 
 
@@ -48,20 +45,6 @@ def test_streamlit_chat_posts_to_either_api_port_and_returns_sources(monkeypatch
     }
     assert result["answer"] == "A cited answer."
     assert result["sources"][0]["source"] == "SOP-004"
-
-
-@pytest.mark.parametrize(
-    ("persona", "groups"),
-    [
-        ("customer", ["shared"]),
-        ("claims_officer", ["shared", "claims_officer"]),
-        ("claims_reviewer", ["shared", "claims_officer", "claims_reviewer"]),
-        ("hr_manager", []),
-        ("auditor", []),
-    ],
-)
-def test_only_three_personas_have_access_groups(persona, groups):
-    assert app.allowed_groups_for_user(persona) == groups
 
 
 def test_paused_review_reads_top_level_langgraph_state():

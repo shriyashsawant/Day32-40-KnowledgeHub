@@ -1,9 +1,6 @@
-"""Bound the wait for read-only work without blocking the human review."""
-
 from concurrent.futures import Future
 from threading import BoundedSemaphore, Thread
 
-# A stuck read must not create unlimited background threads or delay shutdown.
 _slots = BoundedSemaphore(12)
 
 
@@ -14,6 +11,7 @@ def run_with_deadline(agent, state, seconds):
     result = Future()
 
     def run():
+        """Release the specialist slot when the background task finishes."""
         try:
             result.set_result(agent(state))
         except Exception as error:

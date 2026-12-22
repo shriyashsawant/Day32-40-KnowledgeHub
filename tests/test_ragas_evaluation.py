@@ -1,5 +1,3 @@
-"""Validate RAGAS inputs without making evaluator-model calls."""
-
 import pytest
 
 from backend.scripts.evaluate_ragas import check_citations, load_generation_samples, summarize

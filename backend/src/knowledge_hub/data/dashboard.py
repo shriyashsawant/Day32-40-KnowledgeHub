@@ -1,5 +1,3 @@
-"""Build role-scoped overview rows from local claim and review records."""
-
 from knowledge_hub.data.claim_intake import list_submissions
 from knowledge_hub.data.claims_data import get_all_claims
 from knowledge_hub.data.reviews import latest_review_statuses, pending_reviews

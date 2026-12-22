@@ -1,5 +1,3 @@
-"""Store preliminary recommendations and human decisions separately."""
-
 from sqlalchemy import func, select, text
 
 from knowledge_hub.data.database import SessionLocal
@@ -60,6 +58,7 @@ class ReviewAlreadyDecided(ValueError):
 
 
 def validate_decision(decision, reviewer_id, reason, new_recommendation=None, missing_items=None):
+    """Check the reviewer's identity, reason and decision-specific fields."""
     if decision not in {"approve", "override", "request_more_information"}:
         raise ValueError("decision must be approve, override, or request_more_information")
     if not reviewer_id.strip() or len(reason.strip()) < 10:
@@ -78,6 +77,7 @@ def record_review_decision(
     new_recommendation: str | None = None,
     missing_items: list[str] | None = None,
 ) -> dict:
+    """Save one decision for the latest pending review in a single transaction."""
     validate_decision(decision, reviewer_id, reason, new_recommendation, missing_items)
     statuses = {
         "approve": "approved_for_progression",
@@ -85,7 +85,6 @@ def record_review_decision(
         "request_more_information": "more_information_requested",
     }
     with SessionLocal.begin() as db:
-        # Two reviewers can open the same case. Only one can finish it.
         db.execute(text("BEGIN IMMEDIATE"))
         original = db.get(ReviewRequest, review_id)
         if not original:
@@ -117,6 +116,7 @@ def record_review_decision(
 
 
 def _decision_fields(row):
+    """Expose decision details for the review response and audit history."""
     return {
         "decision": row.decision,
         "reviewer_id": row.reviewer_id,
@@ -182,7 +182,6 @@ def latest_review_statuses(claim_ids: list[str]) -> dict[str, str]:
     if not claim_ids:
         return {}
     claim = ReviewRequest.payload["claim_id"].as_string()
-    # Outer joins keep new reviews visible before a decision or customer reply exists.
     query = (
         select(claim, ReviewDecision.new_status, ClaimEvent.id)
         .outerjoin(ClaimEvent, ClaimEvent.review_id == ReviewRequest.id)

@@ -183,7 +183,6 @@ def render_intake_page() -> None:
     submitted = submission["created_at"][:23].replace("T", " ")
     st.caption(f"Submitted on {submitted} UTC")
 
-    # Identical incidents can be separate submissions. Never merge them automatically.
     fields = ("customer_id", "policy_number", "incident_date", "vehicle_type", "damage_type",
               "severity", "claimed_amount", "description", "evidence_present", "evidence_missing")
     matches = [

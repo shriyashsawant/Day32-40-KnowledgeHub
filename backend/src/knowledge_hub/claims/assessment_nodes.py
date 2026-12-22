@@ -1,9 +1,8 @@
-"""State and individual steps for the claims assessment workflow."""
-
 from typing import Any, TypedDict
 
 from langgraph.types import interrupt
 
+from knowledge_hub.claims.assessment_agents import policy_advisory
 from knowledge_hub.claims.claims_service import get_claim_details
 from knowledge_hub.claims.progress import assessment_progress
 from knowledge_hub.data.reviews import (
@@ -14,6 +13,7 @@ from knowledge_hub.data.reviews import (
 
 
 class AssessmentState(TypedDict, total=False):
+    """Carry the claim, specialist results, report and review through the graph."""
     claim_id: str
     execution_id: str
     error: dict[str, Any]
@@ -78,6 +78,45 @@ def missing_information(claim, checks, issues):
     return missing
 
 
+def apply_review_guidance(report: dict) -> None:
+    """Combine the evidence checklist, coverage rules and optional wording check."""
+    advisory = report.get("policy_assessment") or {}
+    match = advisory.get("match") if advisory.get("status") == "completed" else None
+    wording_action = ""
+    if match == "conflict":
+        wording_action = "Compare the incident with the cited policy pages. Resolve the possible conflict before progressing."
+    elif match == "unclear":
+        wording_action = "Check the full policy wording. Clarify any unresolved facts before progressing."
+
+    missing = report.get("missing_information") or []
+    required = [item.replace("_", " ") for item in missing if item != "police_report_if_required"]
+    rules = report.get("policy_rule_ids") or []
+    if report.get("recommendation") == "request_more_information" and required:
+        action = "Request more information before progressing. Ask for " + ", ".join(required) + "."
+    elif report.get("issues") or report.get("coverage_result") == "unavailable":
+        action = "Verify the incomplete checks manually before allowing the claim to proceed."
+    elif report.get("coverage_result") == "not_covered":
+        action = "Review the apparent exclusion against the policy before deciding whether to proceed."
+        if "PERIOD-001" in rules:
+            action = "Check the current policy schedule against the incident date before progressing."
+        elif "CANCEL-001" in rules:
+            action = "Verify the cancellation effective date and escalate the coverage discrepancy."
+    elif wording_action:
+        action = wording_action
+        report["recommendation"] = "review_policy_conflict" if match == "conflict" else "verify_policy_wording"
+    elif "OD-ACC-001" in rules:
+        action = "Review the damage photos and check policy exclusions. If the evidence supports the claim, approve progression to inspection."
+    elif "THEFT-001" in rules or "FIRE-001" in rules:
+        action = "Verify the cause of loss and the supporting authority report before progressing."
+    else:
+        action = "Check the incident against the cited wording and evidence before deciding."
+    if wording_action and action != wording_action:
+        action += " " + wording_action
+    if "police_report_if_required" in missing:
+        action += " Confirm whether a police report is required before requesting one."
+    report["suggested_action"] = action
+
+
 def report_agent(state: AssessmentState) -> dict[str, Any]:
     """Build the structured report in Python and request human review."""
     claim = state["claim"]
@@ -87,7 +126,6 @@ def report_agent(state: AssessmentState) -> dict[str, Any]:
     checks = {"policy": policy, "evidence": state["evidence"], "estimate": state["estimate"]}
     missing = missing_information(claim, checks, issues)
 
-    # A service outage alone should never prompt the customer for more documents.
     if issues:
         recommendation = "request_more_information" if missing else "human_review"
     else:
@@ -98,7 +136,8 @@ def report_agent(state: AssessmentState) -> dict[str, Any]:
         "summary": claim.get("reported_description") or "No description supplied.",
         "coverage_result": policy.get("coverage_result", "unavailable"),
         "policy_rule_ids": policy.get("rule_ids", []),
-        "policy_assessment": policy.get("policy_assessment"),
+        "coverage_reason": policy.get("reason"),
+        "policy_assessment": policy_advisory(claim) if policy.get("ok") else None,
         "citations": citations,
         "evidence_present": claim.get("evidence_present", []),
         "missing_information": missing,
@@ -108,17 +147,17 @@ def report_agent(state: AssessmentState) -> dict[str, Any]:
         "recommendation": recommendation,
         "status": "incomplete" if issues else "preliminary_only",
     }
-    # Reopening a pending review must preserve the original recommendation.
     review = state.get("review_request")
     if review:
         report["summary"] = review["request"]["rationale"]
         report["recommendation"] = review["request"]["recommendation"]
-    else:
+    apply_review_guidance(report)
+    if not review:
         key = f"assessment-{state['claim_id']}-{state['execution_id']}"
         review = create_review_request(
             key,
             state["claim_id"],
-            recommendation,
+            report["recommendation"],
             report["summary"],
             [f"{item['document_id']}:{item['section']}" for item in citations],
             report=report,

@@ -1,8 +1,4 @@
-# Claims layer: claim details, coverage lookup, and assessment workflow.
-from knowledge_hub.claims.assessment_graph import (
-    build_assessment_graph,
-    run_release_demo,
-)
+from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.claims.assessment_nodes import route_claim
 from knowledge_hub.claims.claims_service import (
     get_claim_details,
@@ -18,7 +14,6 @@ __all__ = [
     "get_claim_details",
     "lookup_policy_coverage",
     "route_claim",
-    "run_release_demo",
     "search_claim_documents",
     "search_synthetic_pack",
 ]

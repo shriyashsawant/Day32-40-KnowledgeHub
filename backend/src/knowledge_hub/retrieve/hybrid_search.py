@@ -1,5 +1,3 @@
-"""Use library retrievers for indexed search and offline PDF evaluation."""
-
 import re
 
 from langchain_classic.retrievers import EnsembleRetriever
@@ -23,7 +21,6 @@ def keyword_search(pages: list[Document], query: str, limit: int) -> list[Docume
     if not pages:
         return []
     retriever = BM25Retriever.from_documents(pages, preprocess_func=_words, k=limit)
-    # BM25 can fill unused slots with pages that contain no query words.
     terms = set(_words(query))
     return [page for page in retriever.invoke(query) if terms.intersection(_words(page.page_content))]
 
@@ -38,7 +35,6 @@ def _load_chunks(store, metadata_filter: dict) -> list[Document]:
             )
         return []
 
-    # Both searches use Chroma's chunk IDs so identical wording keeps its source.
     return [
         Document(page_content=text, metadata={**metadata, "chunk_id": chunk_id})
         for chunk_id, text, metadata in zip(
@@ -54,12 +50,14 @@ def hybrid_search(store, query: str, limit: int, metadata_filter: dict) -> list[
         return []
 
     def dense_search(question):
+        """Rank permitted passages by similarity and retain their Chroma IDs for fusion."""
         matches = similarity_search(store, question, limit, metadata_filter)
         for doc in matches:
             doc.metadata["chunk_id"] = doc.id
         return matches
 
     def bm25_search(question):
+        """Rank the same permitted passages by keyword relevance."""
         return keyword_search(chunks, question, limit)
 
     retriever = EnsembleRetriever(

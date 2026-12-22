@@ -1,5 +1,3 @@
-"""Check generated citations against the pages returned for each answer."""
-
 import argparse
 import json
 from pathlib import Path
@@ -41,7 +39,8 @@ def evaluate_report(report: dict) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Check saved answers against their retrieved pages and write the citation report."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument(
         "--input", type=Path,
         default=Path("data/evaluation/claims_hybrid_claims_reviewer_answers.json"),

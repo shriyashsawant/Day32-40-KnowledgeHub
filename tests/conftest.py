@@ -1,5 +1,3 @@
-"""Keep API checkpoints, test data and vector searches outside the demo database."""
-
 import os
 from tempfile import TemporaryDirectory
 
@@ -34,7 +32,6 @@ def isolated_database(tmp_path, monkeypatch):
     SessionLocal.configure(bind=test_engine)
     initialize_data()
 
-    # Streamlit's HTTP GET helper talks to the real FastAPI routes in-process.
     from fastapi.testclient import TestClient
     from frontend.ui import client as ui_client
     from knowledge_hub.api.api import app

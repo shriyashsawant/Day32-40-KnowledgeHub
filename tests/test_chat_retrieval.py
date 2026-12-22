@@ -1,5 +1,3 @@
-"""Run a chat turn through the graph, a temporary Chroma index and SQL history."""
-
 from unittest.mock import Mock
 
 import pytest

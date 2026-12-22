@@ -1,6 +1,6 @@
 # KnowledgeHub
 
-A small document-search and synthetic claims-review application. Customers can file fictional claim requests, Claims Officers can review intake and register claims for assessment, and Claims Reviewers can make a recorded review decision. All data is fictional and intended for training.
+A training application for motor insurance claims and policy document search. Customers can file fictional claim requests, Claims Officers can review intake and register claims for assessment, and Claims Reviewers can make a recorded review decision. All data is fictional and intended for training.
 
 ## Start with one claim
 
@@ -15,7 +15,7 @@ export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 
 ## Run locally
 
-Set `GOOGLE_API_KEY` in your environment or local `.env` for chat. Build the PDF index once for document search.
+Set `GOOGLE_API_KEY` in your environment or local `.env` for chat. Build the PDF index once for document search. The index uses `RecursiveCharacterTextSplitter` with 700-character chunks and a 100-character overlap by default. Rebuild it after changing `CHUNK_SIZE`, `CHUNK_OVERLAP` or the embedding model.
 Sign in with `officer` / `officer`, `reviewer` / `reviewer`, or `customer` / `customer`.
 The API issues an eight-hour JWT after login and checks it on chat, search, assessment,
 review, and audit requests. The reviewer account alone can submit review decisions.
@@ -30,6 +30,8 @@ Start both the backend and frontend together:
 ```bash
 ./run.sh
 ```
+
+Open [Swagger UI](http://127.0.0.1:8001/docs) for the interactive API. The backend also redirects `/` and `/swagger` to the same local page. Use **POST /auth/login** with a demo account, then paste the returned `access_token` into **Authorize**. Swagger loads its scripts and styles directly from the backend.
 
 Press **Ctrl+C** in that terminal to stop both.
 
@@ -58,6 +60,7 @@ Without a key, use the offline demo, file a claim or review it with keyword evid
 Run the [evaluation guides](docs/evaluation.md) for retrieval, RAGAS generation, FinOps, pipeline, and access checks. The 20-question keyword benchmark and regression suite run offline.
 
 ```bash
+python -m pip install -e '.[dev]'
 python -m backend.scripts.evaluate_claims
 python -m pytest -q
 ```
@@ -72,10 +75,14 @@ Open **Overview** to see claims by status and damage type. The customer dashboar
 |---|---|---|
 | Chat with Gemini | [Chat agent](backend/src/knowledge_hub/chat/chat_agent.py) | [Chat graph](backend/src/knowledge_hub/chat/chat_graph.py) loops between Gemini and [tools](backend/src/knowledge_hub/chat/chat_tools.py) |
 | Answer from documents | [Claims RAG](backend/src/knowledge_hub/retrieve/claims_rag.py) | [Hybrid search](backend/src/knowledge_hub/retrieve/hybrid_search.py) combines Chroma and BM25. The chat agent uses the cited passages to answer. |
-| Prepare an assessment | [Assessment graph](backend/src/knowledge_hub/claims/assessment_graph.py) | Policy checks stay deterministic; with Gemini configured the policy specialist also compares the claim description with retrieved policy text. Evidence and estimate specialists feed the Python report and reviewer. |
+| Prepare an assessment | [Assessment graph](backend/src/knowledge_hub/claims/assessment_graph.py) | The workflow checks coverage, evidence and repair costs, then suggests a concrete next step. An optional Gemini comparison uses the linked policy wording. |
 | Review the decision | [Report and review nodes](backend/src/knowledge_hub/claims/assessment_nodes.py) | [Reviewer screen](frontend/ui/review.py) and [decision ledger](backend/src/knowledge_hub/data/reviews.py) |
 
-The standalone `retrieve/rag.py` serves the CLI and evaluation. The live chat enters document search through `search_policy_documents()` in `chat_tools.py`.
+In **Review**, open a pending report to see the suggested action, applicable rule and evidence requirements. A conditional police report is listed separately. The reviewer must choose a decision explicitly. Opening or refreshing a review retries a previously unavailable Gemini advisory when configured. The refreshed advisory is shown in the current session and leaves the original assessment and decision history unchanged.
+
+Gemini compares the claim with retrieved policy pages without seeing the coverage result. A conflict prompts the reviewer to resolve the discrepancy. An unclear match prompts a check of the full wording. Missing evidence, incomplete checks and coverage exclusions take priority. A consistent match leaves the original recommendation in place. Every claim still needs a reviewer decision.
+
+The generation benchmark uses `retrieve/rag.py` to answer questions from the retrieved claims passages. The live chat enters document search through `search_policy_documents()` in `chat_tools.py`.
 
 ## Project layout
 

@@ -1,5 +1,3 @@
-"""Display the same saved cost breakdown to officers and reviewers."""
-
 import streamlit as st
 
 RATE_CARD_URL = (
@@ -14,7 +12,6 @@ def show_estimate(estimate):
     items = estimate["line_items"]
     labour = estimate["labour"]
     tax = estimate["tax"]
-    # Older paused assessments saved the amounts without their base rates.
     subtotal = estimate.get("subtotal")
     if subtotal is None:
         subtotal = round(sum(item["amount"] for item in items) + labour, 2)

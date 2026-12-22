@@ -15,7 +15,8 @@ Pipeline tests verify that the complete workflow moves data through the expected
 Run the regression suite:
 
 ```bash
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pip install -e '.[dev]'
+.venv/bin/python -m pytest -q --junitxml=data/evaluation/pipeline_latest.xml
 ```
 
 The latest complete suite result is stored as [JUnit XML](../../data/evaluation/pipeline_latest.xml).

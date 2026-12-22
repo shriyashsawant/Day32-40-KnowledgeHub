@@ -1,5 +1,3 @@
-"""Search the local PDF pack for offline evaluation and assessment demos."""
-
 import re
 from typing import Any
 
@@ -40,13 +38,11 @@ def search_synthetic_pack(
             }
             pages.append(Document(page_content=page.extract_text() or "", metadata=metadata))
 
-    # Search a known policy only inside its own PDF, then keep the relevant pages.
     if document_id:
         matches = keyword_search(pages, query, top_k)
         selected = matches or pages[:top_k]
         return [{**page.metadata, "text": page.page_content} for page in selected]
 
-    # Prefer explicit document IDs, but only within the role's visible pages.
     matches = [page for page in pages if page.metadata["document_id"] in requested_ids]
     if not matches:
         matches = keyword_search(pages, query, top_k)

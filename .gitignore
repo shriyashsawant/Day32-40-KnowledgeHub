@@ -1,7 +1,8 @@
 # Keep the local environment file and its API key out of Git.
 .env
 # Keep local virtual environments and their thousands of generated files out of Git.
-.venv/
+.venv*/
+*.code-workspace
 # Keep named local secret files out while retaining the safe template.
 .env.*
 !.env.example
@@ -20,7 +21,7 @@ __pycache__/
 # Keep test coverage output out of the project history.
 .coverage
 htmlcov/
-# Keep downloaded cross-encoder model files out of the project history.
+# Ignore local caches.
 .cache/
 # Keep generated build and distribution output out of Git.
 build/
@@ -29,4 +30,3 @@ dist/
 *.egg-info/
 # Keep macOS folder view settings out of Git.
 .DS_Store
-

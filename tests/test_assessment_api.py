@@ -1,9 +1,6 @@
-"""Check the project phase end-to-end release flow against synthetic project fixtures."""
+from langgraph.types import Command
 
-from knowledge_hub.claims.assessment_graph import (
-    build_assessment_graph,
-    run_release_demo,
-)
+from knowledge_hub.claims.assessment_graph import build_assessment_graph
 from knowledge_hub.claims.assessment_nodes import route_claim
 from knowledge_hub.claims.estimates import calculate_estimate
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
@@ -11,17 +8,16 @@ from knowledge_hub.data.claims_data import get_claim, load_json
 
 
 def test_assessment_graph_pauses_and_resumes_with_override():
-    result = run_release_demo(
-        "CLM-1004",
-        {
-            "decision": "override",
-            "reviewer_id": "reviewer-test",
-            "reason": "Request closer vehicle inspection.",
-            "new_recommendation": "Proceed after inspection",
-        },
-        "test-run",
-    )
-    assert result["paused"] is True
+    graph = build_assessment_graph()
+    config = {"configurable": {"thread_id": "test-run"}}
+    paused = graph.invoke({"claim_id": "CLM-1004", "execution_id": "test-run"}, config)
+    assert paused["__interrupt__"]
+    result = graph.invoke(Command(resume={
+        "decision": "override",
+        "reviewer_id": "reviewer-test",
+        "reason": "Request closer vehicle inspection.",
+        "new_recommendation": "Proceed after inspection",
+    }), config)
     assert result["report"]["claim_id"] == "CLM-1004"
     assert result["report"]["coverage_result"] == "needs_review"
     assert result["report"]["policy_assessment"]["status"] == "not_configured"
@@ -36,7 +32,6 @@ def test_sqlite_checkpoint_can_resume_after_rebuilding_the_graph(tmp_path):
     import sqlite3
 
     from langgraph.checkpoint.sqlite import SqliteSaver
-    from langgraph.types import Command
 
     checkpoint_path = tmp_path / "assessment-checkpoints.sqlite"
     config = {"configurable": {"thread_id": "restartable-assessment"}}
@@ -63,18 +58,14 @@ def test_sqlite_checkpoint_can_resume_after_rebuilding_the_graph(tmp_path):
 
 
 def test_unknown_claim_stops_before_review():
-    result = run_release_demo(
-        "CLM-9999",
-        {
-            "decision": "approve",
-            "reviewer_id": "reviewer-test",
-            "reason": "This sample reason is longer than ten.",
-        },
-        "unknown-run",
+    graph = build_assessment_graph()
+    result = graph.invoke(
+        {"claim_id": "CLM-9999", "execution_id": "unknown-run"},
+        {"configurable": {"thread_id": "unknown-run"}},
     )
-    assert result["ok"] is False
-    assert result["paused"] is False
-    assert result["state"]["status"] == "failed"
+    assert not result.get("__interrupt__")
+    assert result["status"] == "failed"
+    assert "review_request" not in result
 
 
 def test_all_eight_synthetic_routes_match_dataset():
@@ -234,3 +225,61 @@ def test_parallel_assessment_repeats_without_model_or_network(monkeypatch):
         ]
         reports.append(state["report"])
     assert reports[0] == reports[1]
+
+
+def test_swagger_serves_its_own_assets_and_schema():
+    from fastapi.testclient import TestClient
+    from knowledge_hub.api import app
+
+    client = TestClient(app)
+    for path in ("/", "/swagger", "/docs"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.url.path == "/docs"
+        assert "/openapi.json" in response.text
+        for filename in ("swagger-ui-bundle.js", "swagger-ui.css"):
+            asset = "/static-offline-docs/" + filename
+            assert asset in response.text
+            assert client.get(asset).is_success
+    assert "/auth/login" in client.get("/openapi.json").json()["paths"]
+
+
+def test_reviewer_can_refresh_failed_comparison_without_altering_checkpoint(monkeypatch):
+    from fastapi.testclient import TestClient
+    from knowledge_hub.api import app, cases
+    from knowledge_hub.claims import assessment_nodes
+
+    monkeypatch.setattr(cases, "graph", build_assessment_graph())
+    monkeypatch.setattr(assessment_nodes, "policy_advisory", lambda *_: {"status": "unavailable"})
+    client = TestClient(app)
+
+    def headers(name):
+        login = client.post("/auth/login", json={"username": name, "password": name})
+        return {"Authorization": "Bearer " + login.json()["access_token"]}
+
+    path = "/claims/CLM-1004/preliminary-assessment"
+    original = client.post(path, headers=headers("officer"), json={}).json()
+    action = original["report"]["suggested_action"]
+    assert "inspection" in action and "whether a police report is required" in action
+    assert "Request more information" not in action
+    reviewer = headers("reviewer")
+    payload = {"pending_review_id": original["review_request"]["review_id"]}
+    monkeypatch.setattr(cases, "policy_advisory", lambda *_: {"status": "completed", "match": "conflict"})
+    result = client.post(path, headers=reviewer, json={**payload, "retry_policy_advisory": True}).json()
+    assert result["execution_id"] == original["execution_id"]
+    assert result["report"]["policy_assessment"]["status"] == "completed"
+    assert result["report"]["advisory_refreshed"]
+    assert result["report"]["recommendation"] == "review_policy_conflict"
+    assert "possible conflict" in result["report"]["suggested_action"]
+    assert "approve progression" not in result["report"]["suggested_action"]
+    assert result["review_request"] == original["review_request"]
+    assert client.post(path, headers=reviewer, json=payload).json()["report"] == original["report"]
+
+
+def test_missing_photos_lead_to_a_specific_request():
+    graph = build_assessment_graph()
+    result = graph.invoke(
+        {"claim_id": "CLM-1003", "execution_id": "missing-photo"},
+        {"configurable": {"thread_id": "missing-photo"}},
+    )
+    assert "close up damage photos" in result["report"]["suggested_action"]

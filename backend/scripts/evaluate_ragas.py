@@ -1,5 +1,3 @@
-"""Score saved grounded answers with RAGAS; evaluator calls require Google credentials."""
-
 import argparse
 import json
 import math
@@ -103,7 +101,6 @@ def score_samples(samples: list[dict]) -> list[dict]:
     metrics = [
         Faithfulness(llm=llm),
         FactualCorrectness(llm=llm),
-        # Gemini's configured flash-lite model supports one structured candidate per call.
         AnswerRelevancy(llm=llm, embeddings=embeddings, strictness=1),
         LLMContextRecall(llm=llm),
     ]
@@ -159,7 +156,8 @@ def summarize(scored: list[dict]) -> dict[str, float | None]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """Score generated answers with RAGAS and save the metrics."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument(
         "--input", type=Path,
         default=Path("data/evaluation/claims_hybrid_claims_reviewer_answers.json"),

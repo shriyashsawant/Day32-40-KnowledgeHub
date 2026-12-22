@@ -110,7 +110,7 @@ def test_indexed_search_filters_before_search_and_deduplicates_pages(monkeypatch
         "document_id": "POL-PRIVATE", "source_type": "policy", "access_level": "claims_reviewer"
     })
     store.similarity_search.return_value = [page, page, hidden]
-    monkeypatch.setattr(search.vector_store, "open_vector_store", lambda collection_name: store)
+    monkeypatch.setattr(search.vector_store, "open_vector_store", lambda: store)
 
     results = search.search_claim_documents("glass", "customer", top_k=3)
     store.get.assert_called_once_with(
@@ -140,7 +140,7 @@ def test_dense_mode_uses_only_chroma_similarity_with_role_acl(monkeypatch):
         page_content="Policy wording.",
         metadata={"document_id": "POL-001", "source_type": "policy", "access_level": "shared", "section": "1"},
     )]
-    monkeypatch.setattr(claims_rag.vector_store, "open_vector_store", lambda collection_name: store)
+    monkeypatch.setattr(claims_rag.vector_store, "open_vector_store", lambda: store)
 
     results = claims_rag.search_claim_documents("policy wording", "customer", retrieval_mode="dense")
 
