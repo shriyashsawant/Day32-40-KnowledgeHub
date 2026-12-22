@@ -4,39 +4,52 @@ KnowledgeHub uses synthetic claims for training. A basic username/password login
 
 ## 1. System at a glance
 
-### Business logic
+The [client presentation](KnowledgeHub_Client_Overview.pdf) covers the workflow on pages 2–3 and the two LangGraph workflows on pages 6 and 9. To explore the code, open [architecture.html](architecture.html) from a local checkout. Its five views share their diagram definitions with the presentation.
 
-```mermaid
-flowchart LR
-    Customer[Customer selects a linked demo policy and vehicle] --> Submit[Customer submits a request]
-    Submit --> Officer[Officer checks evidence]
-    Officer --> Ready{Evidence complete?}
-    Ready -->|No| Return[Officer requests missing items]
-    Return -->|Resubmit| Customer
-    Ready -->|Yes| Register[Officer registers the claim]
-    Register --> Report[System prepares the report]
-    Report --> Review[Reviewer chooses the next step]
-    Review --> History[Save decision and reason]
-```
-
-### Technical logic
+### Claim journey
 
 ```mermaid
 flowchart TD
-    UI[Streamlit interface] -->|Authenticated HTTP read/write| API[FastAPI]
-    API --> Assessment[LangGraph assessment]
-    API --> Chat[LangGraph chat with Gemini]
-    API --> Data[Python data services]
-    Assessment --> Data
-    Chat --> Data
-    Data --> DB[(SQLite)]
-    Assessment --> Local[Local PDF search and Python rules]
-    Local --> JSON
-    Tools[Chat tools]
-    Chat --> Tools
-    Tools --> JSON[Policy and rate JSON]
-    Tools --> Chroma[Chroma PDF search]
+    Submit["Customer submits a request"] --> Check{"Officer checks required evidence"}
+    Check -->|Missing items| Hold["Return with a note"]
+    Hold -->|Customer updates the same request| Submit
+    Check -->|Complete| Register["Register claim and save officer note"]
+    Register -->|Separate API call| Assess["Start assessment"]
+    Assess -->|Report ready| Review["Reviewer saves a decision and reason"]
+    Review -->|Approve or override| Outcome["Record outcome in claim history"]
+    Review -->|Request more information| Reply["Customer replies in the timeline"]
+    Reply --> Confirm["Officer confirms reassessment"]
+    Confirm -->|New execution on the same claim| Assess
 ```
+
+Registration survives an assessment failure. The officer can retry from **Claim records**. A customer reply adds context to the timeline. It does not update the evidence checklist or prove that an item has been supplied.
+
+### System architecture
+
+```mermaid
+flowchart TD
+    UI["Streamlit and shared HTTP client"] -->|Sign in| Auth["FastAPI login"]
+    Auth -->|JWT| UI
+    UI -->|Bearer token| API["FastAPI role and scope checks"]
+    API --> Records["Intake, dashboard and records"]
+    API -->|Start or resume| Assessment["Assessment graph"]
+    API --> Chat["Chat service and graph"]
+    Records -->|Submissions and claims| DB[(SQLite)]
+    Assessment -->|Claims, checkpoints and review ledger| DB
+    Chat -->|Sessions and messages| DB
+    Chat -->|Tool calls| Tools["Five Python tools"]
+    Tools -->|Results| Chat
+    Tools -->|Claims and policies| DB
+    Tools -->|Document search| Search["Role-filtered hybrid search"]
+    API -->|Knowledge search| Search
+    Search --> Chroma[(Chroma)]
+    Assessment --> Local["Local PDFs, rules and rates"]
+    Tools -->|Coverage and estimates| Local
+    Assessment -->|Optional wording comparison| Gemini["Gemini"]
+    Chat -->|Answer or select tools| Gemini
+```
+
+The diagram shows service dependencies. The [chat loop](#agenttool-loop) and [assessment flow](#node-by-node-flow) below show runtime transitions. Only the backend reads or writes application records. Chat and assessment use the same SQLite file and run as separate graphs.
 
 ## 2. Runtime components and source map
 
@@ -61,8 +74,8 @@ flowchart TD
 | `backend/src/knowledge_hub/retrieve/offline_pdf_search.py` | Local PDF search for evaluation and offline assessments |
 | `backend/src/knowledge_hub/claims/assessment_graph.py` | Graph construction and conditional routing |
 | `backend/src/knowledge_hub/claims/assessment_supervisor.py` | Conditional routing, validation, failure handling and retry selection |
-| `backend/src/knowledge_hub/claims/assessment_agents.py` | Independent policy, evidence and estimate specialists |
-| `backend/src/knowledge_hub/claims/assessment_nodes.py` | Claim checks, report creation, reviewer interrupt and decision recording |
+| `backend/src/knowledge_hub/claims/assessment_agents.py` | Three Python specialists and a separate policy comparison helper used by report preparation |
+| `backend/src/knowledge_hub/claims/assessment_nodes.py` | Claim loading, report and guidance, reviewer interrupt and decision recording |
 | `backend/src/knowledge_hub/data/claims_data.py` | Initialize and query SQLite claims and policies, load scenario data |
 | `backend/src/knowledge_hub/data/intake_rules.py` | Customer input validation and evidence requirements |
 | `backend/src/knowledge_hub/data/claim_intake.py` | SQLite persistence, ownership checks and officer registration |
@@ -125,12 +138,12 @@ The ingestion command in `backend/scripts/ingest_claims_pack.py` loads the PDFs 
 flowchart TD
     Manifest["data/.../metadata/document_metadata.json"]
     PDFs["Manifest-listed PDF originals"]
-    Loader["load_one_file()\nPDF pages + page metadata"]
-    Attach["Attach manifest metadata\nIDs, type, title, version, access"]
-    Split["recursive_chunks()\n700 chars / 100 overlap"]
+    Loader["load_one_file()<br/>PDF pages + page metadata"]
+    Attach["Attach manifest metadata<br/>IDs, type, title, version, access"]
+    Split["recursive_chunks()<br/>700 chars / 100 overlap"]
     Embed["Gemini embedding model"]
     Store[("Chroma: knowledgehub_claims")]
-    Verify["Reopen collection\nverification similarity search"]
+    Verify["Reopen collection<br/>verification similarity search"]
 
     Manifest --> PDFs --> Loader --> Attach --> Split --> Embed --> Store --> Verify
 ```
@@ -159,7 +172,7 @@ flowchart LR
     Dense --> Fusion["LangChain reciprocal rank fusion"]
     Keywords --> Fusion
     Fusion --> Limit["Top-k distinct pages"]
-    Limit --> Cite["Return text, document_id,\nsource_type, section"]
+    Limit --> Cite["Return text, document_id,<br/>source_type, section"]
 ```
 
 Chroma finds similar passages and BM25 finds matching words within the same permitted documents. LangChain combines both rankings by chunk ID using equal weights. The application keeps one citation per document and section. Offline evaluation uses a separate LangChain keyword retriever.
@@ -174,30 +187,23 @@ Streamlit calls `POST /auth/login` with a username and password, then sends the 
 
 Gemini selects tools using the question, previous messages and tool descriptions.
 
-### Agent state/context
+### Graph state and request context
 
-| Field | Meaning |
-|---|---|
-| `messages` | User, assistant, and tool messages; `add_messages` reducer appends updates |
-| `role` | `customer`, `claims_officer` or `claims_reviewer`; determines source-type filtering and customer-data scoping |
-| `customer_id` | Selected customer demo ID; used to scope customer claim/policy records |
-| `session_id` | Identifies SQLite conversation |
-| Tool calls/results | LangChain tool-call messages and corresponding `ToolMessage` entries in `messages` |
+`MessagesState` contains one field, `messages`. It holds the system prompt, conversation, new question and any model or tool messages. The `add_messages` reducer merges each update.
 
-The entire session is passed to Gemini on every turn. Long conversations can exceed the model context limit.
+The API checks the role and selected customer profile. Python uses these values to build the prompt and bind scoped tools before the graph runs. The session ID selects the SQLite history outside the graph. Each new turn loads the full saved conversation, which can eventually exceed the model context limit.
 
 ### Agent/tool loop
 
 ```mermaid
-flowchart TD
-    Question["Question + history"] --> Agent["LLM bound to tools"]
-    Agent -->|tool call| ToolNode["LangGraph ToolNode"]
-    ToolNode --> Data["JSON / SQLite / policy PDFs"]
-    Data -->|ToolMessage via add_messages| Agent
-    Agent -->|final answer| End((Response + citations))
+flowchart LR
+    START((START)) --> agent["Gemini agent"]
+    agent -->|Tool calls| tools["Python tools"]
+    tools -->|Tool messages| agent
+    agent -->|Final answer| END((END))
 ```
 
-The graph loops between one agent node and one `ToolNode`; it has no separate supervisor or nested worker agents. An all-claims request lists role-available synthetic claims; a customer “my claims” request is scoped to registered claims for the selected demo customer ID.
+One Gemini agent can answer directly or call tools repeatedly within the 16-step execution limit. The tools node returns results to the same agent. After the graph finishes, Python collects sources and stores the answer with the session. The API checks ownership before loading any prior messages.
 
 ### Bound tools and data scope
 
@@ -209,15 +215,15 @@ The model chooses among typed tools bound to the agent. Tool functions validate 
 | `lookup_claims` | SQLite claims; exact ID/damage type or role-visible list. Customer sees only own registered claims. | `{ok, claims}` |
 | `lookup_policy` | Exact policy record; customer policy lookup checks selected demo-customer ownership. | Policy record or safe no-match |
 | `check_claim_coverage` | Deterministic period/rule checks for an identified claim. | Claim plus coverage result |
-| `estimate_repair_cost` | Deterministic `calculate_estimate()` using the rate card; severity defaults to moderate. | Estimate or missing vehicle type |
+| `estimate_repair_cost` | Deterministic `calculate_estimate()` using the rate card; only a standalone estimate can default to moderate severity. | Estimate or missing vehicle type |
 
 Coverage checks are deterministic training rules, not final insurance decisions. Estimates are indicative only.
 
 ### Agent response and citations
 
-The agent receives the original question, conversation history, selected role, and tool results. It is instructed not to invent facts or citations. General coverage explanations are grounded in retrieved policy wording and distinguished from claim-specific decisions. Each tool call contributes evidence. The API deduplicates by file and record ID or document and page, preserving first-seen order. Tool provenance alone cannot prove that the generated answer is supported.
+The agent receives the original question, conversation history, selected role, and tool results. It is instructed not to invent facts or citations. General coverage explanations are grounded in retrieved policy wording and distinguished from claim-specific decisions. Each tool call contributes evidence. The chat service deduplicates by file and record ID or document and page, preserving first-seen order. Tool provenance alone cannot prove that the generated answer is supported.
 
-The API returns `session_id`, `answer`, `route`, and `sources`; Streamlit displays the answer and source list. User and assistant messages are saved locally under the session ID in the chat SQLite database.
+The API returns `session_id`, `answer`, `route`, and `sources`; Streamlit displays the answer and source list. User and assistant messages are saved locally under the session ID in the shared SQLite database.
 
 ## 7. Customer intake and officer registration
 
@@ -272,36 +278,46 @@ Only read-only checks run in background threads. A timeout stops waiting and dis
 
 ### Node-by-node flow
 
+These are the eight named nodes and all 15 directed edges in the [assessment graph](../backend/src/knowledge_hub/claims/assessment_graph.py). Dashed arrows identify the early exit and the three possible retry paths. The [Python supervisor](../backend/src/knowledge_hub/claims/assessment_supervisor.py) selects branches without a model call.
+
 ```mermaid
 flowchart TD
-    S((START)) --> Load["load_claim\nSQLite claims table"]
-    Load --> Found{"claim found?"}
-    Found -->|no| Stop((END: failed))
-    Found -->|yes| Dispatch[Select checks]
-    Dispatch --> Policy[Policy agent]
-    Dispatch --> Evidence[Evidence agent]
-    Dispatch --> Estimate[Estimate agent]
-    Policy --> Check{Validate results}
-    Evidence --> Check
-    Estimate --> Check
-    Check -->|Retry transient failures only| Dispatch
-    Check -->|All checks passed| Report[Prepare report]
-    Check -->|Inputs missing or check unavailable| Report
-    Report --> Pause[Human review]
-    Pause -->|resume with reviewer input| Decision["apply_human_decision\nvalidate + append audit decision"]
-    Decision --> Finish((END))
+    START((START)) --> load_claim["Load claim"]
+    load_claim -.->|Unknown claim| END((END))
+    load_claim --> policy_agent["Policy rules"]
+    load_claim --> evidence_agent["Evidence citations"]
+    load_claim --> estimate_agent["Repair estimate"]
+    policy_agent --> validate_results{"Validate results"}
+    evidence_agent --> validate_results
+    estimate_agent --> validate_results
+    validate_results -.->|Retry policy| policy_agent
+    validate_results -.->|Retry evidence| evidence_agent
+    validate_results -.->|Retry estimate| estimate_agent
+    validate_results -->|No retries left or needed| prepare_report["Prepare report with optional Gemini comparison"]
+    prepare_report -->|Save report and review request| await_human_review["Pause for human review"]
+    await_human_review -->|FastAPI resumes the saved thread| apply_human_decision["Record decision and audit history"]
+    apply_human_decision --> END
 ```
 
-1. `load_claim` looks up one claim; unknown IDs take a controlled failed path.
-2. `policy_agent` checks policy dates, type and exclusions.
-3. `evidence_agent` searches policy/SOP pages locally and returns citation IDs/page numbers. On a resumed review it reuses saved citations.
-4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
-5. `prepare_report` uses fixed routing rules to suggest a specific action and adds the coverage reason, optional Gemini wording check, evidence gaps, estimate and citations. The full report is saved with the review request. The recommendation is preliminary, not a decision.
-6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.
-7. FastAPI verifies the review ID matches that paused thread, validates branch-specific fields, and invokes `Command(resume=...)`.
-8. `apply_human_decision` records a decision and audit event. `approve`, `override`, and `request_more_information` map to statuses; none means settlement/payment authorization.
+1. **Load.** `load_claim` reads one record. An unknown ID ends the graph and the API returns 404.
+2. **Check in parallel.** `policy_agent` checks dates, type and exclusions. `evidence_agent` finds pages in the linked policy and local procedure PDFs. `estimate_agent` applies the rate card, severity multiplier and tax.
+3. **Validate and retry.** `validate_results` collects issues. Only eligible failed branches run again. For example, an estimate timeout retries the estimate while keeping successful policy and evidence results. Once no branch can retry, outstanding issues produce an incomplete report.
+4. **Prepare the report.** `prepare_report` calls `report_agent()`. After a successful policy check, it attempts a separate comparison with the linked policy pages. Python combines the results into a suggested action and saves the report with the review request.
+5. **Pause.** `await_human_review` calls `interrupt()`. LangGraph retains the state in SQLite under the execution ID. Opening a pending report normally reads this checkpoint without running the checks again.
+6. **Resume.** FastAPI validates the reviewer, decision fields and review ID against the paused thread. It invokes `Command(resume=...)` on that thread. Checkpoint storage and the API are outside the graph.
+7. **Record.** `apply_human_decision` records the decision, reviewer and reason in the ledger. All three decisions end this execution. A later reassessment starts a new one. Approval allows progression in the demo and never authorizes payment.
 
-During report preparation, `apply_review_guidance()` combines the checklist and coverage rules with a completed wording comparison. The prompt omits the Python coverage result. A conflict changes ordinary human review to `review_policy_conflict`. An unclear match changes it to `verify_policy_wording`. Both stay in the same reviewer queue. If information is missing, checks failed or coverage rules indicate an exclusion, the original action takes priority and the wording concern appears alongside it. A consistent or unavailable comparison leaves the recommendation unchanged.
+### How wording affects the suggested action
+
+The comparison prompt omits the Python coverage result. [apply_review_guidance()](../backend/src/knowledge_hub/claims/assessment_nodes.py) gives priority to an existing evidence request, incomplete checks and apparent exclusions. It appends any wording concern to the higher-priority action. For an ordinary review, the following rules apply.
+
+| Wording result | Recommendation | Reviewer action |
+|---|---|---|
+| `conflict` | `review_policy_conflict` | Resolve the discrepancy against the cited pages |
+| `unclear` | `verify_policy_wording` | Read the full wording and clarify unresolved facts |
+| `consistent`, unavailable or unconfigured | Keep the rule-based recommendation | Follow the original guidance |
+
+All outcomes stay in the same human queue. For example, a conditional `police_report_if_required` entry prompts the reviewer to confirm whether a report is required before asking for one.
 
 The cited pages identify the text supplied to Gemini. Retrieval can miss relevant wording, and the model can misinterpret a page. Reviewers verify the policy before deciding. The tests check how the workflow handles each match value. They do not measure the accuracy of the comparison.
 
@@ -355,12 +371,11 @@ Duplicate execution IDs and competing decisions can return 409. FastAPI maps val
 
 - The role comes from the JWT login. The customer ID remains a selectable demo value, so customer ownership is not production-grade identity verification.
 - Streamlit does not import SQLite data services. Read routes enforce role checks, while the customer profile is still a selectable demo value rather than a verified real identity.
-- The review history endpoint and reviewer surfaces are demo-wide; case-level authorization is not implemented.
+- Reviewers share the demo review queue. The API does not assign individual cases to specific reviewers.
 - The API should bind to localhost for this training workflow. Do not expose it publicly.
 - Only synthetic data belongs in this repository/runtime. Do not enter real names, contact details or claims.
 - Gemini outputs can be wrong. Deterministic policy/rate-card tools constrain calculations but do not determine real coverage or settlement.
 - SQLite files and Chroma are local stores, not a multi-user production persistence architecture. Backups, retention and concurrency controls need production design.
-- SQLite is suitable for this local demo; production multi-replica deployments need shared, production-grade stores.
 
 ## 12. Verification and source-linked tests
 

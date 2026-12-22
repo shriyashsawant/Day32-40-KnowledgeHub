@@ -2,418 +2,154 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KnowledgeHub · GitDiagram</title>
+<title>KnowledgeHub · Architecture explorer</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(115deg,#e2d5f9,#ede5ff,#dfd1f6);color:#251c3b;font:14px Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;padding:0 2% 15px}
-header,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:15px 0}
-header strong{font-size:22px;letter-spacing:-.7px;margin-right:auto}
-header strong span{color:#77628d;font-weight:400}
-button,select,header a{color:inherit;font:600 14px Arial;background:linear-gradient(white,#f2ebfb);border:1px solid #baa8d4;box-shadow:0 2px 3px #3615681c,inset 0 1px white;border-radius:9px;padding:10px 13px;cursor:pointer}
-button:hover,header a:hover{border-color:#7246be;background:#fff}
-a{text-decoration:none;color:inherit}
-main{position:relative;flex:1;overflow:auto;background:radial-gradient(ellipse at top,#f8f4ff,#efe7ff);border:1px solid #bfaad7;border-radius:21px;box-shadow:inset 0 2px 5px #3f156c14;cursor:grab;user-select:none}
-main:active{cursor:grabbing}#scene{position:relative;margin:auto}.plane{transform-origin:0 0}
-.pocket,.groupName,.cuts,.label,.tile{position:absolute}
-.toneBlue{--base:#d9e1fc;--ink:#4151ac;--line:#a1aee8}
-.toneAmber{--base:#f8e6d6;--ink:#8e4928;--line:#dba882}
-.toneMint{--base:#d3eee9;--ink:#17685e;--line:#87c2b6}
-.toneRose{--base:#f7dfec;--ink:#903967;--line:#d997bb}
-.toneIndigo{--base:#e5dffc;--ink:#5d439b;--line:#b2a0ed}
-.pocket{background:var(--base);border-radius:20px;box-shadow:inset 0 3px 5px #35215130,0 1px white}
-.groupName{top:12px;color:var(--ink);text-transform:uppercase;font:12px monospace;letter-spacing:1px}
-.cuts{inset:0;pointer-events:none}.inlay{stroke:#9480b0}.tip{fill:#9480b0}
-.label{text-align:center;white-space:nowrap;font:12px/16px monospace;color:#493853}
-.tile{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 11px;background:linear-gradient(#ffffff65,transparent),var(--base);border:1px solid var(--line);border-radius:11px;box-shadow:0 5px 8px #30214f35,0 2px 1px #483d7022,inset 0 -2px white,inset 0 1px white;color:#1f1b32}
-.tile b{font-size:14px;letter-spacing:-.35px;line-height:16px}
-.tile small{display:flex;align-items:center;gap:4px;font:12px monospace;color:var(--ink)}
-.tile.wrap svg{display:none}.tile svg{width:10px;opacity:0;flex:none}
-.round{border-radius:50%;text-align:center}
-.plane.tracing :is(.tile,.label,.inlay,.tip):not(.on-path){opacity:.32}
-.inlay.on-path{stroke:#7624db;stroke-width:3.6}
-.tip.on-path{fill:#7624db}
-.label.on-path{color:#561795;font-weight:bold}
-.tile.on-path{outline:2px solid #9754e8;box-shadow:0 3px 10px #8034e445}
-.tile.origin{outline:3px solid #5811ac;background:#7324c8;color:white;z-index:1}
-.tile.origin small{color:white}
-.round{cursor:crosshair}
-.tile:hover svg,.tile:focus svg{opacity:1}
-footer{padding:10px 0 0;color:#56476b}footer a{font-weight:bold}footer a:hover{text-decoration:underline}
-.push{margin-left:auto}dialog{max-width:90%;border:1px solid #937ab6;border-radius:14px}dialog::backdrop{background:#25164177}pre{overflow:auto;max-height:55vh;padding:16px;background:#f5f0ff}
-@media(max-width:800px){header,footer{gap:5px;padding:7px 0}header strong{width:100%;font-size:18px}button,select,header a{font-size:12px;padding:7px}.help{display:none}}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f1;color:#102f3d;font:16px/1.45 system-ui,sans-serif}
+header{background:#102f3d;color:white}
+.wrap{width:min(96%,1420px);margin:auto;padding:0 2%}
+header .wrap,.tools,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header .wrap{padding-block:17px}
+strong{font-size:21px;letter-spacing:-.5px}
+header span{color:#9ce6cd}
+a{color:#006e66;text-underline-offset:4px}
+header a{color:white;margin-left:auto}
+nav{padding-block:18px;border-bottom:1px solid #c8d8d4}
+button,nav a{font:600 14px/1.3 system-ui;color:inherit;border:1px solid #c8d8d4;border-radius:7px;background:white;cursor:pointer;padding:8px 13px;text-decoration:none}
+nav a[aria-current]{color:white;background:#006e66;border-color:#006e66}
+button:hover,nav a:hover{border-color:#006e66}
+h1{font:normal clamp(26px,3.2vw,42px)/1.1 Georgia,serif;margin:20px 0 6px}
+p{margin:0 0 16px;color:#435f69}
+.tools{margin-bottom:10px;font-size:14px}
+.tools button:first-of-type{margin-left:auto}
+output{min-width:44px;text-align:center}
+#canvas{overflow:auto;background:white;border:1px solid #c8d8d4;border-radius:12px;cursor:grab;max-height:68vh}
+#canvas:active{cursor:grabbing}
+svg{display:block;margin:auto;user-select:none;padding-block:8px}
+svg a{cursor:pointer;text-decoration:none}
+svg a:hover rect,svg a:focus rect{stroke:#ad541b;stroke-width:3}
+.dim{opacity:.24}
+#related{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:14px}
+footer{padding:12px 0 24px;color:#435f69;font-size:14px}
+footer a{margin-left:auto}
+dialog{max-width:94vw;border:1px solid #c8d8d4;border-radius:10px;color:#102f3d}
+dialog::backdrop{background:#102f3d77}
+pre{overflow:auto;max-height:65vh;padding:16px;background:#f7f7f1}
+@media(max-width:700px){nav{gap:5px;padding-block:10px}button,nav a{font-size:13px;padding:7px}.tools{gap:6px}header span{display:none}footer a{margin:0}}
 </style>
-<header><strong><span>shriyashsawant / </span>Day32-40-KnowledgeHub</strong>
-<a href="https://gitdiagram.com/shriyashsawant/Day32-40-KnowledgeHub" target="_blank" rel="noopener">Live GitDiagram ↗</a>
-<select id="groups" aria-label="Jump to a group"><option value="">Jump to group</option></select>
-<button id="minus" aria-label="Zoom out">−</button><output id="level"></output><button id="plus" aria-label="Zoom in">+</button>
-<button id="fit">Fit</button><button id="reset">100%</button>
-</header>
-<main tabindex="0" aria-label="Interactive KnowledgeHub architecture"><div id="scene">
-<div class="plane" data-reading="true" data-flat="false" style="width: 1245.7px; height: 2556.96px; --carve-text: 1.12; position: absolute; left: 8.4px; top: 8.4px;"><div class="pocket toneIndigo" data-pocket="group_state" style="left: 143.204px; top: 2409.6px; width: 480.956px; height: 131.36px;"><span class="groupName" style="left: 16px;">Configuration and records</span></div><div class="pocket toneRose" data-pocket="group_index" style="left: 467.36px; top: 1997.52px; width: 762.344px; height: 305.44px;"><span class="groupName" style="left: 16px;">Document indexing</span></div><div class="pocket toneMint" data-pocket="group_chat" style="left: 777.752px; top: 1338.32px; width: 404.088px; height: 568.56px;"><span class="groupName" style="left: 16px;">Chat and retrieval</span></div><div class="pocket toneAmber" data-pocket="group_claims" style="left: 152.64px; top: 726.472px; width: 503.6px; height: 528.008px;"><span class="groupName" style="left: 98px;">Claims workflow</span></div><div class="pocket toneBlue" data-pocket="group_ui" style="left: 9.6px; top: 212px; width: 668.88px; height: 422px;"><span class="groupName" style="left: 16px;">Role-based workspace</span></div><svg class="cuts" width="1245.704375" height="2556.96" aria-hidden="true"><g>
-<path d="M288.1,113.4L288.1,141.9M288.1,165.6L288.1,169.2Q288.1,178.2 297.1,178.2L319.1,178.2Q328.1,178.2 328.1,187.2L328.1,239.1" class="inlay" data-route="customer streamlit" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M400.9,113.4L400.9,117.9M400.9,141.6L400.9,169.2Q400.9,178.2 391.9,178.2L369.9,178.2Q360.9,178.2 360.9,187.2L360.9,239.1" class="inlay" data-route="officer streamlit" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M515.6,111.3L515.6,141.9M515.6,165.6L515.6,185.2Q515.6,194.2 506.6,194.2L402.7,194.2Q393.7,194.2 393.7,203.2L393.7,239.1" class="inlay" data-route="reviewer streamlit" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M347.8,305.0L347.8,329.6Q347.8,338.6 338.8,338.6L294.3,338.6Q285.3,338.6 285.3,347.6L285.3,359.2M285.3,382.9L285.3,413.2" class="inlay" data-route="streamlit intake_ui" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M321.5,305.0L321.5,320.0Q321.5,329.0 312.5,329.0L110.0,329.0Q101.0,329.0 101.0,338.0L101.0,359.2M101.0,382.9L101.0,413.2" class="inlay" data-route="streamlit dashboard_ui" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M400.2,305.0L400.2,320.0Q400.2,329.0 409.2,329.0L426.0,329.0M540.4,329.0L557.2,329.0Q566.2,329.0 566.2,338.0L566.2,413.2" class="inlay" data-route="streamlit review_ui" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M306.4,479.1L306.4,520Q306.4,529 315.4,529L497,529Q506,529 506,538L506,559" class="inlay" data-route="intake_ui http_client" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M493,820L305,820" class="inlay" data-route="api claim_data" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M101,479.1L101,520Q101,529 110,529L422,529Q431,529 431,538L431,589L439,589" class="inlay" data-route="dashboard_ui http_client" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M587.3,479.1L587.3,494.9M587.3,518.5L587.3,530.1Q587.3,539.1 578.3,539.1L541.9,539.1Q533.0,539.1 533.0,548.0L533.0,548.8" class="inlay" data-route="review_ui http_client" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M511.9,614.8L511.9,649.0Q511.9,658.0 520.9,658.0L542.3,658.0Q551.3,658.0 551.3,667.0L551.3,670.6M551.3,694.2L551.3,699.9Q551.3,706.8 558.2,706.8L558.2,706.8Q565.0,706.8 565.0,713.7L565.0,768.4" class="inlay" data-route="http_client api" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M533.4,834.4L533.4,855.0Q533.4,864.0 524.4,864.0L429.8,864.0Q420.8,864.0 420.8,873.0L420.8,894.2M420.8,917.8L420.8,919.3" class="inlay" data-route="api case_routes" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M493,801L469,801" class="inlay" data-route="api intake_rules" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M441.9,985.3L441.9,1029.9" class="inlay" data-route="case_routes assessment" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M399.7,985.3L399.7,1000.3Q399.7,1009.3 390.7,1009.3L202.5,1009.3Q193.5,1009.3 193.5,1018.3L193.5,1262.7Q193.5,1271.7 184.5,1271.7L176.9,1271.7Q167.9,1271.7 167.9,1280.7L167.9,1943.5M167.9,1967.1L167.9,2366.8Q167.9,2375.8 176.9,2375.8L225.1,2375.8Q234.1,2375.8 234.1,2384.8L234.1,2417.3" class="inlay" data-route="case_routes review_ledger" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M464.7,1106.9L464.7,1121.9Q464.7,1130.9 473.7,1130.9L481.2,1130.9Q490.2,1130.9 490.2,1139.9L490.2,1151.5" class="inlay" data-route="assessment specialists" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M419.0,1106.9L419.0,1121.9Q419.0,1130.9 410.0,1130.9L290.7,1130.9Q281.7,1130.9 281.7,1139.9L281.7,1151.5" class="inlay" data-route="assessment report_nodes" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M544.9,111.3L544.9,120.4Q544.9,129.4 553.9,129.4L613.8,129.4Q622.8,129.4 622.8,138.4L622.8,166.3M608.4,190.0L608.4,413.2" class="inlay" data-route="reviewer review_ui" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M374.0,305.0L374.0,329.6Q374.0,338.6 383.0,338.6L427.5,338.6L428.7,338.7M434.2,340.8L434.3,340.9L435.2,342.1L435.9,343.7L436.4,345.5L436.5,347.6L436.5,441.5M436.5,465.1L436.5,530.1Q436.5,539.1 445.5,539.1L481.9,539.1Q490.8,539.1 490.8,548.0L490.8,548.8" class="inlay" data-route="streamlit http_client" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M596.7,834.4L596.7,855.0Q596.7,864.0 605.7,864.0L613.2,864.0Q622.2,864.0 622.2,873.0L622.2,1262.7Q622.2,1271.7 631.2,1271.7L1059.2,1271.7Q1068.2,1271.7 1068.2,1280.7L1068.2,1284.3M1068.2,1307.9L1068.2,1365.4" class="inlay" data-route="api chat_agent" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1068.2,1431.4L1068.2,1447.1M1068.2,1470.8L1068.2,1472.3" class="inlay" data-route="chat_agent chat_graph" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1068.2,1538.2L1068.2,1554.0M1068.2,1577.7L1068.2,1579.2" class="inlay" data-route="chat_graph chat_tools" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1068.2,1645.1L1068.2,1660.9M1068.2,1684.5L1068.2,1686.0" class="inlay" data-route="chat_tools claims_rag" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1068.2,1752.0L1068.2,1775.1Q1068.2,1776.0 1069.2,1776.0L1069.2,1776.0Q1070.1,1776.0 1070.1,1776.9L1070.1,1796.6M1070.1,1820.2L1070.1,1821.7" class="inlay" data-route="claims_rag metadata" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1025.4,1752.0L1025.4,1767.0Q1025.4,1776.0 1016.4,1776.0L882.4,1776.0Q873.4,1776.0 873.4,1785.0L873.4,1796.6M873.4,1820.2L873.4,1821.7" class="inlay" data-route="claims_rag hybrid" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M1111.1,1752.0L1111.1,1767.0Q1111.1,1776.0 1120.1,1776.0L1143.9,1776.0Q1152.9,1776.0 1152.9,1785.0L1152.9,1943.5M1152.9,1967.1L1152.9,2198.5" class="inlay" data-route="claims_rag vector_store" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M565.0,834.4L565.0,864.6Q565.0,873.6 574.0,873.6L581.5,873.6Q590.5,873.6 590.5,882.6L590.5,1262.7Q590.5,1271.7 581.5,1271.7L424.8,1271.7Q415.8,1271.7 415.8,1280.7L415.8,1943.5M415.8,1967.1L415.8,2366.8Q415.8,2375.8 406.8,2375.8L376.0,2375.8Q367.0,2375.8 367.0,2384.8L367.0,2417.3" class="inlay" data-route="api chat_history" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M739.0,2090.6L739.0,2115.2Q739.0,2124.2 730.0,2124.2L571.8,2124.2Q562.8,2124.2 562.8,2133.2L562.8,2144.7M562.8,2168.4L562.8,2198.7" class="inlay" data-route="ingest_claims_pack loaders" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M781.4,2090.6L781.4,2115.2Q781.4,2124.2 790.4,2124.2L908.1,2124.2M960.3,2126.4L960.4,2126.4L961.3,2127.7L962.0,2129.3L962.5,2131.1L962.6,2133.2L962.6,2144.7M962.6,2168.4L962.6,2198.7" class="inlay" data-route="ingest_claims_pack chunking" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M760.2,2090.6L760.2,2144.7M760.2,2168.4L760.2,2198.5" class="inlay" data-route="ingest_claims_pack embeddings" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M802.5,2090.6L802.5,2105.6Q802.5,2114.6 811.5,2114.6L905.5,2114.6M1012.5,2114.6L1106.5,2114.6Q1115.5,2114.6 1115.5,2123.6L1115.5,2185.4Q1115.5,2189.0 1119.0,2189.0L1119.0,2189.0Q1122.6,2189.0 1122.6,2192.6L1122.6,2198.5" class="inlay" data-route="ingest_claims_pack vector_store" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M760.2,2264.5L760.2,2318.0Q760.2,2327.0 751.2,2327.0L718.4,2327.0Q709.4,2327.0 709.4,2336.0L709.4,2339.5M709.4,2363.2L709.4,2382.8Q709.4,2391.8 700.4,2391.8L563.1,2391.8Q554.1,2391.8 554.1,2400.8L554.1,2440.0" class="inlay" data-route="embeddings settings" fill="none" stroke-width="2.2" stroke-linecap="round"></path>
-<path d="M717.9,2090.6L717.9,2105.6Q717.9,2114.6 708.9,2114.6L485.2,2114.6Q476.2,2114.6 476.2,2123.6L476.2,2318.0Q476.2,2327.0 485.2,2327.0L543.6,2327.0Q552.6,2327.0 552.6,2336.0L552.6,2339.5M552.6,2363.2L552.6,2366.8Q552.6,2375.8 543.6,2375.8L520.8,2375.8Q511.8,2375.8 511.8,2384.8L511.8,2440.0" class="inlay" data-route="ingest_claims_pack settings" fill="none" stroke-width="2.2" stroke-linecap="round"></path></g><g>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="customer streamlit" transform="translate(328.1 247.1) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="officer streamlit" transform="translate(360.9 247.1) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="reviewer streamlit" transform="translate(393.7 247.1) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="streamlit intake_ui" transform="translate(285.3 421.2) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="streamlit dashboard_ui" transform="translate(101.0 421.2) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="streamlit review_ui" transform="translate(566.2 421.2) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="intake_ui http_client" transform="translate(506 553) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="api claim_data" transform="translate(305 820) rotate(270.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="dashboard_ui http_client" transform="translate(439 589)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="review_ui http_client" transform="translate(533.0 556.8) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="http_client api" transform="translate(565.0 776.4) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="api case_routes" transform="translate(420.8 927.3) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="api intake_rules" transform="translate(469 801) rotate(270.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="case_routes assessment" transform="translate(441.9 1056.0) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="case_routes review_ledger" transform="translate(234.1 2448.0) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="assessment specialists" transform="translate(490.2 1177.6) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="assessment report_nodes" transform="translate(281.7 1177.6) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="reviewer review_ui" transform="translate(608.4 421.2) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="streamlit http_client" transform="translate(490.8 556.8) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="api chat_agent" transform="translate(1068.2 1373.4) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="chat_agent chat_graph" transform="translate(1068.2 1480.3) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="chat_graph chat_tools" transform="translate(1068.2 1587.2) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="chat_tools claims_rag" transform="translate(1068.2 1694.0) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="claims_rag metadata" transform="translate(1070.1 1829.7) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="claims_rag hybrid" transform="translate(873.4 1829.7) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="claims_rag vector_store" transform="translate(1152.9 2206.5) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="api chat_history" transform="translate(367.0 2448.0) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="ingest_claims_pack loaders" transform="translate(562.8 2206.7) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="ingest_claims_pack chunking" transform="translate(962.6 2206.7) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="ingest_claims_pack embeddings" transform="translate(760.2 2206.5) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="ingest_claims_pack vector_store" transform="translate(1122.6 2206.5) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="embeddings settings" transform="translate(554.1 2448.0) rotate(90.0)"></path>
-<path d="M0,0 L-8.5,-4.8 L-8.5,4.8 Z" class="tip" data-route="ingest_claims_pack settings" transform="translate(511.8 2448.0) rotate(90.0)"></path></g></svg>
-<span data-route="customer streamlit" class="label" style="left: 230.313px; top: 144.24px; width: 115.133px;">uses workspace</span>
-<span data-route="reviewer streamlit" class="label" style="left: 457.833px; top: 144.24px; width: 115.133px;">uses workspace</span>
-<span data-route="streamlit intake_ui" class="label toneBlue" data-surface="pocket" style="left: 231.018px; top: 361.52px; width: 107.805px;">routes intake</span>
-<span data-route="streamlit dashboard_ui" class="label toneBlue" data-surface="pocket" style="left: 39.7294px; top: 361.52px; width: 122.461px;">routes overview</span>
-<span data-route="intake_ui http_client" class="label" style="left: 335px; top: 510px; width: 133.93px;">reads and submits</span>
-<span data-route="api claim_data" class="label" style="left: 350px; top: 790px; width: 107.805px;">reads claims</span>
-<span data-route="dashboard_ui http_client" class="label" style="left: 200px; top: 510px; width: 100.461px;">reads records</span>
-<span data-route="review_ui http_client" class="label toneBlue" data-surface="pocket" style="left: 525.809px; top: 497.2px; width: 122.461px;">reads / decides</span>
-<span data-route="http_client api" class="label" style="left: 493.433px; top: 672.88px; width: 115.133px;">sends requests</span>
-<span data-route="api case_routes" class="label toneAmber" data-surface="pocket" style="left: 366.697px; top: 896.48px; width: 107.805px;">routes claims</span>
-<span data-route="case_routes assessment" class="label toneAmber" data-surface="pocket" style="left: 373.321px; top: 1032.16px; width: 137.118px;">starts assessment</span>
-<span data-route="case_routes review_ledger" class="label" style="left: 110.113px; top: 1945.76px; width: 115.133px;">records review</span>
-<span data-route="assessment specialists" class="label toneAmber" data-surface="pocket" style="left: 398px; top: 1153.76px; width: 185px;">Optional policy-text check</span>
-<span data-route="assessment report_nodes" class="label toneAmber" data-surface="pocket" style="left: 227.498px; top: 1153.76px; width: 107.805px;">builds report</span>
-<span data-route="reviewer review_ui" class="label" style="left: 550.833px; top: 168.64px; width: 115.133px;">decides review</span>
-<span data-route="streamlit http_client" class="label toneBlue" data-surface="pocket" style="left: 384.019px; top: 443.76px; width: 104.602px;">chat via page</span>
-<span data-route="api chat_agent" class="label" style="left: 1017.89px; top: 1286.56px; width: 100.461px;">handles chat</span>
-<span data-route="chat_agent chat_graph" class="label toneMint" data-surface="pocket" style="left: 1025.22px; top: 1449.44px; width: 85.805px;">runs graph</span>
-<span data-route="chat_graph chat_tools" class="label toneMint" data-surface="pocket" style="left: 1003.23px; top: 1556.32px; width: 129.789px;">dispatches tools</span>
-<span data-route="chat_tools claims_rag" class="label toneMint" data-surface="pocket" style="left: 995.729px; top: 1663.2px; width: 144.461px;">searches documents</span>
-<span data-route="claims_rag metadata" class="label toneMint" data-surface="pocket" style="left: 1008.73px; top: 1798.88px; width: 122.461px;">filters sources</span>
-<span data-route="claims_rag hybrid" class="label toneMint" data-surface="pocket" style="left: 815.793px; top: 1798.88px; width: 115.133px;">ranks passages</span>
-<span data-route="claims_rag vector_store" class="label" style="left: 1098.98px; top: 1945.76px; width: 107.805px;">queries index</span>
-<span data-route="api chat_history" class="label" style="left: 358.033px; top: 1945.76px; width: 115.133px;">persists turns</span>
-<span data-route="ingest_claims_pack loaders" class="label toneRose" data-surface="pocket" style="left: 516.113px; top: 2147.04px; width: 93.1331px;">loads PDFs</span>
-<span data-route="ingest_claims_pack chunking" class="label toneRose" data-surface="pocket" style="left: 897.505px; top: 2147.04px; width: 129.789px;">splits documents</span>
-<span data-route="ingest_claims_pack embeddings" class="label toneRose" data-surface="pocket" style="left: 698.769px; top: 2147.04px; width: 122.461px;">creates vectors</span>
-<span data-route="embeddings settings" class="label" style="left: 635.027px; top: 2341.84px; width: 148.586px;">reads model setting</span>
-<span data-route="ingest_claims_pack settings" class="label" style="left: 474.395px; top: 2341.84px; width: 155.93px;">reads index settings</span>
-<span data-route="officer streamlit" class="label" style="left: 343.333px; top: 120.24px; width: 115.133px;">uses workspace</span>
-<span data-route="streamlit review_ui" class="label toneBlue" data-surface="pocket" style="left: 429.298px; top: 319.48px; width: 107.805px;">routes review</span>
-<span data-route="ingest_claims_pack vector_store" class="label toneRose" data-surface="pocket" style="left: 908.769px; top: 2105.08px; width: 100.461px;">writes index</span>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/app.py" target="_blank" rel="noopener noreferrer" data-node="streamlit" class="tile toneBlue" data-depth="1" data-shape="rect" data-tone="toneBlue" aria-label="Workspace router, open app.py on GitHub" style="left: 286.64px; top: 250.08px; width: 148.4px; height: 58.24px;"><b>Workspace router</b><small><span>app.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/intake.py" target="_blank" rel="noopener noreferrer" data-node="intake_ui" class="tile toneBlue" data-depth="2" data-shape="rect" data-tone="toneBlue" aria-label="Intake screens, open intake.py on GitHub" style="left: 213.28px; top: 424.16px; width: 144px; height: 58.24px;"><b>Intake screens</b><small><span>intake.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/dashboard.py" target="_blank" rel="noopener noreferrer" data-node="dashboard_ui" class="tile toneBlue" data-depth="2" data-shape="rect" data-tone="toneBlue" aria-label="Role dashboards, open dashboard.py on GitHub" style="left: 28.8px; top: 424.16px; width: 144.48px; height: 58.24px;"><b>Role dashboards</b><small><span>dashboard.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/review.py" target="_blank" rel="noopener noreferrer" data-node="review_ui" class="tile toneBlue" data-depth="1" data-shape="rect" data-tone="toneBlue" aria-label="Review screen, open review.py on GitHub" style="left: 515.28px; top: 424.16px; width: 144px; height: 58.24px;"><b>Review screen</b><small><span>review.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/client.py" target="_blank" rel="noopener noreferrer" data-node="http_client" class="tile toneBlue" data-depth="2" data-shape="rect" data-tone="toneBlue" aria-label="API client, open client.py on GitHub" style="left: 439.92px; top: 559.84px; width: 144px; height: 58.24px;"><b>API client</b><small><span>client.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/api/api.py" target="_blank" rel="noopener noreferrer" data-node="api" class="tile toneAmber" data-depth="3" data-shape="rect" data-tone="toneAmber" aria-label="FastAPI routes, open api.py on GitHub" style="left: 493.04px; top: 779.44px; width: 144px; height: 58.24px;"><b>FastAPI routes</b><small><span>api.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/api/cases.py" target="_blank" rel="noopener noreferrer" data-node="case_routes" class="tile toneAmber" data-depth="4" data-shape="rect" data-tone="toneAmber" aria-label="Claim routes, open cases.py on GitHub" style="left: 348.8px; top: 930.32px; width: 144px; height: 58.24px;"><b>Claim routes</b><small><span>cases.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claim_intake.py" target="_blank" rel="noopener noreferrer" data-node="intake_rules" class="tile toneAmber wrap" data-depth="3" data-shape="database" data-tone="toneAmber" aria-label="Demo customer policy and vehicle mappings plus intake, open claim_intake.py on GitHub" style="left: 329.496px; top: 764.552px; width: 139.089px; height: 73.696px;"><b>Assets + intake</b><small><span>claim_intake.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claims_data.py" target="_blank" rel="noopener noreferrer" data-node="claim_data" class="tile toneAmber wrap" data-depth="3" data-shape="database" data-tone="toneAmber" aria-label="Claim and policy data, open claims_data.py on GitHub" style="left: 171.84px; top: 766.112px; width: 133.2px; height: 73.696px;"><b>Claim and policy data</b><small><span>claims_data.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_graph.py" target="_blank" rel="noopener noreferrer" data-node="assessment" class="tile toneAmber" data-depth="5" data-shape="rect" data-tone="toneAmber" aria-label="Assessment graph, open assessment_graph.py on GitHub" style="left: 350.992px; top: 1058.96px; width: 181.857px; height: 58.24px;"><b>Assessment graph</b><small><span>assessment_graph.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_agents.py" target="_blank" rel="noopener noreferrer" data-node="specialists" class="tile toneAmber" data-depth="6" data-shape="rect" data-tone="toneAmber" aria-label="Assessment specialists, open assessment_agents.py on GitHub" style="left: 395.608px; top: 1180.56px; width: 189.185px; height: 58.24px;"><b>Assessment specialists</b><small><span>assessment_agents.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_nodes.py" target="_blank" rel="noopener noreferrer" data-node="report_nodes" class="tile toneAmber" data-depth="6" data-shape="rect" data-tone="toneAmber" aria-label="Assessment report, open assessment_nodes.py on GitHub" style="left: 190.752px; top: 1180.56px; width: 181.857px; height: 58.24px;"><b>Assessment report</b><small><span>assessment_nodes.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_agent.py" target="_blank" rel="noopener noreferrer" data-node="chat_agent" class="tile toneMint" data-depth="4" data-shape="rect" data-tone="toneMint" aria-label="Chat agent, open chat_agent.py on GitHub" style="left: 996.24px; top: 1376.4px; width: 144px; height: 58.24px;"><b>Chat agent</b><small><span>chat_agent.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_graph.py" target="_blank" rel="noopener noreferrer" data-node="chat_graph" class="tile toneMint" data-depth="5" data-shape="rect" data-tone="toneMint" aria-label="Chat graph, open chat_graph.py on GitHub" style="left: 996.24px; top: 1483.28px; width: 144px; height: 58.24px;"><b>Chat graph</b><small><span>chat_graph.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_tools.py" target="_blank" rel="noopener noreferrer" data-node="chat_tools" class="tile toneMint" data-depth="6" data-shape="rect" data-tone="toneMint" aria-label="Chat tools, open chat_tools.py on GitHub" style="left: 996.24px; top: 1590.16px; width: 144px; height: 58.24px;"><b>Chat tools</b><small><span>chat_tools.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/claims_rag.py" target="_blank" rel="noopener noreferrer" data-node="claims_rag" class="tile toneMint" data-depth="7" data-shape="rect" data-tone="toneMint" aria-label="Claims document search, open claims_rag.py on GitHub" style="left: 973.76px; top: 1697.04px; width: 188.88px; height: 58.24px;"><b>Claims document search</b><small><span>claims_rag.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/hybrid_search.py" target="_blank" rel="noopener noreferrer" data-node="hybrid" class="tile toneMint" data-depth="8" data-shape="rect" data-tone="toneMint" aria-label="Hybrid ranking, open hybrid_search.py on GitHub" style="left: 793.432px; top: 1832.72px; width: 159.857px; height: 58.24px;"><b>Hybrid ranking</b><small><span>hybrid_search.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/metadata.py" target="_blank" rel="noopener noreferrer" data-node="metadata" class="tile toneMint" data-depth="8" data-shape="rect" data-tone="toneMint" aria-label="Search permissions, open metadata.py on GitHub" style="left: 989.76px; top: 1832.72px; width: 160.64px; height: 58.24px;"><b>Search permissions</b><small><span>metadata.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/scripts/ingest_claims_pack.py" target="_blank" rel="noopener noreferrer" data-node="ingest_claims_pack" class="tile toneRose" data-depth="9" data-shape="rect" data-tone="toneRose" aria-label="Claims indexing, open ingest_claims_pack.py on GitHub" style="left: 665.2px; top: 2035.6px; width: 190px; height: 58.24px;"><b>Claims indexing</b><small><span>ingest_claims_pack.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/loaders.py" target="_blank" rel="noopener noreferrer" data-node="loaders" class="tile toneRose" data-depth="9" data-shape="rect" data-tone="toneRose" aria-label="PDF loader, open loaders.py on GitHub" style="left: 486.56px; top: 2209.68px; width: 152.48px; height: 58.24px;"><b>PDF loader</b><small><span>loaders.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/chunking.py" target="_blank" rel="noopener noreferrer" data-node="chunking" class="tile toneRose" data-depth="9" data-shape="rect" data-tone="toneRose" aria-label="Document chunking, open chunking.py on GitHub" style="left: 881.44px; top: 2209.68px; width: 162.32px; height: 58.24px;"><b>Document chunking</b><small><span>chunking.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/embeddings.py" target="_blank" rel="noopener noreferrer" data-node="embeddings" class="tile toneRose" data-depth="9" data-shape="rect" data-tone="toneRose" aria-label="Gemini embeddings, open embeddings.py on GitHub" style="left: 678.96px; top: 2209.5px; width: 162.4px; height: 58.24px;"><b>Gemini embeddings</b><small><span>embeddings.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/vector_store.py" target="_blank" rel="noopener noreferrer" data-node="vector_store" class="tile toneRose" data-depth="8" data-shape="database" data-tone="toneRose" aria-label="Chroma index, open vector_store.py on GitHub" style="left: 1061.5px; top: 2209.5px; width: 152.529px; height: 70.8px;"><b>Chroma index</b><small><span>vector_store.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/reviews.py" target="_blank" rel="noopener noreferrer" data-node="review_ledger" class="tile toneIndigo" data-depth="3" data-shape="database" data-tone="toneIndigo" aria-label="Review ledger, open reviews.py on GitHub" style="left: 158.884px; top: 2450.96px; width: 120.151px; height: 70.8px;"><b>Review ledger</b><small><span>reviews.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/config/settings.py" target="_blank" rel="noopener noreferrer" data-node="settings" class="tile toneIndigo" data-depth="9" data-shape="rect" data-tone="toneIndigo" aria-label="Runtime settings, open settings.py on GitHub" style="left: 460.96px; top: 2451px; width: 144px; height: 58.24px;"><b>Runtime settings</b><small><span>settings.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a>
-<a href="https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/chat_history.py" target="_blank" rel="noopener noreferrer" data-node="chat_history" class="tile toneIndigo wrap" data-depth="4" data-shape="database" data-tone="toneIndigo" aria-label="Chat history, open chat_history.py on GitHub" style="left: 298.036px; top: 2451px; width: 137.849px; height: 73.696px;"><b>Chat history</b><small><span>chat_history.py</span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-<path d="M3 7l4-4M3.5 3H7v3.5"></path></svg></small></a><div tabindex="0" data-node="customer" class="tile toneIndigo round" data-depth="0" data-shape="circle" data-tone="toneIndigo" style="left: 245.52px; top: 35.52px; width: 85.12px; height: 85.12px;"><b>Customer</b></div><div tabindex="0" data-node="officer" class="tile toneIndigo round" data-depth="0" data-shape="circle" data-tone="toneIndigo" style="left: 355.36px; top: 22.4px; width: 91.04px; height: 91.04px;"><b>Claims officer</b></div><div tabindex="0" data-node="reviewer" class="tile toneBlue round" data-depth="0" data-shape="circle" data-tone="toneBlue" style="left: 478.32px; top: 9.6px; width: 103.76px; height: 103.76px;"><b>Claims reviewer</b></div></div>
-</div></main>
-<footer><span class="help">Hover to trace a path · Drag to move · Ctrl + scroll to zoom</span>
+<header><div class="wrap"><strong>KnowledgeHub</strong><span> / Architecture explorer</span><a href="KnowledgeHub_Client_Overview.pdf">Client overview ↗</a></div></header>
+<main class="wrap">
+<nav aria-label="Diagram views"></nav>
+<h1></h1><p id="description"></p>
+<div class="tools">
 <label><input type="checkbox" id="local"> Local files</label>
-<a class="push" href="KnowledgeHub_Client_Overview.pdf#page=3">SME presentation</a>
-<button id="source">Mermaid source</button></footer>
-<dialog><button onclick="this.parentElement.close()">Close</button> &nbsp; Exported from GitDiagram
-<pre>%% Generated by https://gitdiagram.com/shriyashsawant/Day32-40-KnowledgeHub
-flowchart TD
-
-subgraph group_ui[&quot;Role-based workspace&quot;]
-  node_streamlit[&quot;Workspace router&lt;br/&gt;[app.py]&quot;]
-  node_intake_ui[&quot;Intake screens&lt;br/&gt;[intake.py]&quot;]
-  node_dashboard_ui[&quot;Role dashboards&lt;br/&gt;[dashboard.py]&quot;]
-  node_review_ui[&quot;Review screen&lt;br/&gt;[review.py]&quot;]
-  node_http_client[&quot;API client&lt;br/&gt;[client.py]&quot;]
-end
-
-subgraph group_claims[&quot;Claims workflow&quot;]
-node_api[&quot;FastAPI read/write routes&lt;br/&gt;[api.py + reads.py]&quot;]
-  node_case_routes[&quot;Claim routes&lt;br/&gt;[cases.py]&quot;]
-  node_intake_rules[(&quot;Demo customer policy/vehicle mapping + intake&lt;br/&gt;[claim_intake.py]&quot;)]
-  node_claim_data[(&quot;Claim and policy data&lt;br/&gt;[claims_data.py]&quot;)]
-  node_assessment[&quot;Assessment graph&quot;]
-node_specialists[&quot;Assessment specialists&lt;br/&gt;Optional Gemini policy-text check&quot;]
-  node_report_nodes[&quot;Assessment report&quot;]
-end
-
-subgraph group_chat[&quot;Chat and retrieval&quot;]
-  node_chat_agent[&quot;Chat agent&lt;br/&gt;[chat_agent.py]&quot;]
-  node_chat_graph[&quot;Chat graph&lt;br/&gt;[chat_graph.py]&quot;]
-  node_chat_tools[&quot;Chat tools&lt;br/&gt;[chat_tools.py]&quot;]
-  node_claims_rag[&quot;Claims document search&lt;br/&gt;[claims_rag.py]&quot;]
-  node_hybrid[&quot;Hybrid ranking&lt;br/&gt;[hybrid_search.py]&quot;]
-  node_metadata[&quot;Search permissions&lt;br/&gt;[metadata.py]&quot;]
-end
-
-subgraph group_index[&quot;Document indexing&quot;]
-  node_ingest_claims_pack[&quot;Claims indexing&lt;br/&gt;[ingest_claims_pack.py]&quot;]
-  node_loaders[&quot;PDF loader&lt;br/&gt;[loaders.py]&quot;]
-  node_chunking[&quot;Document chunking&lt;br/&gt;[chunking.py]&quot;]
-  node_embeddings[&quot;Gemini embeddings&lt;br/&gt;[embeddings.py]&quot;]
-  node_vector_store[(&quot;Chroma index&lt;br/&gt;[vector_store.py]&quot;)]
-end
-
-subgraph group_state[&quot;Configuration and records&quot;]
-  node_review_ledger[(&quot;Review ledger&lt;br/&gt;[reviews.py]&quot;)]
-  node_settings[&quot;Runtime settings&lt;br/&gt;[settings.py]&quot;]
-  node_chat_history[(&quot;Chat history&lt;br/&gt;[chat_history.py]&quot;)]
-end
-
-node_customer((&quot;Customer&quot;))
-node_officer((&quot;Claims officer&quot;))
-node_reviewer((&quot;Claims reviewer&quot;))
-
-node_customer --&gt;|&quot;uses workspace&quot;| node_streamlit
-node_officer --&gt;|&quot;uses workspace&quot;| node_streamlit
-node_reviewer --&gt;|&quot;uses workspace&quot;| node_streamlit
-node_streamlit --&gt;|&quot;routes intake&quot;| node_intake_ui
-node_streamlit --&gt;|&quot;routes overview&quot;| node_dashboard_ui
-node_streamlit --&gt;|&quot;routes review&quot;| node_review_ui
-node_intake_ui --&gt;|&quot;GET + POST with JWT&quot;| node_http_client
-node_dashboard_ui --&gt;|&quot;GET with JWT&quot;| node_http_client
-node_review_ui --&gt;|&quot;GET + POST with JWT&quot;| node_http_client
-node_http_client --&gt;|&quot;authenticated HTTP&quot;| node_api
-node_api --&gt;|&quot;scopes demo policies; validates vehicle type&quot;| node_intake_rules
-node_api --&gt;|&quot;read / write services&quot;| node_claim_data
-node_api -.-&gt;|&quot;routes claims&quot;| node_case_routes
-node_case_routes --&gt;|&quot;starts assessment&quot;| node_assessment
-node_case_routes --&gt;|&quot;records review&quot;| node_review_ledger
-node_assessment --&gt;|&quot;routes checks&quot;| node_specialists
-node_assessment -.-&gt;|&quot;builds report&quot;| node_report_nodes
-node_reviewer --&gt;|&quot;decides review&quot;| node_review_ui
-node_streamlit -.-&gt;|&quot;chat via page&quot;| node_http_client
-node_api -.-&gt;|&quot;handles chat&quot;| node_chat_agent
-node_chat_agent --&gt;|&quot;runs graph&quot;| node_chat_graph
-node_chat_graph --&gt;|&quot;dispatches tools&quot;| node_chat_tools
-node_chat_tools --&gt;|&quot;searches documents&quot;| node_claims_rag
-node_claims_rag --&gt;|&quot;filters sources&quot;| node_metadata
-node_claims_rag --&gt;|&quot;ranks passages&quot;| node_hybrid
-node_claims_rag --&gt;|&quot;queries index&quot;| node_vector_store
-node_api -.-&gt;|&quot;persists turns&quot;| node_chat_history
-node_ingest_claims_pack --&gt;|&quot;loads PDFs&quot;| node_loaders
-node_ingest_claims_pack --&gt;|&quot;splits documents&quot;| node_chunking
-node_ingest_claims_pack --&gt;|&quot;creates vectors&quot;| node_embeddings
-node_ingest_claims_pack --&gt;|&quot;writes index&quot;| node_vector_store
-node_embeddings --&gt;|&quot;reads model setting&quot;| node_settings
-node_ingest_claims_pack --&gt;|&quot;reads index settings&quot;| node_settings
-
-click node_streamlit &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/app.py&quot;
-click node_intake_ui &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/intake.py&quot;
-click node_dashboard_ui &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/dashboard.py&quot;
-click node_review_ui &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/review.py&quot;
-click node_http_client &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/frontend/ui/client.py&quot;
-click node_api &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/api/api.py&quot;
-click node_case_routes &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/api/cases.py&quot;
-click node_intake_rules &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claim_intake.py&quot;
-click node_claim_data &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/claims_data.py&quot;
-click node_assessment &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_graph.py&quot;
-click node_specialists &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_agents.py&quot;
-click node_report_nodes &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/claims/assessment_nodes.py&quot;
-click node_review_ledger &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/reviews.py&quot;
-click node_chat_agent &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_agent.py&quot;
-click node_chat_graph &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_graph.py&quot;
-click node_chat_tools &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/chat/chat_tools.py&quot;
-click node_claims_rag &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/claims_rag.py&quot;
-click node_hybrid &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/hybrid_search.py&quot;
-click node_metadata &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/retrieve/metadata.py&quot;
-click node_ingest_claims_pack &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/scripts/ingest_claims_pack.py&quot;
-click node_loaders &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/loaders.py&quot;
-click node_chunking &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/chunking.py&quot;
-click node_embeddings &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/embeddings.py&quot;
-click node_vector_store &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/ingest/vector_store.py&quot;
-click node_settings &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/config/settings.py&quot;
-click node_chat_history &quot;https://github.com/shriyashsawant/day32-40-knowledgehub/blob/main/backend/src/knowledge_hub/data/chat_history.py&quot;
-
-classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
-classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
-classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
-classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
-classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
-classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
-classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
-class node_streamlit,node_intake_ui,node_dashboard_ui,node_review_ui,node_http_client,node_reviewer toneBlue
-class node_api,node_case_routes,node_intake_rules,node_claim_data,node_assessment,node_specialists,node_report_nodes toneAmber
-class node_chat_agent,node_chat_graph,node_chat_tools,node_claims_rag,node_hybrid,node_metadata toneMint
-class node_ingest_claims_pack,node_loaders,node_chunking,node_embeddings,node_vector_store toneRose
-class node_review_ledger,node_settings,node_chat_history,node_customer,node_officer toneIndigo</pre></dialog>
+<button id="minus" aria-label="Zoom out">−</button><output></output><button id="plus" aria-label="Zoom in">+</button>
+<button id="fit">Fit</button><button id="reset">100%</button><button id="source">Mermaid source</button>
+</div>
+<div id="canvas" tabindex="0" aria-label="Diagram. Drag or scroll to pan. Focus a box to highlight its connections."></div>
+<div id="related"></div>
+<footer>Hover or focus a step to trace its connections. Select it to open the code. Dashed lines show exceptions or returns.
+<a href="https://github.com/shriyashsawant/Day32-40-KnowledgeHub/blob/main/docs/ARCHITECTURE.md">Architecture guide ↗</a></footer>
+</main>
+<dialog><form method="dialog"><button>Close</button></form><pre></pre></dialog>
+<script src="diagrams.js"></script>
 <script>
-const $=selector=>document.querySelector(selector);
-const viewport=$('main'), scene=$('#scene'), graph=$('.plane');
-// A route joins the line, its arrowhead and its text, even when labels repeat.
-const nodes=graph.querySelectorAll('[data-node]');
-const routes=graph.querySelectorAll('[data-route]');
-const edges=[...graph.querySelectorAll('.inlay')].map(line=>line.dataset.route.split(' '));
-
-function trace(node){
- const activeNodes=new Set(), activeRoutes=new Set();
- // Walk each direction separately so sibling branches stay dim.
- function follow(id,upstream){
-  activeNodes.add(id);
-  for(const [from,to] of edges){
-   const route=from+' '+to;
-   if((upstream?to:from)!==id || activeRoutes.has(route))continue;
-   activeRoutes.add(route);
-   follow(upstream?from:to,upstream);
+const $ = selector => document.querySelector(selector);
+const canvas = $('#canvas');
+function mermaid(view) {
+  const lines = ['flowchart TD'];
+  for (const [id,[,,,title,detail]] of Object.entries(view.nodes)) {
+    lines.push(`    n_${id}["${title}<br/>${detail}"]`);
   }
- }
- if(node){
-  follow(node.dataset.node,true);
-  follow(node.dataset.node,false);
- }
- graph.classList.toggle('tracing',Boolean(node));
- for(const tile of nodes){
-  tile.classList.toggle('origin',tile===node);
-  tile.classList.toggle('on-path',activeNodes.has(tile.dataset.node));
- }
- for(const part of routes){
-  part.classList.toggle('on-path',activeRoutes.has(part.dataset.route));
- }
-}
-for(const node of nodes){
- node.onmouseenter=()=>trace(node);
- node.onmouseleave=()=>trace(graph.querySelector('.tile:focus-visible'));
- node.onfocus=()=>trace(node);
- node.onblur=()=>trace(graph.querySelector('.tile:hover'));
+  for (const [from,to,,label,,,back] of view.edges) {
+    lines.push(`    n_${from} ${back?'-.->':'-->'}${label?'|'+label+'|':''} n_${to}`);
+  }
+  return lines.join('\n');
 }
 
-const width=graph.offsetWidth+18, height=graph.offsetHeight+18;
-let scale=1;
-function zoom(next){
- const centerX=(viewport.scrollLeft+viewport.clientWidth/2-scene.offsetLeft)/scale;
- const centerY=(viewport.scrollTop+viewport.clientHeight/2)/scale;
- scale=Math.min(2.5,Math.max(.1,next));
- graph.style.transform='scale('+scale+')';
- graph.style.left=graph.style.top=8*scale+'px';
- scene.style.width=width*scale+'px';
- scene.style.height=height*scale+'px';
- scene.style.overflow='hidden';
- $('#level').value=Math.round(scale*100)+'%';
- viewport.scrollTo(centerX*scale+scene.offsetLeft-viewport.clientWidth/2,centerY*scale-viewport.clientHeight/2);
+let scale = 1;
+function zoom(value) {
+  const center = (canvas.scrollLeft+canvas.clientWidth/2)/scale;
+  scale = Math.min(2.5,Math.max(.2,value));
+  $('svg').style.width = 1160*scale+'px';
+  $('output').value = Math.round(scale*100)+'%';
+  canvas.scrollLeft = center*scale-canvas.clientWidth/2;
 }
-$('#plus').onclick=()=>zoom(scale*1.2);
-$('#minus').onclick=()=>zoom(scale/1.2);
-$('#reset').onclick=()=>zoom(1);
-$('#fit').onclick=()=>zoom(Math.min(viewport.clientWidth/width,viewport.clientHeight/height));
-viewport.addEventListener('wheel',event=>{
- if(!event.ctrlKey)return;
- event.preventDefault();
- zoom(scale*(event.deltaY<0?1.12:1/1.12));
+function fit() {
+  zoom(Math.min(canvas.clientWidth/1160,(innerHeight*.66-20)/500));
+}
+
+function render() {
+  const key = Object.hasOwn(views,location.hash.slice(1)) ? location.hash.slice(1) : 'system';
+  const view = views[key];
+  const links = {
+    system:['frontend/ui/client.py','frontend/ui/dashboard.py','api/auth.py','api/reads.py','config/settings.py'],
+    journey:['frontend/ui/review.py','frontend/ui/timeline.py','api/cases.py','data/claims_data.py'],
+    assessment:['claims/claims_service.py','claims/estimates.py','claims/checkpoints.py','api/cases.py','data/reviews.py'],
+    chat:['frontend/ui/chat.py','api/assistant.py','chat/chat_agent.py','data/chat_history.py'],
+    search:['backend/scripts/ingest_claims_pack.py','retrieve/offline_pdf_search.py','chat/chat_tools.py']
+  };
+  $('#related').replaceChildren('Related code');
+  for (const path of links[key]) {
+    const link = document.createElement('a');
+    link.href = sourceUrl(path, $('#local').checked);
+    link.textContent = path.split('/').pop();
+    link.target = '_blank';
+    link.rel = 'noopener';
+    $('#related').append(link);
+  }
+  for (const link of document.querySelectorAll('nav a')) {
+    if(link.hash === '#'+key) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  $('h1').textContent = view.title;
+  $('#description').textContent = view.description;
+  $('pre').textContent = mermaid(view);
+  canvas.innerHTML = diagram(key, $('#local').checked);
+  const nodes = canvas.querySelectorAll('[data-node]');
+  const edges = canvas.querySelectorAll('[data-route]');
+  function trace(id) {
+    const visible = new Set([id]);
+    for (const edge of edges) {
+      const pair = edge.dataset.route.split(' ');
+      if (pair.includes(id)) pair.forEach(n=>visible.add(n));
+      edge.classList.toggle('dim',Boolean(id) && !pair.includes(id));
+    }
+    for (const node of nodes) node.classList.toggle('dim',Boolean(id) && !visible.has(node.dataset.node));
+  }
+  for (const node of nodes) {
+    node.onmouseenter = node.onfocus = () => trace(node.dataset.node);
+    node.onmouseleave = node.onblur = () => trace(null);
+  }
+  if (canvas.clientWidth < 760) zoom(.75);
+  else fit();
+  canvas.scrollTo(0,0);
+}
+
+for (const [key,view] of Object.entries(views)) {
+  const link = document.createElement('a');
+  link.href = '#'+key;
+  link.textContent = view.tab;
+  $('nav').append(link);
+}
+window.onhashchange = render;
+$('#local').onchange = render;
+$('#source').onclick = ()=>$('dialog').showModal();
+$('#plus').onclick = ()=>zoom(scale*1.2);
+$('#minus').onclick = ()=>zoom(scale/1.2);
+$('#fit').onclick = fit;
+$('#reset').onclick = ()=>zoom(1);
+canvas.onpointerdown = event => {
+  if (event.target.closest('a') || event.pointerType==='touch' || event.button!==0) return;
+  canvas.setPointerCapture(event.pointerId);
+  canvas.onpointermove = move => canvas.scrollBy(-move.movementX,-move.movementY);
+};
+canvas.onlostpointercapture = ()=>canvas.onpointermove=null;
+canvas.addEventListener('wheel',event=>{
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  zoom(scale*(event.deltaY<0?1.12:1/1.12));
 },{passive:false});
-viewport.onpointerdown=event=>{
- if(event.target.closest('a')||event.pointerType==='touch'||event.button!==0)return;
- viewport.setPointerCapture(event.pointerId);
- viewport.onpointermove=move=>viewport.scrollBy(-move.movementX,-move.movementY);
-};
-viewport.onlostpointercapture=()=>viewport.onpointermove=null;
-const groups=$('#groups');
-for(const group of [...graph.querySelectorAll('.pocket')].reverse()){
- groups.add(new Option(group.textContent,group.dataset.pocket));
-}
-groups.onchange=()=>{
- if(!groups.value)return;
- const group=graph.querySelector('[data-pocket="'+groups.value+'"]');
- zoom(Math.min(1.3,(viewport.clientWidth-36)/group.offsetWidth,(viewport.clientHeight-36)/group.offsetHeight));
- group.scrollIntoView({block:'center',inline:'center'});
- groups.value='';
-};
-for(const link of graph.querySelectorAll('a')){
- const remote=link.href;
- $('#local').addEventListener('change',event=>{
-  link.href=event.target.checked?'../'+remote.split('/main/')[1]:remote;
- });
-}
-$('#source').onclick=()=>$('dialog').showModal();
-zoom(Math.min(.9,viewport.clientWidth/width));
-viewport.scrollTo(0,0);
+render();
 </script>
 </html>

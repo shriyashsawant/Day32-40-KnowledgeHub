@@ -4,7 +4,11 @@ A training application for motor insurance claims and policy document search. Cu
 
 ## Start with one claim
 
-Open the [nine-page SME overview](docs/KnowledgeHub_Client_Overview.pdf) for the business case, system architecture and role workflows. On page 3, open GitDiagram or GitHub. Open the [local GitDiagram export](docs/architecture.html) in a browser. Use **Jump to group** to focus on one workflow. Click a node to open GitHub or select **Local files**. Use the [five-minute walkthrough](docs/SME_WALKTHROUGH.md) to run the demo. From the repository root with Python 3.11 or newer, run the offline example without a model key or index.
+Start with the [client overview](docs/KnowledgeHub_Client_Overview.pdf) or the [five-minute walkthrough](docs/SME_WALKTHROUGH.md). Page 3 links to the [architecture guide](docs/ARCHITECTURE.md). Pages 6–8 explain how the assessment produces a suggested action and waits for a reviewer.
+
+For an interactive view, open [architecture.html](docs/architecture.html) from a local checkout. Choose **System**, **Claim journey**, **Assessment**, **Chat** or **Document search**. Hover over a step to trace its connections. Select it to open the source on GitHub, or enable **Local files** to use the checkout.
+
+Run the offline example from the repository root with Python 3.11 or newer. It needs no model key or index.
 
 ```bash
 python3 -m venv .venv
@@ -93,6 +97,6 @@ The generation benchmark uses `retrieve/rag.py` to answer questions from the ret
 - `data/` — fictional structured claims data and local indexes
 - `docs/` — SME presentation, demo notes, [architecture and code map](docs/ARCHITECTURE.md), and [evaluation](docs/evaluation.md)
 
-To update the presentation, edit [client_overview.html](docs/client_overview.html) and print it to PDF in Chrome at 100% scale with background graphics enabled and browser headers and footers disabled.
+The [presentation source](docs/client_overview.html) and interactive explorer use the same [diagram definitions](docs/diagrams.js). Keep these files together. After editing a diagram, check both views, then print the presentation in Chrome at 100% scale with background graphics enabled and browser headers and footers disabled. Save the ten-page result as `docs/KnowledgeHub_Client_Overview.pdf`.
 
 This is basic demo authentication, not production identity management: the default passwords and JWT secret are for local training only. Change them in `.env` before sharing the app, keep the API behind HTTPS, and use fictional data only. Customer profile selection remains a demo selector rather than a verified identity.

@@ -1,6 +1,6 @@
 # Explain KnowledgeHub in five minutes
 
-Show page 3 of the [presentation](KnowledgeHub_Client_Overview.pdf). Its two buttons open the [published diagram](https://gitdiagram.com/shriyashsawant/Day32-40-KnowledgeHub) and [GitHub repository](https://github.com/shriyashsawant/Day32-40-KnowledgeHub). Open the [local GitDiagram export](architecture.html) and choose **Claims workflow** from **Jump to group**. Click a node to show its code.
+Show page 3 of the [presentation](KnowledgeHub_Client_Overview.pdf). It links to the [architecture guide](ARCHITECTURE.md) and the [repository](https://github.com/shriyashsawant/Day32-40-KnowledgeHub). In a local checkout, open the [interactive explorer](architecture.html) and choose **Assessment**. Follow the three branches into validation. Point out that each retry goes back to just the affected check.
 
 For a follow-up demo, use a customer claim. Have the reviewer request a garage name. In the customer overview, select the claim and send the name. The officer sees **Information received**, reads the timeline and confirms a new assessment. The reviewer can read the reply in the timeline. A text reply does not verify evidence or change the original estimate.
 
@@ -8,7 +8,7 @@ For a follow-up demo, use a customer claim. Have the reviewer request a garage n
 
 ## Minutes 1–2 · Start with a record
 
-After installing the project, run these from the repository root. No key, server or vector index is needed. The script reads sample claims from SQLite and searches PDFs by keyword. It creates no review and calls no model.
+After installing the project, run these from the repository root. No key, server or vector index is needed. The script reads bundled JSON claims and policies, searches PDFs by keyword and prints a rule-based recommendation. It leaves the live SQLite database untouched and creates no review.
 
 ```bash
 export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
@@ -21,9 +21,9 @@ export PYTHONPATH="$PWD/backend/src${PYTHONPATH:+:$PYTHONPATH}"
 |---|---|---|
 | CLM-1001, cracked windscreen | Rule OD-ACC-001 calls for review. The repair estimate is INR 7,050 parts + 1,500 labour + 1,539 tax = 10,089. | Which inspection or exclusion could change the outcome? |
 | CLM-1003, dented rear door | The same rule applies. Missing close-up photos change the recommendation to request more information. | Should this evidence always be mandatory? |
-| CLM-1005, outside policy period | PERIOD-001 returns `not_covered`. The system still calculates repair cost and sends the case to a human. | Should the UI hide the estimate in this case? |
+| CLM-1005, outside policy period | PERIOD-001 returns `not_covered`. The script still calculates repair cost. The live workflow would send the report to a reviewer. | Should the UI hide the estimate in this case? |
 
-Point to the two amounts for CLM-1001 if asked. The SQLite claim record contains a reported estimate of INR 12,000. The rate card independently calculates INR 10,089. Neither amount authorizes a payment.
+Point to the two amounts for CLM-1001 if asked. The sample claim contains a reported estimate of INR 12,000. The rate card independently calculates INR 10,089. Neither amount authorizes a payment.
 
 ## Minutes 3–4 · Show where GenAI helps
 
@@ -36,7 +36,9 @@ For live chat follow the [setup](../README.md#run-locally), sign in as the claim
 ## Minute 5 · Explain control and ownership
 
 - **Chat** sends every question to Gemini. Ask “How much might it cost to fix CLM-1001?” Gemini can request the estimate tool. Python calculates the amount and Gemini explains it. Open the sources and verify the rate card.
-- **Assessment** loads the claim and runs three specialists in parallel. Python computes coverage and rate-card costs; when Gemini is configured, the policy specialist also compares the claim description with retrieved policy wording and returns a structured advisory with page references. This advisory cannot change the deterministic rule result or reviewer decision. The evidence specialist supplies citations. A temporary failure gets up to two retries. LangGraph saves progress so the reviewer can resume. **Claim records** shows the saved officer intake note and review history; **History** shows the reviewer’s decision reason.
+- **Assessment on page 6** runs three Python checks in parallel. Policy checks dates and exclusions, evidence finds local PDF pages and the estimate uses the rate card. A timeout can trigger up to two retries of just that check.
+- **Suggested action on page 7** comes from Python during report preparation. When available, Gemini compares the incident with the linked policy pages. A conflict calls for resolving the discrepancy. An unclear comparison calls for checking the full wording. Evidence requests, incomplete checks and exclusions take priority. The coverage result stays unchanged.
+- **Human review on page 8** pauses the graph in SQLite. The reviewer records a decision and a reason. FastAPI resumes the saved execution and the graph writes the decision to the audit ledger. Open **History** to show the reason.
 - **Scope** is local training. Sign in as `officer/officer` or `reviewer/reviewer`; JWTs protect the API routes. The customer profile remains a demo selector. Use fictional data only.
 - **Customer intake** uses explicit sample links: each selectable demo profile sees only its mapped policies, and the selected policy supplies the vehicle type. The backend checks the same mapping when a request is submitted. These fixtures make the demo flow consistent; they do not verify real customer identity or vehicle ownership.
 
@@ -47,7 +49,7 @@ For live chat follow the [setup](../README.md#run-locally), sign in as the claim
 | Policy wording or procedure | Update the synthetic PDF, matching text and manifest as needed. Rebuild with `python -m backend.scripts.ingest_claims_pack`. | Ask the photo question and inspect the returned page. |
 | Coverage condition | Edit `lookup_policy_coverage` in [claims_service.py](../backend/src/knowledge_hub/claims/claims_service.py). JSON supplies rule reasons, Python chooses the rule. | Test the last active date and the following day in `tests/test_claims_service.py`. |
 | Repair price | Change a value in [rate_card.json](../data/KnowledgeHub_Synthetic_Data_Pack/structured_data/rate_card.json). | Recalculate parts, labour and tax by hand. Compare the demo and update expected amounts only after verification. |
-| Required evidence | Review `route_claim` in [assessment_nodes.py](../backend/src/knowledge_hub/claims/assessment_nodes.py) and the checklist in [intake_rules.py](../backend/src/knowledge_hub/data/intake_rules.py). | Compare CLM-1001 and CLM-1003, then run the scenario tests. |
+| Required evidence | Review `route_claim` and `apply_review_guidance` in [assessment_nodes.py](../backend/src/knowledge_hub/claims/assessment_nodes.py) and the checklist in [intake_rules.py](../backend/src/knowledge_hub/data/intake_rules.py). | Compare CLM-1001 and CLM-1003, then run the scenario tests. |
 | Tool choice or wording | Read the [prompt](../backend/src/knowledge_hub/chat/chat_prompt.py), [tool descriptions](../backend/src/knowledge_hub/chat/chat_tools.py) and [graph](../backend/src/knowledge_hub/chat/chat_graph.py). | Compare a greeting with a claim-specific question. |
 | Search ranking | Inspect [hybrid_search.py](../backend/src/knowledge_hub/retrieve/hybrid_search.py). Chroma matches meaning, BM25 matches words, and reciprocal rank fusion combines the two rankings. | Compare the same questions and roles before and after. Check historical claims remain reviewer-only. |
 
