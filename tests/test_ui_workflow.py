@@ -178,8 +178,12 @@ def test_overview_keeps_submissions_scoped_and_counts_registered_claim_once():
     from knowledge_hub.data.claim_intake import submit_claim, register_submission
 
     for owner in ["customer-1001", "customer-1002"]:
+        policy_number, vehicle_type = (
+            ("POLICY-5004", "hatchback") if owner == "customer-1001"
+            else ("POLICY-5010", "sedan")
+        )
         submit_claim(
-            "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
+            policy_number, "2026-10-18", vehicle_type, "front_bumper", "moderate",
             "A bumper was damaged outside the house.", 28000,
             ["policy_schedule", "damage_photos"], customer_id=owner,
         )
@@ -295,8 +299,9 @@ def test_pending_selection_displays_and_updates_only_the_chosen_request(monkeypa
     ).json())
 
     def submit(owner, description):
+        policy_number = "POLICY-5001" if owner == "customer-1001" else "POLICY-5010"
         return submit_claim(
-            "POLICY-5004", "2026-10-18", "SUV", "side_mirror", "minor",
+            policy_number, "2026-10-18", "sedan", "side_mirror", "minor",
             description, 25000, ["damage_photos"], customer_id=owner,
         )["id"]
 

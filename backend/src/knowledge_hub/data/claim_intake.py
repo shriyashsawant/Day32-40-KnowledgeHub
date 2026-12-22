@@ -16,6 +16,33 @@ from knowledge_hub.data.models import Claim, ClaimEvent, Submission
 
 CUSTOMERS = ["customer-1001", "customer-1002"]
 
+# Small, explicit fixtures for the two selectable demo customer profiles.
+# Each listed policy is tied to the vehicle type used by that demo asset.
+DEMO_CUSTOMER_ASSETS = {
+    "customer-1001": [
+        {"policy_number": "POLICY-5001", "vehicle_type": "sedan"},
+        {"policy_number": "POLICY-5004", "vehicle_type": "hatchback"},
+    ],
+    "customer-1002": [
+        {"policy_number": "POLICY-5003", "vehicle_type": "SUV"},
+        {"policy_number": "POLICY-5010", "vehicle_type": "sedan"},
+    ],
+}
+
+
+def customer_assets(customer_id: str) -> list[dict[str, str]]:
+    """Return the demo policies and vehicle types linked to one profile."""
+    return [dict(asset) for asset in DEMO_CUSTOMER_ASSETS.get(customer_id, [])]
+
+
+def customer_asset(customer_id: str, policy_number: str) -> dict[str, str] | None:
+    """Find the demo vehicle/policy link submitted by one customer profile."""
+    return next(
+        (asset for asset in DEMO_CUSTOMER_ASSETS.get(customer_id, [])
+         if asset["policy_number"] == policy_number),
+        None,
+    )
+
 
 def _as_dict(row: Submission) -> dict:
     """Return the saved fields without SQLAlchemy's internal state."""
@@ -37,6 +64,11 @@ def submit_claim(
     """Validate a new request or resubmission after an officer requested details."""
     if customer_id not in CUSTOMERS:
         raise ValueError("Select a demo customer before submitting a request.")
+    asset = customer_asset(customer_id, policy_number)
+    if asset is None:
+        raise ValueError("That policy is not linked to this demo customer profile.")
+    if vehicle_type != asset["vehicle_type"]:
+        raise ValueError("Vehicle type does not match the vehicle linked to this policy.")
     incident = validate_submission(
         policy_number, incident_date, vehicle_type, damage_type, severity, description, claimed_amount
     )

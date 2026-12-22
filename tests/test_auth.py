@@ -66,6 +66,9 @@ def test_intake_writes_are_authenticated_and_role_scoped():
     created = client.post("/submissions", json=submission,
                           headers={"Authorization": f"Bearer {customer}"})
     assert created.status_code == 200
+    unrelated_policy = {**submission, "policy_number": "POLICY-5010"}
+    assert client.post("/submissions", json=unrelated_policy,
+                       headers={"Authorization": f"Bearer {customer}"}).status_code == 422
     submission_id = created.json()["id"]
     path = f"/submissions/{submission_id}/register"
     payload = {"officer_note": "Reviewed the submitted policy and photos."}
@@ -111,7 +114,14 @@ def test_read_endpoints_apply_role_checks():
     officer_headers = {"Authorization": f"Bearer {officer}"}
     reviewer_headers = {"Authorization": f"Bearer {reviewer}"}
 
-    assert client.get("/intake/options", headers=customer_headers).status_code == 200
+    first_options = client.get("/intake/options", params={"customer_id": "customer-1001"},
+                               headers=customer_headers)
+    second_options = client.get("/intake/options", params={"customer_id": "customer-1002"},
+                                headers=customer_headers)
+    assert first_options.status_code == second_options.status_code == 200
+    assert first_options.json()["policy_numbers"] == ["POLICY-5001", "POLICY-5004"]
+    assert second_options.json()["policy_numbers"] == ["POLICY-5003", "POLICY-5010"]
+    assert client.get("/intake/options", headers=customer_headers).status_code == 403
     assert client.get("/intake/options", headers=reviewer_headers).status_code == 403
     assert client.get("/submissions", headers=reviewer_headers).status_code == 403
     assert client.get("/claims/records", headers=officer_headers).status_code == 200

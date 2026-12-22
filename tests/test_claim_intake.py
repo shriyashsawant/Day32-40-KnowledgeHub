@@ -74,6 +74,22 @@ def test_customer_records_and_policies_are_scoped_by_selected_user():
     assert _policy_lookup("POLICY-5010", "customer-1002")["ok"] is True
 
 
+def test_claim_intake_rejects_policy_or_vehicle_not_linked_to_customer():
+    with pytest.raises(ValueError, match="not linked"):
+        claim_intake.submit_claim(
+            "POLICY-5010", "2026-12-01", "sedan", "rear_door", "minor",
+            "Rear door damaged in a parking lot collision.", 18000,
+            ["policy_schedule", "damage_photos"], customer_id="customer-1001",
+        )
+
+    with pytest.raises(ValueError, match="Vehicle type does not match"):
+        claim_intake.submit_claim(
+            "POLICY-5004", "2026-12-01", "SUV", "rear_door", "minor",
+            "Rear door damaged in a parking lot collision.", 18000,
+            ["policy_schedule", "damage_photos"], customer_id="customer-1001",
+        )
+
+
 def test_submission_flags_evidence_and_officer_can_hold_for_follow_up():
     submission = claim_intake.submit_claim(
         policy_number="POLICY-5010",
@@ -84,6 +100,7 @@ def test_submission_flags_evidence_and_officer_can_hold_for_follow_up():
         description="Fire damage reported in the engine compartment.",
         claimed_amount=60000,
         evidence_present=[],
+        customer_id="customer-1002",
     )
 
     assert set(submission["evidence_missing"]) == {
@@ -108,7 +125,7 @@ def test_customer_description_must_have_basic_detail():
         claim_intake.submit_claim(
             policy_number="POLICY-5004",
             incident_date="2026-12-01",
-            vehicle_type="SUV",
+            vehicle_type="hatchback",
             damage_type="side_mirror",
             severity="minor",
             description="bxgngfxngfnfxgx",
@@ -127,6 +144,7 @@ def test_customer_can_update_a_request_returned_for_information():
         description="Fire damage reported in the engine compartment.",
         claimed_amount=60000,
         evidence_present=[],
+        customer_id="customer-1002",
     )
     claim_intake.update_submission_status(
         submission["id"], "needs_information", "Please provide the fire report."
@@ -142,6 +160,7 @@ def test_customer_can_update_a_request_returned_for_information():
         claimed_amount=60000,
         evidence_present=["policy_schedule", "damage_photos", "fire_authority_report"],
         submission_id=submission["id"],
+        customer_id="customer-1002",
     )
 
     assert updated["id"] == submission["id"]

@@ -23,7 +23,7 @@ def render_file_claim_page(customer_id: str) -> None:
         return
 
     try:
-        options = client.get("/intake/options")
+        options = client.get("/intake/options", {"customer_id": customer_id})
         returned = client.get("/submissions", {
             "status": "needs_information", "customer_id": customer_id,
         }).get("submissions", [])
@@ -32,6 +32,8 @@ def render_file_claim_page(customer_id: str) -> None:
         return
     rate_card = options["rate_card"]
     evidence_options = options["evidence_options"]
+    assets = options["assets"]
+    assets_by_policy = {asset["policy_number"]: asset for asset in assets}
     submission_id = st.selectbox(
         "Request to update (or start a new one)",
         [None, *[item["id"] for item in returned]],
@@ -46,7 +48,17 @@ def render_file_claim_page(customer_id: str) -> None:
         st.info("Officer's note: " + (existing.get("officer_note") or "Please update the details."))
 
     policy_numbers = options["policy_numbers"]
-    vehicle_types = list(rate_card["labour_rate_per_hour"])
+    policy_number = st.selectbox(
+        "Your policy and insured vehicle",
+        policy_numbers,
+        index=policy_numbers.index(existing["policy_number"])
+        if existing and existing["policy_number"] in policy_numbers else 0,
+        format_func=lambda number: (
+            f"{number} · {assets_by_policy[number]['vehicle_type']}"
+        ),
+    )
+    vehicle_type = assets_by_policy[policy_number]["vehicle_type"]
+    st.caption(f"Vehicle type from the selected policy: {vehicle_type}")
     damage_types = list(rate_card["damage_types"])
     severities = list(rate_card["severity_multiplier"])
     evidence_defaults = [
@@ -54,20 +66,10 @@ def render_file_claim_page(customer_id: str) -> None:
         if item in evidence_options
     ]
     with st.form(f"customer_claim_form_{submission_id or 'new'}"):
-        policy_number = st.selectbox(
-            "Policy number",
-            policy_numbers,
-            index=policy_numbers.index(existing["policy_number"]) if existing else 0,
-        )
         incident_date = st.date_input(
             "Incident date",
             value=date.fromisoformat(existing["incident_date"]) if existing else date.today(),
             max_value=date.today(),
-        )
-        vehicle_type = st.selectbox(
-            "Vehicle type",
-            vehicle_types,
-            index=vehicle_types.index(existing["vehicle_type"]) if existing else 0,
         )
         damage_type = st.selectbox(
             "Damage type",

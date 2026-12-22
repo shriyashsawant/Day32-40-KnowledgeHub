@@ -10,6 +10,7 @@ from knowledge_hub.data.chat_history import list_sessions, load_messages
 from knowledge_hub.data.claim_intake import (
     CUSTOMERS,
     EVIDENCE_OPTIONS,
+    customer_assets,
     get_registered_submission,
     list_submissions,
 )
@@ -38,12 +39,21 @@ def dashboard(customer_id: str | None = None, user: dict = Depends(current_user)
 
 
 @router.get("/intake/options")
-def intake_options(user: dict = Depends(current_user)) -> dict:
+def intake_options(customer_id: str | None = None, user: dict = Depends(current_user)) -> dict:
     """Return the policy and evidence choices needed by customer/officer forms."""
     if user["role"] not in {"customer", "claims_officer"}:
         raise HTTPException(403, "Customer or officer access required.")
+    if user["role"] == "customer":
+        if customer_id not in CUSTOMERS:
+            raise HTTPException(403, "Choose a valid demo customer profile.")
+        assets = customer_assets(customer_id)
+        policy_numbers = [asset["policy_number"] for asset in assets]
+    else:
+        assets = []
+        policy_numbers = list_policy_numbers()
     return {
-        "policy_numbers": list_policy_numbers(),
+        "policy_numbers": policy_numbers,
+        "assets": assets,
         "rate_card": load_json("structured_data/rate_card.json"),
         "evidence_options": EVIDENCE_OPTIONS,
     }
