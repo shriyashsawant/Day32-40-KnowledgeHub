@@ -55,5 +55,16 @@ echo "Starting KnowledgeHub frontend; open the Streamlit URL shown below."
 "$PYTHON" -m streamlit run frontend/app.py &
 UI_PID=$!
 
-wait -n "$API_PID" "$UI_PID"
-exit $?
+# macOS ships Bash 3.2, which does not support `wait -n`.
+while kill -0 "$API_PID" 2>/dev/null && kill -0 "$UI_PID" 2>/dev/null; do
+  sleep 0.2
+done
+
+if ! kill -0 "$API_PID" 2>/dev/null; then
+  wait "$API_PID"
+  exit_status=$?
+else
+  wait "$UI_PID"
+  exit_status=$?
+fi
+exit "$exit_status"
