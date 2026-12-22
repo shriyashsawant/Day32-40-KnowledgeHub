@@ -2,15 +2,13 @@ from datetime import date
 
 import streamlit as st
 
+from frontend.ui import client
 from frontend.ui.client import send_for_assessment
 from knowledge_hub.claims import lookup_policy_coverage
 from knowledge_hub.data.claims_data import get_policy, list_policy_numbers, load_json
 from knowledge_hub.data.claim_intake import (
     EVIDENCE_OPTIONS,
     list_submissions,
-    register_submission,
-    submit_claim,
-    update_submission_status,
 )
 
 
@@ -103,18 +101,18 @@ def render_file_claim_page(customer_id: str) -> None:
 
     if submitted:
         try:
-            submission = submit_claim(
-                policy_number=policy_number,
-                incident_date=incident_date.isoformat(),
-                vehicle_type=vehicle_type,
-                damage_type=damage_type,
-                severity=severity,
-                description=description,
-                claimed_amount=claimed_amount,
-                evidence_present=evidence,
-                submission_id=submission_id,
-                customer_id=customer_id,
-            )
+            submission = client.post("/submissions", {
+                "policy_number": policy_number,
+                "incident_date": incident_date.isoformat(),
+                "vehicle_type": vehicle_type,
+                "damage_type": damage_type,
+                "severity": severity,
+                "description": description,
+                "claimed_amount": claimed_amount,
+                "evidence_present": evidence,
+                "submission_id": submission_id,
+                "customer_id": customer_id,
+            })
             result_text = (
                 "updated and returned to the officer queue"
                 if submission_id else
@@ -125,7 +123,7 @@ def render_file_claim_page(customer_id: str) -> None:
                 "missing": [EVIDENCE_OPTIONS[item] for item in submission["evidence_missing"]],
             }
             st.rerun()
-        except (ValueError, FileNotFoundError) as error:
+        except (ValueError, FileNotFoundError, RuntimeError) as error:
             st.error(str(error))
 
 
@@ -242,7 +240,9 @@ def render_intake_page() -> None:
             if action == "register":
                 if not confirm:
                     raise ValueError("Confirm that you reviewed the details before registration.")
-                claim = register_submission(selected_id, officer_note)
+                claim = client.post(f"/submissions/{selected_id}/register", {
+                    "officer_note": officer_note,
+                })
                 claim_id = claim["claim_id"]
                 st.session_state["recent_claim_id"] = claim_id
                 notice = f"Registered SUB-{selected_id:05d} as {claim_id}."
@@ -255,8 +255,8 @@ def render_intake_page() -> None:
                     )
                 st.session_state["intake_notice"] = notice
             else:
-                update_submission_status(selected_id, "needs_information", officer_note)
+                client.post(f"/submissions/{selected_id}/hold", {"officer_note": officer_note})
                 st.session_state["intake_notice"] = f"Returned SUB-{selected_id:05d} to the customer for more information."
             st.rerun()
-        except ValueError as error:
+        except (ValueError, RuntimeError) as error:
             st.error(str(error))

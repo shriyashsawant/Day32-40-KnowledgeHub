@@ -1,0 +1,104 @@
+{
+  "role": "claims_officer",
+  "input": "data/evaluation/claims_hybrid_claims_officer_answers.json",
+  "ragas_version": "0.4.4",
+  "judge_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "metrics": {
+    "faithfulness": 1.0,
+    "factual_correctness": 0.515,
+    "answer_relevancy": 0.8609,
+    "context_recall": 1.0,
+    "citation_support_precision": 1.0
+  },
+  "evaluated": 2,
+  "skipped_without_reference": 3,
+  "eligible_not_run_due_to_limit": 15,
+  "results": [
+    {
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "scores": {
+        "faithfulness": 1.0,
+        "factual_correctness": 0.36,
+        "answer_relevancy": 0.8644477095900239,
+        "context_recall": 1.0
+      },
+      "citation_grounding": {
+        "citation_count": 8,
+        "supported_citations": 8,
+        "citation_support_precision": 1.0,
+        "cited_pages": [
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "scores": {
+        "faithfulness": 1.0,
+        "factual_correctness": 0.67,
+        "answer_relevancy": 0.8573903284561608,
+        "context_recall": 1.0
+      },
+      "citation_grounding": {
+        "citation_count": 2,
+        "supported_citations": 2,
+        "citation_support_precision": 1.0,
+        "cited_pages": [
+          {
+            "source": "SOP-002",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-002",
+            "page": "1",
+            "supported": true
+          }
+        ]
+      }
+    }
+  ],
+  "limits": "RAGAS scores are judge-model estimates, not proof of factual correctness. Review cited pages manually."
+}

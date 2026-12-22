@@ -140,16 +140,19 @@ This entry point embeds only PDFs. SQLite stores claim and policy records. Pytho
 
 ## 5. Retrieval: question to cited passages
 
-`search_claim_documents()` in `retrieve/claims_rag.py` validates role, query and result count, then determines permitted `source_type` values:
+`search_claim_documents()` in `retrieve/claims_rag.py` validates role, query and result count, then applies both source-type and document `access_level` rules:
 
 - Customer and claims officer: `policy`, `sop`.
 - Claims reviewer: `policy`, `sop`, `historical_claim`.
+- Customer: `access_level=shared`.
+- Claims officer: `access_level=shared` or `claims_officer`.
+- Claims reviewer: `access_level=shared`, `claims_officer` or `claims_reviewer`.
 
-The current claims-service search filters on `source_type`. Although documents also carry `source_group` and `access_level`, those fields are not used as an authorization boundary by this function.
+Both filters are applied inside Chroma before dense and BM25 retrieval, then checked again on returned documents. Missing or disallowed `access_level` metadata fails closed. `source_type` limits content categories; `access_level` enforces the manifest's document ACL.
 
 ```mermaid
 flowchart LR
-    Q["Original query"] --> Filter["Filter corpus by allowed source_type"]
+    Q["Original query"] --> Filter["Filter by allowed source_type and access_level"]
     Filter --> Dense["Chroma similarity search"]
     Filter --> Keywords["BM25 keyword search"]
     Dense --> Fusion["LangChain reciprocal rank fusion"]
@@ -166,7 +169,7 @@ For a known claim, assessment and coverage chat read the exact PDF linked by the
 
 ### Request boundary
 
-Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Streamlit checks the signed token on each rerun before displaying records or accepting direct database updates. Customer chat still includes a selected demo `customer_id`.
+Streamlit calls `POST /auth/login` with a username and password, then sends the returned JWT as a bearer token on protected requests. FastAPI derives the role from the signed token and rejects requests whose chat role does not match it. Streamlit validates the signed token on each rerun before displaying records. All user-triggered writes from Streamlit go through FastAPI routes; Python data services are called by the API, not by UI callbacks. Customer chat and intake still include a selected demo `customer_id`.
 
 Gemini selects tools using the question, previous messages and tool descriptions.
 
@@ -223,7 +226,7 @@ The selected customer profile owns the request from submission through registrat
 
 `data/claim_timeline.py` combines submission dates, `claim_events`, review requests and decisions. After registration, the owner can reply once to the latest reviewer information request. This changes the displayed status to **Information received**. The officer confirms a new assessment using the previous review ID. The customer reply remains visible in the timeline for human review. It never changes verified evidence automatically.
 
-The customer form is independent of chat. It collects policy number, incident date, vehicle, damage type, reported severity, description, amount claimed and evidence marked available. `submit_claim()` validates those fields, calculates checklist gaps, then inserts a `claim_submissions` row in `data/knowledgehub.sqlite`. A resubmission updates the same row only when it is waiting for more information and belongs to the selected demo customer.
+The customer form is independent of chat. It collects policy number, incident date, vehicle, damage type, reported severity, description, amount claimed and evidence marked available. Streamlit posts the form to `POST /submissions`; FastAPI calls `submit_claim()`, which validates fields, calculates checklist gaps, then inserts a `claim_submissions` row in `data/knowledgehub.sqlite`. A resubmission updates the same row only when it is waiting for more information and belongs to the selected demo customer.
 
 The SQLite row contains submission ID/time, customer ID, policy and incident fields, description, claimed amount, evidence-present/missing JSON, status, officer note and eventual claim ID. Typical states are:
 
@@ -231,11 +234,11 @@ The SQLite row contains submission ID/time, customer ID, policy and incident fie
 submitted -> needs_information -> submitted -> registered
 ```
 
-The officer queue sees pending submissions. The UI shows the selected policy’s sample coverage result and evidence checklist. The officer must enter a note; registration is blocked while required evidence is missing. Choosing hold records an officer note and moves the submission to `needs_information`.
+The officer queue sees pending submissions. The UI shows the selected policy’s sample coverage result and evidence checklist. The officer must enter a note; registration is blocked while required evidence is missing. Streamlit posts registration to `/submissions/{id}/register` or hold to `/submissions/{id}/hold`; FastAPI verifies the officer role before calling the write service.
 
 **Register and send for assessment** saves the claim, then calls the preliminary assessment API. If that call fails, the officer can retry from **Claim records** without registering again. **Review** and the reviewer dashboard show only claims with an undecided review request. History and structured claim lookups in reviewer chat include only claims sent for review. Opening one retrieves the paused report. If a legacy checkpoint is missing, the API rebuilds the workflow with the saved recommendation and citations and recalculates coverage and cost.
 
-Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note.
+Registration assigns the next available `CLM-####` and writes the claim and submission update in one transaction. The `claims` table holds the registered details. The `claim_submissions` table keeps the original request and officer note. Customer replies are sent to `POST /claims/{claim_id}/customer-response`; the API checks the customer role before writing the timeline event.
 
 **Ownership boundary:** customer-facing claim/policy chat lookups and customer resubmission lists use the selected demo customer ID. The officer handles intake. The reviewer opens an existing assessment using its pending review ID. Rows with no customer ID are not returned by a customer-scoped lookup. Customer profile selection is still a demo selector, not verified identity.
 
@@ -308,9 +311,9 @@ The preliminary assessment endpoint is `POST /claims/{claim_id}/preliminary-asse
 | `data/chroma/` | Embedded chunks and Chroma metadata | Local persistent search index; rebuildable from PDFs |
 | `data/knowledgehub.sqlite` | Claims, customer submissions, review requests/decisions, chat history, and assessment checkpoints in separate tables | Local persistent application data |
 
-SQLAlchemy creates missing application tables on a fresh installation. Startup ignores the old split databases.
+FastAPI startup creates missing application tables and seeds the reference claims and policies. Importing Streamlit modules no longer creates tables or seeds rows.
 
-When the claims table is empty, `initialize_claims()` imports the ten examples from `claims.json` and any previously registered submissions. After that, `get_claim()` and `get_all_claims()` read SQLite. Sample claims have no customer ID or submission ID.
+When the claims table is empty, `initialize_data()` imports the ten examples from `claims.json` and any previously registered submissions. After that, `get_claim()` and `get_all_claims()` read SQLite. Sample claims have no customer ID or submission ID.
 
 ## 10. HTTP boundaries and errors
 
@@ -319,6 +322,10 @@ When the claims table is empty, `initialize_claims()` imports the ten examples f
 | `POST /auth/login` | Check the configured account and issue a time-limited JWT |
 | `GET /auth/me` | Read the signed-in username and role |
 | `GET /health` | Reports process/data/index availability without model calls |
+| `POST /submissions` | Customer creates or resubmits an intake request |
+| `POST /submissions/{submission_id}/register` | Officer registers an eligible request |
+| `POST /submissions/{submission_id}/hold` | Officer returns a request for more information |
+| `POST /claims/{claim_id}/customer-response` | Customer replies to an open information request |
 | `POST /knowledge/search` | Role-filtered document search; returns evidence snippets |
 | `POST /chat` | Validates question/role/customer/session ID, runs Gemini and saves the conversation |
 | `POST /claims/{claim_id}/preliminary-assessment` | Officers start assessments. Reviewers can reopen a queued assessment with its pending review ID. |

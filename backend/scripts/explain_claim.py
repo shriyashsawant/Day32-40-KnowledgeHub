@@ -8,7 +8,7 @@ from knowledge_hub.claims import (
     route_claim,
     search_synthetic_pack,
 )
-from knowledge_hub.data.claims_data import get_all_claims
+from knowledge_hub.data.claims_data import load_json
 
 
 def explain(claim: dict) -> None:
@@ -45,7 +45,7 @@ def explain(claim: dict) -> None:
 
 
 if __name__ == "__main__":
-    samples = {row["claim_id"]: row for row in get_all_claims() if row["submission_id"] is None}
+    samples = {row["claim_id"]: row for row in load_json("structured_data/claims.json")}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("claim_id", nargs="?", choices=samples, default="CLM-1001")
     explain(samples[parser.parse_args().claim_id])

@@ -39,6 +39,18 @@ echo "Starting KnowledgeHub API at http://127.0.0.1:8001"
 "$PYTHON" -m uvicorn knowledge_hub.api.api:app --host 127.0.0.1 --port 8001 &
 API_PID=$!
 
+# FastAPI owns database setup. Wait for its startup to finish before Streamlit reads data.
+for _ in {1..50}; do
+  if curl --silent --fail http://127.0.0.1:8001/health >/dev/null; then
+    break
+  fi
+  sleep 0.2
+done
+if ! curl --silent --fail http://127.0.0.1:8001/health >/dev/null; then
+  echo "KnowledgeHub API did not become ready. Check its startup error above."
+  exit 1
+fi
+
 echo "Starting KnowledgeHub frontend; open the Streamlit URL shown below."
 "$PYTHON" -m streamlit run frontend/app.py &
 UI_PID=$!

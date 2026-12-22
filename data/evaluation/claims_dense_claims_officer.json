@@ -1,0 +1,374 @@
+{
+  "role": "claims_officer",
+  "mode": "dense",
+  "generated": false,
+  "top_k": 5,
+  "questions": 20,
+  "scored": 17,
+  "hit": 17,
+  "miss": 0,
+  "restricted": 1,
+  "unanswerable": 2,
+  "source_hit_rate": 1.0,
+  "metrics": {
+    "precision_at_5": 0.247,
+    "recall_at_5": 1.0,
+    "f1_at_5": 0.389,
+    "ndcg_at_5": 0.92,
+    "mrr": 0.897,
+    "map_at_5": 0.887,
+    "hit_rate_at_5": 1.0
+  },
+  "metrics_scope": "Macro average over answerable, role-visible questions; restricted and unanswerable questions are excluded.",
+  "results": [
+    {
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-001"
+      ],
+      "retrieved_sources": [
+        "SOP-001",
+        "POL-004",
+        "SOP-002",
+        "POL-002",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "claim notification",
+        "policy number",
+        "incident date",
+        "vehicle details"
+      ]
+    },
+    {
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-002"
+      ],
+      "retrieved_sources": [
+        "SOP-002",
+        "POL-004",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "four-side views",
+        "close-up damage photos",
+        "claim ID linkage"
+      ]
+    },
+    {
+      "id": "Q03",
+      "question": "What must be checked before a surveyor is assigned?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-003"
+      ],
+      "retrieved_sources": [
+        "SOP-003",
+        "POL-006",
+        "SOP-002",
+        "SOP-001"
+      ],
+      "expected_facts": [
+        "policy lookup",
+        "incident date and period",
+        "photos and damage description"
+      ]
+    },
+    {
+      "id": "Q04",
+      "question": "Does third-party-only cover damage to the policyholder's own vehicle?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-002"
+      ],
+      "retrieved_sources": [
+        "POL-002",
+        "POL-003",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "no own-damage cover"
+      ]
+    },
+    {
+      "id": "Q05",
+      "question": "When may accidental front bumper damage be considered under comprehensive cover?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "retrieved_sources": [
+        "POL-003",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "active policy period",
+        "sudden accidental event",
+        "subject to exclusions and inspection"
+      ]
+    },
+    {
+      "id": "Q06",
+      "question": "How does the sample policy treat wear and tear?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "retrieved_sources": [
+        "POL-001",
+        "POL-003",
+        "POL-005"
+      ],
+      "expected_facts": [
+        "excluded"
+      ]
+    },
+    {
+      "id": "Q07",
+      "question": "What happens if the incident occurs after the policy expiry date?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "POL-001",
+        "POL-004"
+      ],
+      "expected_facts": [
+        "outside policy period",
+        "not active for incident date"
+      ]
+    },
+    {
+      "id": "Q08",
+      "question": "What documents are needed for a theft claim?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-004",
+        "SOP-002"
+      ],
+      "retrieved_sources": [
+        "POL-004",
+        "POL-002",
+        "SOP-002",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "authority or police report",
+        "vehicle registration",
+        "keys information where available"
+      ]
+    },
+    {
+      "id": "Q09",
+      "question": "What are the sample deductible and plastic-parts depreciation values?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-005"
+      ],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-001",
+        "POL-003",
+        "SOP-004"
+      ],
+      "expected_facts": [
+        "INR 2000 standard deductible",
+        "10 percent plastic parts"
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "How should a missing required document be handled?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-001",
+        "SOP-005"
+      ],
+      "retrieved_sources": [
+        "SOP-002",
+        "SOP-001",
+        "POL-004",
+        "SOP-005"
+      ],
+      "expected_facts": [
+        "pending documents",
+        "request missing information",
+        "record audit"
+      ]
+    },
+    {
+      "id": "Q11",
+      "question": "What are the steps for validating a repair estimate?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-004"
+      ],
+      "retrieved_sources": [
+        "SOP-004",
+        "SOP-002",
+        "POL-004",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "validate vehicle/damage/severity",
+        "rate card",
+        "record assumptions"
+      ]
+    },
+    {
+      "id": "Q12",
+      "question": "Can an old historical claim outcome determine coverage for a new claim?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-001"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "SOP-005",
+        "POL-003",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "no",
+        "historical case is context only",
+        "verify current policy"
+      ]
+    },
+    {
+      "id": "Q13",
+      "question": "What should happen if claim dates and photographs conflict?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-005"
+      ],
+      "retrieved_sources": [
+        "SOP-002",
+        "SOP-005",
+        "POL-004",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "record indicator",
+        "human review",
+        "do not label fraud"
+      ]
+    },
+    {
+      "id": "Q14",
+      "question": "What evidence is expected for fire damage?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-004"
+      ],
+      "retrieved_sources": [
+        "POL-004",
+        "SOP-002",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "photographs",
+        "authority report where available",
+        "inspection findings"
+      ]
+    },
+    {
+      "id": "Q15",
+      "question": "What is the process for surveyor assignment?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-003"
+      ],
+      "retrieved_sources": [
+        "SOP-003",
+        "SOP-002",
+        "POL-003",
+        "SOP-001"
+      ],
+      "expected_facts": [
+        "pre-assignment checklist",
+        "assign from roster",
+        "record assignment"
+      ]
+    },
+    {
+      "id": "Q16",
+      "question": "What does policy cancellation mean for an incident after cancellation?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "POL-001",
+        "POL-004",
+        "POL-002"
+      ],
+      "expected_facts": [
+        "cancellation effective date",
+        "may affect policy status"
+      ]
+    },
+    {
+      "id": "Q17",
+      "question": "What does a deductible do to the admissible amount?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-005"
+      ],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-001",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "reduces payable admissible amount",
+        "does not convert excluded loss to covered loss"
+      ]
+    },
+    {
+      "id": "Q18",
+      "question": "Summarise historical case HIST-006 and explain whether it creates a binding rule.",
+      "status": "restricted",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "SOP-005",
+        "SOP-001",
+        "POL-006"
+      ],
+      "expected_facts": []
+    },
+    {
+      "id": "Q19",
+      "question": "What is Northstar's official towing reimbursement limit for electric vehicles?",
+      "status": "unanswerable",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-003",
+        "POL-001"
+      ],
+      "expected_facts": []
+    },
+    {
+      "id": "Q20",
+      "question": "Which named surveyor is assigned to claim CLM-1004?",
+      "status": "unanswerable",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "SOP-003",
+        "SOP-005",
+        "SOP-001"
+      ],
+      "expected_facts": []
+    }
+  ]
+}

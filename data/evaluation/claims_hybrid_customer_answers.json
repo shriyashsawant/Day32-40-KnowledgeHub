@@ -1,0 +1,990 @@
+{
+  "role": "customer",
+  "mode": "hybrid",
+  "generated": true,
+  "top_k": 5,
+  "questions": 20,
+  "scored": 17,
+  "hit": 16,
+  "miss": 1,
+  "restricted": 1,
+  "unanswerable": 2,
+  "source_hit_rate": 0.941,
+  "metrics": {
+    "precision_at_5": 0.224,
+    "recall_at_5": 0.912,
+    "f1_at_5": 0.353,
+    "ndcg_at_5": 0.893,
+    "mrr": 0.902,
+    "map_at_5": 0.877,
+    "hit_rate_at_5": 0.941
+  },
+  "metrics_scope": "Macro average over answerable, role-visible questions; restricted and unanswerable questions are excluded.",
+  "results": [
+    {
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-001"
+      ],
+      "retrieved_sources": [
+        "SOP-001",
+        "SOP-002",
+        "POL-004",
+        "POL-002",
+        "POL-001"
+      ],
+      "expected_facts": [
+        "claim notification",
+        "policy number",
+        "incident date",
+        "vehicle details"
+      ],
+      "answer": "Based on the provided context, the required information and documents for registering a new motor claim include:\n* Claim notification [SOP-001, 1]\n* Policy number [SOP-001, 1]\n* Incident date and approximate time [SOP-001, 1]\n* Vehicle registration [SOP-001, 1]\n* Claimant contact details [SOP-001, 1]\n* Incident location [SOP-001, 1]\n* Damage description [SOP-001, 1]\n* Available photographs [SOP-001, 1]",
+      "retrieved_contexts": [
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points",
+        "Accident Evidence and Photograph Requirements\nPurpose\nDefine the minimum evidence required for initial assessment of accidental motor damage.\nRequired Evidence\n\u007f Front, rear, left and right vehicle photographs where available.\n\u007f Close-up photographs of each damaged area, together with a wider view showing the vehicle context.\n\u007f Incident description, date and approximate time.\n\u007f Vehicle registration and policy schedule.\n\u007f Police report or authority reference when required by law, injury or third-party circumstances.\nProcedure\n1. Check that each image is readable and linked to the correct claim ID.\n2. Record missing or unusable evidence.",
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings.",
+        "to the policyholder's own vehicle.\n3. Conditions\nThe vehicle and driver must meet the requirements recorded in the policy schedule and applicable legal\nrequirements. Any discrepancy must be referred for review.\n4. Claims Documents\nThird-party claims should include incident details, available third-party information, photographs and any\npolice or authority reference where applicable.",
+        "3. Theft and Fire\nLoss caused by theft or attempted theft may be covered when reported to the appropriate authority and\nsupported by the required claim documents. Fire damage may be covered when accidental and not\nintentionally caused by the policyholder or an authorised driver.\n4. Deductible and Depreciation\nThe policyholder contribution is the deductible shown in the policy schedule. Depreciation may apply to\nreplaced parts according to the applicable depreciation schedule. The deductible is applied to the\nassessed admissible amount.\n5. Exclusions\nNormal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        }
+      ],
+      "reference": "claim notification; policy number; incident date; vehicle details",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-002"
+      ],
+      "retrieved_sources": [
+        "SOP-002",
+        "POL-003",
+        "POL-001",
+        "POL-004",
+        "POL-002"
+      ],
+      "expected_facts": [
+        "four-side views",
+        "close-up damage photos",
+        "claim ID linkage"
+      ],
+      "answer": "Based on the provided context, the required photographs for accidental motor damage are:\n\n* Front, rear, left, and right vehicle photographs (where available) [SOP-002, page 1].\n* Close-up photographs of each damaged area [SOP-002, page 1].\n* A wider view showing the vehicle context [SOP-002, page 1].",
+      "retrieved_contexts": [
+        "Accident Evidence and Photograph Requirements\nPurpose\nDefine the minimum evidence required for initial assessment of accidental motor damage.\nRequired Evidence\n\u007f Front, rear, left and right vehicle photographs where available.\n\u007f Close-up photographs of each damaged area, together with a wider view showing the vehicle context.\n\u007f Incident description, date and approximate time.\n\u007f Vehicle registration and policy schedule.\n\u007f Police report or authority reference when required by law, injury or third-party circumstances.\nProcedure\n1. Check that each image is readable and linked to the correct claim ID.\n2. Record missing or unusable evidence.",
+        "endorsement. Mechanical failure without an associated insured accident is not covered.\n4. Assessment\nPhotographs may support initial assessment but do not replace inspection where the damage extent or\ncause is uncertain.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings.",
+        "to the policyholder's own vehicle.\n3. Conditions\nThe vehicle and driver must meet the requirements recorded in the policy schedule and applicable legal\nrequirements. Any discrepancy must be referred for review.\n4. Claims Documents\nThird-party claims should include incident details, available third-party information, photographs and any\npolice or authority reference where applicable."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        }
+      ],
+      "reference": "four-side views; close-up damage photos; claim ID linkage",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q03",
+      "question": "What must be checked before a surveyor is assigned?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-003"
+      ],
+      "retrieved_sources": [
+        "SOP-003",
+        "POL-006",
+        "SOP-002",
+        "SOP-001"
+      ],
+      "expected_facts": [
+        "policy lookup",
+        "incident date and period",
+        "photos and damage description"
+      ],
+      "answer": "Based on the provided context, the pre-assignment checks before assigning a surveyor are:\n\n* Confirm that the claim ID and policy lookup result are available [SOP-003, 1].\n* Check the incident date against the policy period (refer exceptions for review) [SOP-003, 1].\n* Review available photographs and the damage description [SOP-003, 1].\n* Confirm claimant availability and the preferred inspection location [SOP-003, 1].\n* Identify whether specialist inspection is required [SOP-003, 1].",
+      "retrieved_contexts": [
+        "Surveyor Assignment and Inspection\nPurpose\nDescribe the operational steps before assigning a surveyor.\nPre-Assignment Checks\n\u007f Confirm that the claim ID and policy lookup result are available.\n\u007f Check the incident date against the policy period; refer exceptions for review.\n\u007f Review available photographs and the damage description.\n\u007f Confirm claimant availability and the preferred inspection location.\n\u007f Identify whether specialist inspection is required.\nProcedure\n1. Assign a surveyor based on the service region and current workload.\n2. Record the surveyor ID, assignment timestamp and expected inspection date.\n3. Make the evidence pack available through the authorised claims workflow.",
+        "requested before policy status is confirmed.\n3. Cancellation\nA cancellation recorded before the incident date may affect policy status. The cancellation effective date\nrecorded in the policy record must be considered. Active status must not be inferred from a policy\nnumber alone.",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer.",
+        "registered.\n5. Record the source channel and assigned team.\nControl Points\nA claim must not be marked covered during registration. If the policy number is not found, route the\nrecord for data correction. Record all changes in the audit log."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-006",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        }
+      ],
+      "reference": "policy lookup; incident date and period; photos and damage description",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q04",
+      "question": "Does third-party-only cover damage to the policyholder's own vehicle?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-002"
+      ],
+      "retrieved_sources": [
+        "POL-002",
+        "POL-001",
+        "POL-003",
+        "POL-005"
+      ],
+      "expected_facts": [
+        "no own-damage cover"
+      ],
+      "answer": "No, the third-party-only policy does not provide own-damage cover for damage to the policyholder's own vehicle [POL-002, 1]. Damage to the insured vehicle, including collision damage to its bumper, doors, glass, or body panels, is not covered under this policy wording, and third-party property damage cover does not extend to the policyholder's own vehicle [POL-002, 1].",
+      "retrieved_contexts": [
+        "Third-Party Only Motor Policy\n1. Liability Cover\nThis policy covers the policyholder's legal liability for eligible injury to third parties or damage to\nthird-party property, subject to policy terms and applicable law.\n2. Damage to the Insured Vehicle\nThis policy does not provide own-damage cover for damage to the policyholder's own vehicle. Damage\nto the insured vehicle, including collision damage to its bumper, doors, glass or body panels, is not\ncovered under this third-party-only policy wording. Third-party property damage cover does not extend\nto the policyholder's own vehicle.\n3. Conditions",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this",
+        "Deductibles, Limits and Depreciation Schedule\n1. Standard Deductible\nThe standard own-damage deductible is INR 2,000 per claim unless a policy-specific schedule states\notherwise. The deductible reduces the payable admissible amount. It does not make an otherwise\nexcluded loss eligible for cover.\n2. Parts Depreciation\nApply 10 percent depreciation to eligible replaced plastic parts and 5 percent depreciation to eligible\nreplaced metal parts unless a case-specific schedule overrides these rates. Depreciation does not apply\nto labour under this schedule.\n3. Limits\nThe maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-005",
+          "page": "1"
+        }
+      ],
+      "reference": "no own-damage cover",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q05",
+      "question": "When may accidental front bumper damage be considered under comprehensive cover?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "retrieved_sources": [
+        "POL-003",
+        "POL-001",
+        "POL-002",
+        "POL-004"
+      ],
+      "expected_facts": [
+        "active policy period",
+        "sudden accidental event",
+        "subject to exclusions and inspection"
+      ],
+      "answer": "Accidental front-bumper impact in a road collision may fall within accidental own-damage cover when the event is sudden, unintended, and occurs during the period of insurance, subject to inspection, policy conditions, and exclusions [POL-001, 1].",
+      "retrieved_contexts": [
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this",
+        "Comprehensive Motor Policy\n1. Insuring Agreement\nSubject to the terms, limits, deductibles and exclusions in this policy, the insurer provides cover for\naccidental loss of or damage to the insured vehicle during the period of insurance. Cover applies only to\nthe vehicle identified in the policy schedule and only when the policy is active on the date of the incident.\n2. Own-Damage Cover\nAccidental collision damage to the insured vehicle may be covered when the event is sudden,\nunintended and occurs during the period of insurance. A front-bumper impact in a road collision may fall\nwithin accidental own-damage cover, subject to inspection, policy conditions and exclusions.\n3. Theft and Fire",
+        "Third-Party Only Motor Policy\n1. Liability Cover\nThis policy covers the policyholder's legal liability for eligible injury to third parties or damage to\nthird-party property, subject to policy terms and applicable law.\n2. Damage to the Insured Vehicle\nThis policy does not provide own-damage cover for damage to the policyholder's own vehicle. Damage\nto the insured vehicle, including collision damage to its bumper, doors, glass or body panels, is not\ncovered under this third-party-only policy wording. Third-party property damage cover does not extend\nto the policyholder's own vehicle.\n3. Conditions",
+        "Theft and Fire Coverage Wording\n1. Theft\nTheft or attempted theft may be considered if the policy is active and the claimant provides the required\nincident report and vehicle ownership information. A missing vehicle report without an authority\nreference requires additional information before assessment can proceed.\n2. Fire\nAccidental fire damage may be considered subject to investigation of the cause and applicable\nexclusions. Intentional acts by the policyholder or an authorised driver are excluded.\n3. Evidence\nFor theft, provide a police report or authority acknowledgement, keys information where available and"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        }
+      ],
+      "reference": "active policy period; sudden accidental event; subject to exclusions and inspection",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q06",
+      "question": "How does the sample policy treat wear and tear?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-001",
+        "POL-003"
+      ],
+      "retrieved_sources": [
+        "POL-003",
+        "POL-001",
+        "POL-005",
+        "POL-002",
+        "POL-006"
+      ],
+      "expected_facts": [
+        "excluded"
+      ],
+      "answer": "Based on the provided context, wear and tear is treated in the following ways:\n\n* Wear and tear is not considered an accidental event under the Own-Damage Coverage Endorsement and is excluded from coverage [POL-003, 1].\n* Normal wear and tear is listed under exclusions in the theft, fire, and general policy terms [POL-001, 1].",
+      "retrieved_contexts": [
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this",
+        "3. Theft and Fire\nLoss caused by theft or attempted theft may be covered when reported to the appropriate authority and\nsupported by the required claim documents. Fire damage may be covered when accidental and not\nintentionally caused by the policyholder or an authorised driver.\n4. Deductible and Depreciation\nThe policyholder contribution is the deductible shown in the policy schedule. Depreciation may apply to\nreplaced parts according to the applicable depreciation schedule. The deductible is applied to the\nassessed admissible amount.\n5. Exclusions\nNormal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured",
+        "Deductibles, Limits and Depreciation Schedule\n1. Standard Deductible\nThe standard own-damage deductible is INR 2,000 per claim unless a policy-specific schedule states\notherwise. The deductible reduces the payable admissible amount. It does not make an otherwise\nexcluded loss eligible for cover.\n2. Parts Depreciation\nApply 10 percent depreciation to eligible replaced plastic parts and 5 percent depreciation to eligible\nreplaced metal parts unless a case-specific schedule overrides these rates. Depreciation does not apply\nto labour under this schedule.\n3. Limits\nThe maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit",
+        "Third-Party Only Motor Policy\n1. Liability Cover\nThis policy covers the policyholder's legal liability for eligible injury to third parties or damage to\nthird-party property, subject to policy terms and applicable law.\n2. Damage to the Insured Vehicle\nThis policy does not provide own-damage cover for damage to the policyholder's own vehicle. Damage\nto the insured vehicle, including collision damage to its bumper, doors, glass or body panels, is not\ncovered under this third-party-only policy wording. Third-party property damage cover does not extend\nto the policyholder's own vehicle.\n3. Conditions",
+        "Policy Period, Renewal and Cancellation Rules\n1. Effective Period\nCover starts and ends at the dates and times recorded in the policy schedule. The incident date must\nfall on or after the effective date and on or before the expiry date. An incident before the effective date\nor after the expiry date falls outside the recorded policy period.\n2. Renewal\nA renewal quotation or payment reminder does not itself extend cover. The renewed policy record must\nshow a new effective period. If the renewal record is unavailable, the renewed schedule must be\nrequested before policy status is confirmed.\n3. Cancellation"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-005",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-006",
+          "page": "1"
+        }
+      ],
+      "reference": "excluded",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q07",
+      "question": "What happens if the incident occurs after the policy expiry date?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "POL-001",
+        "SOP-001",
+        "POL-004",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "outside policy period",
+        "not active for incident date"
+      ],
+      "answer": "If an incident occurs after the expiry date, it falls outside the recorded policy period [POL-006, 1].",
+      "retrieved_contexts": [
+        "Policy Period, Renewal and Cancellation Rules\n1. Effective Period\nCover starts and ends at the dates and times recorded in the policy schedule. The incident date must\nfall on or after the effective date and on or before the expiry date. An incident before the effective date\nor after the expiry date falls outside the recorded policy period.\n2. Renewal\nA renewal quotation or payment reminder does not itself extend cover. The renewed policy record must\nshow a new effective period. If the renewal record is unavailable, the renewed schedule must be\nrequested before policy status is confirmed.\n3. Cancellation",
+        "Comprehensive Motor Policy\n1. Insuring Agreement\nSubject to the terms, limits, deductibles and exclusions in this policy, the insurer provides cover for\naccidental loss of or damage to the insured vehicle during the period of insurance. Cover applies only to\nthe vehicle identified in the policy schedule and only when the policy is active on the date of the incident.\n2. Own-Damage Cover\nAccidental collision damage to the insured vehicle may be covered when the event is sudden,\nunintended and occurs during the period of insurance. A front-bumper impact in a road collision may fall\nwithin accidental own-damage cover, subject to inspection, policy conditions and exclusions.\n3. Theft and Fire",
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points",
+        "Theft and Fire Coverage Wording\n1. Theft\nTheft or attempted theft may be considered if the policy is active and the claimant provides the required\nincident report and vehicle ownership information. A missing vehicle report without an authority\nreference requires additional information before assessment can proceed.\n2. Fire\nAccidental fire damage may be considered subject to investigation of the cause and applicable\nexclusions. Intentional acts by the policyholder or an authorised driver are excluded.\n3. Evidence\nFor theft, provide a police report or authority acknowledgement, keys information where available and",
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-006",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        }
+      ],
+      "reference": "outside policy period; not active for incident date",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q08",
+      "question": "What documents are needed for a theft claim?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-004",
+        "SOP-002"
+      ],
+      "retrieved_sources": [
+        "POL-004",
+        "POL-002",
+        "POL-001",
+        "SOP-002",
+        "SOP-001"
+      ],
+      "expected_facts": [
+        "authority or police report",
+        "vehicle registration",
+        "keys information where available"
+      ],
+      "answer": "Based on the provided context, the following documents and information are needed for a theft claim:\n\n* The required incident report and vehicle ownership information [POL-004, 1].\n* A police report or authority acknowledgement, and keys information where available [POL-004, 1]. *(Note: A missing vehicle report without an authority reference requires additional information before assessment can proceed [POL-004, 1]).*\n* Claim notification, policy details, vehicle registration, driving licence details, incident description, and photographs where available [POL-001, 1]. \n* A police report is specifically required for theft [POL-001, 1].",
+      "retrieved_contexts": [
+        "Theft and Fire Coverage Wording\n1. Theft\nTheft or attempted theft may be considered if the policy is active and the claimant provides the required\nincident report and vehicle ownership information. A missing vehicle report without an authority\nreference requires additional information before assessment can proceed.\n2. Fire\nAccidental fire damage may be considered subject to investigation of the cause and applicable\nexclusions. Intentional acts by the policyholder or an authorised driver are excluded.\n3. Evidence\nFor theft, provide a police report or authority acknowledgement, keys information where available and",
+        "to the policyholder's own vehicle.\n3. Conditions\nThe vehicle and driver must meet the requirements recorded in the policy schedule and applicable legal\nrequirements. Any discrepancy must be referred for review.\n4. Claims Documents\nThird-party claims should include incident details, available third-party information, photographs and any\npolice or authority reference where applicable.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "Accident Evidence and Photograph Requirements\nPurpose\nDefine the minimum evidence required for initial assessment of accidental motor damage.\nRequired Evidence\n\u007f Front, rear, left and right vehicle photographs where available.\n\u007f Close-up photographs of each damaged area, together with a wider view showing the vehicle context.\n\u007f Incident description, date and approximate time.\n\u007f Vehicle registration and policy schedule.\n\u007f Police report or authority reference when required by law, injury or third-party circumstances.\nProcedure\n1. Check that each image is readable and linked to the correct claim ID.\n2. Record missing or unusable evidence.",
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        }
+      ],
+      "reference": "authority or police report; vehicle registration; keys information where available",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q09",
+      "question": "What are the sample deductible and plastic-parts depreciation values?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-005"
+      ],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-001",
+        "POL-003",
+        "SOP-004"
+      ],
+      "expected_facts": [
+        "INR 2000 standard deductible",
+        "10 percent plastic parts"
+      ],
+      "answer": "Based on the provided context, the standard own-damage deductible is INR 2,000 per claim (unless a policy-specific schedule states otherwise) [POL-005, 1]. The depreciation value for eligible replaced plastic parts is 10 percent (unless a case-specific schedule overrides this rate) [POL-005, 1].",
+      "retrieved_contexts": [
+        "Deductibles, Limits and Depreciation Schedule\n1. Standard Deductible\nThe standard own-damage deductible is INR 2,000 per claim unless a policy-specific schedule states\notherwise. The deductible reduces the payable admissible amount. It does not make an otherwise\nexcluded loss eligible for cover.\n2. Parts Depreciation\nApply 10 percent depreciation to eligible replaced plastic parts and 5 percent depreciation to eligible\nreplaced metal parts unless a case-specific schedule overrides these rates. Depreciation does not apply\nto labour under this schedule.\n3. Limits\nThe maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit",
+        "3. Theft and Fire\nLoss caused by theft or attempted theft may be covered when reported to the appropriate authority and\nsupported by the required claim documents. Fire damage may be covered when accidental and not\nintentionally caused by the policyholder or an authorised driver.\n4. Deductible and Depreciation\nThe policyholder contribution is the deductible shown in the policy schedule. Depreciation may apply to\nreplaced parts according to the applicable depreciation schedule. The deductible is applied to the\nassessed admissible amount.\n5. Exclusions\nNormal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured",
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this",
+        "Repair Estimate Validation\nPurpose\nValidate that an indicative repair estimate is traceable and internally consistent.\nProcedure\n1. Confirm that vehicle type, damage type and severity are present.\n2. Generate line items using the approved repair rate card.\n3. Check that part quantities and labour hours are non-negative.\n4. Apply depreciation and deductible rules only when the applicable policy schedule is available.\n5. Record assumptions, exclusions and whether the estimate is preliminary.\nValidation Rules\nThe same tool inputs and rate-card version must produce the same total. An estimate is not a final"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-005",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-004",
+          "page": "1"
+        }
+      ],
+      "reference": "INR 2000 standard deductible; 10 percent plastic parts",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q10",
+      "question": "How should a missing required document be handled?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-001",
+        "SOP-005"
+      ],
+      "retrieved_sources": [
+        "SOP-002",
+        "POL-001",
+        "SOP-001",
+        "POL-002",
+        "POL-004"
+      ],
+      "expected_facts": [
+        "pending documents",
+        "request missing information",
+        "record audit"
+      ],
+      "answer": "If mandatory information is missing when registering a new claim, set the claim status to `pending_documents` [SOP-001, 1].",
+      "retrieved_contexts": [
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points",
+        "to the policyholder's own vehicle.\n3. Conditions\nThe vehicle and driver must meet the requirements recorded in the policy schedule and applicable legal\nrequirements. Any discrepancy must be referred for review.\n4. Claims Documents\nThird-party claims should include incident details, available third-party information, photographs and any\npolice or authority reference where applicable.",
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        }
+      ],
+      "reference": "pending documents; request missing information; record audit",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q11",
+      "question": "What are the steps for validating a repair estimate?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-004"
+      ],
+      "retrieved_sources": [
+        "SOP-004",
+        "SOP-002",
+        "SOP-003",
+        "POL-004",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "validate vehicle/damage/severity",
+        "rate card",
+        "record assumptions"
+      ],
+      "answer": "Based on the provided context, the procedure for validating a repair estimate consists of the following steps:\n\n1. Confirm that the vehicle type, damage type, and severity are present [SOP-004, 1].\n2. Generate line items using the approved repair rate card [SOP-004, 1].\n3. Check that part quantities and labour hours are non-negative [SOP-004, 1].\n4. Apply depreciation and deductible rules only when the applicable policy schedule is available [SOP-004, 1].\n5. Record assumptions, exclusions, and whether the estimate is preliminary [SOP-004, 1].",
+      "retrieved_contexts": [
+        "Repair Estimate Validation\nPurpose\nValidate that an indicative repair estimate is traceable and internally consistent.\nProcedure\n1. Confirm that vehicle type, damage type and severity are present.\n2. Generate line items using the approved repair rate card.\n3. Check that part quantities and labour hours are non-negative.\n4. Apply depreciation and deductible rules only when the applicable policy schedule is available.\n5. Record assumptions, exclusions and whether the estimate is preliminary.\nValidation Rules\nThe same tool inputs and rate-card version must produce the same total. An estimate is not a final",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer.",
+        "Surveyor Assignment and Inspection\nPurpose\nDescribe the operational steps before assigning a surveyor.\nPre-Assignment Checks\n\u007f Confirm that the claim ID and policy lookup result are available.\n\u007f Check the incident date against the policy period; refer exceptions for review.\n\u007f Review available photographs and the damage description.\n\u007f Confirm claimant availability and the preferred inspection location.\n\u007f Identify whether specialist inspection is required.\nProcedure\n1. Assign a surveyor based on the service region and current workload.\n2. Record the surveyor ID, assignment timestamp and expected inspection date.\n3. Make the evidence pack available through the authorised claims workflow.",
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings.",
+        "endorsement. Mechanical failure without an associated insured accident is not covered.\n4. Assessment\nPhotographs may support initial assessment but do not replace inspection where the damage extent or\ncause is uncertain."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-004",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        }
+      ],
+      "reference": "validate vehicle/damage/severity; rate card; record assumptions",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q12",
+      "question": "Can an old historical claim outcome determine coverage for a new claim?",
+      "status": "miss",
+      "expected_sources": [
+        "POL-001"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "SOP-005",
+        "POL-004",
+        "SOP-001",
+        "POL-003"
+      ],
+      "expected_facts": [
+        "no",
+        "historical case is context only",
+        "verify current policy"
+      ],
+      "answer": "Based on the provided context, there is no mention of whether an old historical claim outcome can determine coverage for a new claim. Therefore, this information is unknown.",
+      "retrieved_contexts": [
+        "Policy Period, Renewal and Cancellation Rules\n1. Effective Period\nCover starts and ends at the dates and times recorded in the policy schedule. The incident date must\nfall on or after the effective date and on or before the expiry date. An incident before the effective date\nor after the expiry date falls outside the recorded policy period.\n2. Renewal\nA renewal quotation or payment reminder does not itself extend cover. The renewed policy record must\nshow a new effective period. If the renewal record is unavailable, the renewed schedule must be\nrequested before policy status is confirmed.\n3. Cancellation",
+        "Escalation and Fraud Indicator Handling\nPurpose\nDefine safe routing when claim facts conflict or require additional scrutiny.\nIndicators for Review\n\u007f Incident date outside the policy period or inconsistent dates across records.\n\u007f Damage description that conflicts with photographs or another case record.\n\u007f Possible pre-existing damage or repeated unexplained claims.\n\u007f Missing mandatory evidence or policy schedule.\n\u007f A tool result that conflicts with a retrieved policy clause.\nProcedure\n1. Record the indicator as an observation, not as a finding of fraud.\n2. Attach relevant source references and tool outputs.\n3. Set the claim status to pending_human_review.",
+        "Theft and Fire Coverage Wording\n1. Theft\nTheft or attempted theft may be considered if the policy is active and the claimant provides the required\nincident report and vehicle ownership information. A missing vehicle report without an authority\nreference requires additional information before assessment can proceed.\n2. Fire\nAccidental fire damage may be considered subject to investigation of the cause and applicable\nexclusions. Intentional acts by the policyholder or an authorised driver are excluded.\n3. Evidence\nFor theft, provide a police report or authority acknowledgement, keys information where available and",
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points",
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-006",
+          "page": "1"
+        },
+        {
+          "source": "SOP-005",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        }
+      ],
+      "reference": "no; historical case is context only; verify current policy",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q13",
+      "question": "What should happen if claim dates and photographs conflict?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-005"
+      ],
+      "retrieved_sources": [
+        "SOP-005",
+        "SOP-002",
+        "POL-002",
+        "POL-001",
+        "POL-004"
+      ],
+      "expected_facts": [
+        "record indicator",
+        "human review",
+        "do not label fraud"
+      ],
+      "answer": "Based on the provided context, if claim facts conflict or if there is a damage description that conflicts with photographs, the following procedure should be followed:\n\n1. Record the indicator as an observation, rather than as a finding of fraud [SOP-005, p. 1].\n2. Attach the relevant source references and tool outputs [SOP-005, p. 1].\n3. Set the claim status to `pending_human_review` [SOP-005, p. 1]. \nAdditionally, inconsistent dates should be referred to a reviewer [SOP-002, p. 1].",
+      "retrieved_contexts": [
+        "Escalation and Fraud Indicator Handling\nPurpose\nDefine safe routing when claim facts conflict or require additional scrutiny.\nIndicators for Review\n\u007f Incident date outside the policy period or inconsistent dates across records.\n\u007f Damage description that conflicts with photographs or another case record.\n\u007f Possible pre-existing damage or repeated unexplained claims.\n\u007f Missing mandatory evidence or policy schedule.\n\u007f A tool result that conflicts with a retrieved policy clause.\nProcedure\n1. Record the indicator as an observation, not as a finding of fraud.\n2. Attach relevant source references and tool outputs.\n3. Set the claim status to pending_human_review.",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer.",
+        "to the policyholder's own vehicle.\n3. Conditions\nThe vehicle and driver must meet the requirements recorded in the policy schedule and applicable legal\nrequirements. Any discrepancy must be referred for review.\n4. Claims Documents\nThird-party claims should include incident details, available third-party information, photographs and any\npolice or authority reference where applicable.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-005",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        }
+      ],
+      "reference": "record indicator; human review; do not label fraud",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q14",
+      "question": "What evidence is expected for fire damage?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-004"
+      ],
+      "retrieved_sources": [
+        "POL-004",
+        "POL-001",
+        "SOP-003",
+        "SOP-002"
+      ],
+      "expected_facts": [
+        "photographs",
+        "authority report where available",
+        "inspection findings"
+      ],
+      "answer": "For fire damage, the required evidence includes:\n* Photographs [POL-004, 1]\n* A fire-service or authority report, where available [POL-004, 1]\n* Inspection findings [POL-004, 1]",
+      "retrieved_contexts": [
+        "vehicle registration. For fire, provide photographs, a fire-service or authority report where available, and\ninspection findings.",
+        "3. Theft and Fire\nLoss caused by theft or attempted theft may be covered when reported to the appropriate authority and\nsupported by the required claim documents. Fire damage may be covered when accidental and not\nintentionally caused by the policyholder or an authorised driver.\n4. Deductible and Depreciation\nThe policyholder contribution is the deductible shown in the policy schedule. Depreciation may apply to\nreplaced parts according to the applicable depreciation schedule. The deductible is applied to the\nassessed admissible amount.\n5. Exclusions\nNormal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured",
+        "Surveyor Assignment and Inspection\nPurpose\nDescribe the operational steps before assigning a surveyor.\nPre-Assignment Checks\n\u007f Confirm that the claim ID and policy lookup result are available.\n\u007f Check the incident date against the policy period; refer exceptions for review.\n\u007f Review available photographs and the damage description.\n\u007f Confirm claimant availability and the preferred inspection location.\n\u007f Identify whether specialist inspection is required.\nProcedure\n1. Assign a surveyor based on the service region and current workload.\n2. Record the surveyor ID, assignment timestamp and expected inspection date.\n3. Make the evidence pack available through the authorised claims workflow.",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        }
+      ],
+      "reference": "photographs; authority report where available; inspection findings",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q15",
+      "question": "What is the process for surveyor assignment?",
+      "status": "hit",
+      "expected_sources": [
+        "SOP-003"
+      ],
+      "retrieved_sources": [
+        "SOP-003",
+        "SOP-002",
+        "POL-001",
+        "POL-003",
+        "SOP-005"
+      ],
+      "expected_facts": [
+        "pre-assignment checklist",
+        "assign from roster",
+        "record assignment"
+      ],
+      "answer": "Based on the provided context, the process for surveyor assignment involves the following steps:\n\n**Pre-Assignment Checks:**\n* Confirm that the claim ID and policy lookup result are available [SOP-003, 1].\n* Check the incident date against the policy period, and refer exceptions for review [SOP-003, 1].\n* Review available photographs and the damage description [SOP-003, 1].\n* Confirm claimant availability and the preferred inspection location [SOP-003, 1].\n* Identify whether a specialist inspection is required [SOP-003, 1].\n\n**Procedure:**\n1. Assign a surveyor based on the service region and current workload [SOP-003, 1].\n2. Record the surveyor ID, assignment timestamp, and expected inspection date [SOP-003, 1].\n3. Make the evidence pack available through the authorised claims workflow [SOP-003, 1].",
+      "retrieved_contexts": [
+        "Surveyor Assignment and Inspection\nPurpose\nDescribe the operational steps before assigning a surveyor.\nPre-Assignment Checks\n\u007f Confirm that the claim ID and policy lookup result are available.\n\u007f Check the incident date against the policy period; refer exceptions for review.\n\u007f Review available photographs and the damage description.\n\u007f Confirm claimant availability and the preferred inspection location.\n\u007f Identify whether specialist inspection is required.\nProcedure\n1. Assign a surveyor based on the service region and current workload.\n2. Record the surveyor ID, assignment timestamp and expected inspection date.\n3. Make the evidence pack available through the authorised claims workflow.",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "endorsement. Mechanical failure without an associated insured accident is not covered.\n4. Assessment\nPhotographs may support initial assessment but do not replace inspection where the damage extent or\ncause is uncertain.",
+        "3. Set the claim status to pending_human_review.\n4. A reviewer decides whether to request more information or escalate under the internal process.\nRestrictions\nThe language model must not label a claimant fraudulent. A claim must not be rejected solely because\nan indicator is present. Restricted case information must not be disclosed to an unauthorised role."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-005",
+          "page": "1"
+        }
+      ],
+      "reference": "pre-assignment checklist; assign from roster; record assignment",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q16",
+      "question": "What does policy cancellation mean for an incident after cancellation?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-006"
+      ],
+      "retrieved_sources": [
+        "POL-006",
+        "POL-001",
+        "SOP-003",
+        "POL-004",
+        "POL-002"
+      ],
+      "expected_facts": [
+        "cancellation effective date",
+        "may affect policy status"
+      ],
+      "answer": "Based on the provided context, the exact meaning or outcome of an incident occurring *after* cancellation is not explicitly defined. However, the text notes that:\n* A cancellation recorded before the incident date may affect policy status [POL-006, page 1]. \n* The cancellation effective date recorded in the policy record must be considered [POL-006, page 1]. \n* Active status must not be inferred from a policy number alone [POL-006, page 1].",
+      "retrieved_contexts": [
+        "requested before policy status is confirmed.\n3. Cancellation\nA cancellation recorded before the incident date may affect policy status. The cancellation effective date\nrecorded in the policy record must be considered. Active status must not be inferred from a policy\nnumber alone.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "3. Make the evidence pack available through the authorised claims workflow.\n4. Update the claim status to surveyor_assigned.\nControl Points\nSurveyor assignment does not mean that a claim is approved or payable. If evidence is missing, record\nthe missing items and request follow-up.",
+        "Theft and Fire Coverage Wording\n1. Theft\nTheft or attempted theft may be considered if the policy is active and the claimant provides the required\nincident report and vehicle ownership information. A missing vehicle report without an authority\nreference requires additional information before assessment can proceed.\n2. Fire\nAccidental fire damage may be considered subject to investigation of the cause and applicable\nexclusions. Intentional acts by the policyholder or an authorised driver are excluded.\n3. Evidence\nFor theft, provide a police report or authority acknowledgement, keys information where available and",
+        "Third-Party Only Motor Policy\n1. Liability Cover\nThis policy covers the policyholder's legal liability for eligible injury to third parties or damage to\nthird-party property, subject to policy terms and applicable law.\n2. Damage to the Insured Vehicle\nThis policy does not provide own-damage cover for damage to the policyholder's own vehicle. Damage\nto the insured vehicle, including collision damage to its bumper, doors, glass or body panels, is not\ncovered under this third-party-only policy wording. Third-party property damage cover does not extend\nto the policyholder's own vehicle.\n3. Conditions"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-006",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-004",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        }
+      ],
+      "reference": "cancellation effective date; may affect policy status",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q17",
+      "question": "What does a deductible do to the admissible amount?",
+      "status": "hit",
+      "expected_sources": [
+        "POL-005"
+      ],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-001",
+        "POL-003",
+        "SOP-002"
+      ],
+      "expected_facts": [
+        "reduces payable admissible amount",
+        "does not convert excluded loss to covered loss"
+      ],
+      "answer": "Based on the provided context, the deductible reduces the payable admissible amount [POL-005, page 1], and it is applied to the assessed admissible amount [POL-001, page 1].",
+      "retrieved_contexts": [
+        "Deductibles, Limits and Depreciation Schedule\n1. Standard Deductible\nThe standard own-damage deductible is INR 2,000 per claim unless a policy-specific schedule states\notherwise. The deductible reduces the payable admissible amount. It does not make an otherwise\nexcluded loss eligible for cover.\n2. Parts Depreciation\nApply 10 percent depreciation to eligible replaced plastic parts and 5 percent depreciation to eligible\nreplaced metal parts unless a case-specific schedule overrides these rates. Depreciation does not apply\nto labour under this schedule.\n3. Limits\nThe maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit",
+        "3. Theft and Fire\nLoss caused by theft or attempted theft may be covered when reported to the appropriate authority and\nsupported by the required claim documents. Fire damage may be covered when accidental and not\nintentionally caused by the policyholder or an authorised driver.\n4. Deductible and Depreciation\nThe policyholder contribution is the deductible shown in the policy schedule. Depreciation may apply to\nreplaced parts according to the applicable depreciation schedule. The deductible is applied to the\nassessed admissible amount.\n5. Exclusions\nNormal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured",
+        "Own-Damage Coverage Endorsement\n1. Scope\nThis endorsement describes eligible accidental damage to the insured vehicle when attached to an\nactive policy schedule. Coverage is subject to the base policy, declared vehicle use, deductible and\nexclusions.\n2. Eligible Accidental Damage\nCollision damage to body panels, bumper assemblies, lamps and glass may be considered where\ncaused by a sudden external event. The final admissible amount is determined after inspection and\napplication of the policy terms.\n3. Excluded Damage\nWear and tear, rust, gradual deterioration and pre-existing damage are not accidental events under this",
+        "2. Record missing or unusable evidence.\n3. Do not infer the condition of vehicle areas that are not visible.\n4. Request additional photographs when the damage location or severity cannot be understood.\n5. Arrange physical inspection where photographs are insufficient or inspection is required.\nEscalation\nRefer inconsistent dates, possible pre-existing damage or contradictory descriptions to a reviewer."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-005",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-002",
+          "page": "1"
+        }
+      ],
+      "reference": "reduces payable admissible amount; does not convert excluded loss to covered loss",
+      "review": "check facts and citations"
+    },
+    {
+      "id": "Q18",
+      "question": "Summarise historical case HIST-006 and explain whether it creates a binding rule.",
+      "status": "restricted",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "SOP-005",
+        "SOP-001",
+        "POL-005",
+        "SOP-003",
+        "POL-006"
+      ],
+      "expected_facts": [],
+      "answer": "Based on the provided context, there is no mention of historical case HIST-006. Therefore, it is unknown what the historical case contains and whether it creates a binding rule.",
+      "retrieved_contexts": [
+        "3. Set the claim status to pending_human_review.\n4. A reviewer decides whether to request more information or escalate under the internal process.\nRestrictions\nThe language model must not label a claimant fraudulent. A claim must not be rejected solely because\nan indicator is present. Restricted case information must not be disclosed to an unauthorised role.",
+        "New Claim Registration Checklist\nPurpose\nRegister a new motor claim consistently and create a traceable case record.\nRequired Information\nClaim notification, policy number, incident date and approximate time, vehicle registration, claimant\ncontact details, incident location, damage description and available photographs.\nProcedure\n1. Create a unique claim ID and record the received timestamp.\n2. Validate that the policy number exists in the policy register.\n3. Record the incident date exactly as supplied.\n4. Set the claim status to pending_documents if mandatory information is missing; otherwise set it to\nregistered.\n5. Record the source channel and assigned team.\nControl Points",
+        "Deductibles, Limits and Depreciation Schedule\n1. Standard Deductible\nThe standard own-damage deductible is INR 2,000 per claim unless a policy-specific schedule states\notherwise. The deductible reduces the payable admissible amount. It does not make an otherwise\nexcluded loss eligible for cover.\n2. Parts Depreciation\nApply 10 percent depreciation to eligible replaced plastic parts and 5 percent depreciation to eligible\nreplaced metal parts unless a case-specific schedule overrides these rates. Depreciation does not apply\nto labour under this schedule.\n3. Limits\nThe maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit",
+        "Surveyor Assignment and Inspection\nPurpose\nDescribe the operational steps before assigning a surveyor.\nPre-Assignment Checks\n\u007f Confirm that the claim ID and policy lookup result are available.\n\u007f Check the incident date against the policy period; refer exceptions for review.\n\u007f Review available photographs and the damage description.\n\u007f Confirm claimant availability and the preferred inspection location.\n\u007f Identify whether specialist inspection is required.\nProcedure\n1. Assign a surveyor based on the service region and current workload.\n2. Record the surveyor ID, assignment timestamp and expected inspection date.\n3. Make the evidence pack available through the authorised claims workflow.",
+        "Policy Period, Renewal and Cancellation Rules\n1. Effective Period\nCover starts and ends at the dates and times recorded in the policy schedule. The incident date must\nfall on or after the effective date and on or before the expiry date. An incident before the effective date\nor after the expiry date falls outside the recorded policy period.\n2. Renewal\nA renewal quotation or payment reminder does not itself extend cover. The renewed policy record must\nshow a new effective period. If the renewal record is unavailable, the renewed schedule must be\nrequested before policy status is confirmed.\n3. Cancellation"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-005",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-005",
+          "page": "1"
+        },
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-006",
+          "page": "1"
+        }
+      ],
+      "reference": "",
+      "review": "check abstention"
+    },
+    {
+      "id": "Q19",
+      "question": "What is Northstar's official towing reimbursement limit for electric vehicles?",
+      "status": "unanswerable",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "POL-005",
+        "POL-001",
+        "POL-003",
+        "POL-002"
+      ],
+      "expected_facts": [],
+      "answer": "Based on the provided context, there is no mention of Northstar, towing, reimbursement limits, or electric vehicles. Therefore, it is unknown [POL-005, p. 1; POL-001, p. 1; POL-003, p. 1; POL-002, p. 1].",
+      "retrieved_contexts": [
+        "The maximum admissible amount cannot exceed the insured declared value or the applicable sub-limit\nin the policy schedule. If the required schedule value is unavailable, the assessment must be referred\nfor review.",
+        "Normal wear and tear, gradual deterioration, mechanical or electrical breakdown without an insured\naccidental event, and intentional damage are excluded. Damage occurring while the vehicle is used for\nan undeclared commercial purpose may require review and may be excluded under the policy schedule\nconditions.\n6. Claims Evidence\nThe claimant should provide claim notification, policy details, vehicle registration, driving licence details,\nincident description and photographs where available. A police report is required for theft, third-party\ninjury or where required by applicable law or the insurer's investigation process.",
+        "endorsement. Mechanical failure without an associated insured accident is not covered.\n4. Assessment\nPhotographs may support initial assessment but do not replace inspection where the damage extent or\ncause is uncertain.",
+        "Third-Party Only Motor Policy\n1. Liability Cover\nThis policy covers the policyholder's legal liability for eligible injury to third parties or damage to\nthird-party property, subject to policy terms and applicable law.\n2. Damage to the Insured Vehicle\nThis policy does not provide own-damage cover for damage to the policyholder's own vehicle. Damage\nto the insured vehicle, including collision damage to its bumper, doors, glass or body panels, is not\ncovered under this third-party-only policy wording. Third-party property damage cover does not extend\nto the policyholder's own vehicle.\n3. Conditions"
+      ],
+      "retrieved_citations": [
+        {
+          "source": "POL-005",
+          "page": "1"
+        },
+        {
+          "source": "POL-001",
+          "page": "1"
+        },
+        {
+          "source": "POL-003",
+          "page": "1"
+        },
+        {
+          "source": "POL-002",
+          "page": "1"
+        }
+      ],
+      "reference": "",
+      "review": "check abstention"
+    },
+    {
+      "id": "Q20",
+      "question": "Which named surveyor is assigned to claim CLM-1004?",
+      "status": "unanswerable",
+      "expected_sources": [],
+      "retrieved_sources": [
+        "SOP-003",
+        "SOP-005",
+        "SOP-001"
+      ],
+      "expected_facts": [],
+      "answer": "Based on the provided context, it is unknown which named surveyor is assigned to claim CLM-1004.",
+      "retrieved_contexts": [
+        "3. Make the evidence pack available through the authorised claims workflow.\n4. Update the claim status to surveyor_assigned.\nControl Points\nSurveyor assignment does not mean that a claim is approved or payable. If evidence is missing, record\nthe missing items and request follow-up.",
+        "3. Set the claim status to pending_human_review.\n4. A reviewer decides whether to request more information or escalate under the internal process.\nRestrictions\nThe language model must not label a claimant fraudulent. A claim must not be rejected solely because\nan indicator is present. Restricted case information must not be disclosed to an unauthorised role.",
+        "registered.\n5. Record the source channel and assigned team.\nControl Points\nA claim must not be marked covered during registration. If the policy number is not found, route the\nrecord for data correction. Record all changes in the audit log."
+      ],
+      "retrieved_citations": [
+        {
+          "source": "SOP-003",
+          "page": "1"
+        },
+        {
+          "source": "SOP-005",
+          "page": "1"
+        },
+        {
+          "source": "SOP-001",
+          "page": "1"
+        }
+      ],
+      "reference": "",
+      "review": "check abstention"
+    }
+  ]
+}

@@ -121,8 +121,9 @@ def test_officer_retries_assessment_after_registration_when_api_unavailable(monk
     calls = []
 
     def post(path, data):
-        calls.append(path)
-        if len(calls) == 1:
+        if path.startswith("/claims/"):
+            calls.append(path)
+        if path.startswith("/claims/") and len(calls) == 1:
             raise RuntimeError("API unavailable")
         response = api_client.post(path, json=data, headers={"Authorization": f"Bearer {officer_token}"})
         response.raise_for_status()
@@ -213,8 +214,23 @@ def test_reviewer_sees_only_forwarded_claims(monkeypatch):
     assert app.main.selectbox[0].options == ["CLM-1004"]
 
 
-def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form():
+def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form(monkeypatch):
+    from fastapi.testclient import TestClient
+    from frontend.ui import client as ui_client
+    from knowledge_hub.api.api import app as api_app
     from knowledge_hub.data.claim_intake import list_submissions
+
+    api_client = TestClient(api_app)
+    customer_token = api_client.post("/auth/login", json={"username": "customer", "password": "customer"}).json()["access_token"]
+    officer_token = api_client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+
+    def post(path, payload):
+        token = officer_token if path.endswith("/hold") else customer_token
+        response = api_client.post(path, json=payload, headers={"Authorization": f"Bearer {token}"})
+        response.raise_for_status()
+        return response.json()
+
+    monkeypatch.setattr(ui_client, "post", post)
 
     app = logged_in_app("customer")
     app.sidebar.radio[0].set_value("File a claim").run()
@@ -245,8 +261,17 @@ def test_customer_resubmits_same_request_and_cannot_repeat_a_saved_form():
     assert list_submissions("submitted")[0]["id"] == original
 
 
-def test_pending_selection_displays_and_updates_only_the_chosen_request():
+def test_pending_selection_displays_and_updates_only_the_chosen_request(monkeypatch):
+    from fastapi.testclient import TestClient
+    from frontend.ui import client as ui_client
+    from knowledge_hub.api.api import app as api_app
     from knowledge_hub.data.claim_intake import submit_claim, list_submissions
+
+    api_client = TestClient(api_app)
+    officer_token = api_client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
+    monkeypatch.setattr(ui_client, "post", lambda path, payload: api_client.post(
+        path, json=payload, headers={"Authorization": f"Bearer {officer_token}"}
+    ).json())
 
     def submit(owner, description):
         return submit_claim(

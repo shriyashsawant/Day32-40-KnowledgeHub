@@ -1,0 +1,9 @@
+{
+  "status": "not_instrumented",
+  "generation_reports_checked": 3,
+  "ragas_reports_checked": 3,
+  "reports_with_usage_or_cost_fields": 0,
+  "usage_metadata_coverage": 0.0,
+  "estimated_cost": null,
+  "message": "Provider token usage and price rates are not captured; no cost estimate is available."
+}

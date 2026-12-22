@@ -1,0 +1,440 @@
+{
+  "role": "customer",
+  "answers": 20,
+  "citation_count": 51,
+  "supported_citations": 51,
+  "citation_support_precision": 1.0,
+  "definition": "A citation is supported when its exact document ID and page appear in that answer's retrieved passages.",
+  "results": [
+    {
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "citation_count": 8,
+      "supported_citations": 8,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "citation_count": 3,
+      "supported_citations": 3,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-002",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-002",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-002",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "question": "What must be checked before a surveyor is assigned?",
+      "citation_count": 5,
+      "supported_citations": 5,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "question": "Does third-party-only cover damage to the policyholder's own vehicle?",
+      "citation_count": 2,
+      "supported_citations": 2,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-002",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-002",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "question": "When may accidental front bumper damage be considered under comprehensive cover?",
+      "citation_count": 1,
+      "supported_citations": 1,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q06",
+      "question": "How does the sample policy treat wear and tear?",
+      "citation_count": 2,
+      "supported_citations": 2,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "question": "What happens if the incident occurs after the policy expiry date?",
+      "citation_count": 1,
+      "supported_citations": 1,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-006",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "question": "What documents are needed for a theft claim?",
+      "citation_count": 5,
+      "supported_citations": 5,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-001",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "question": "What are the sample deductible and plastic-parts depreciation values?",
+      "citation_count": 2,
+      "supported_citations": 2,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-005",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-005",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "How should a missing required document be handled?",
+      "citation_count": 1,
+      "supported_citations": 1,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q11",
+      "question": "What are the steps for validating a repair estimate?",
+      "citation_count": 5,
+      "supported_citations": 5,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-004",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "question": "Can an old historical claim outcome determine coverage for a new claim?",
+      "citation_count": 0,
+      "supported_citations": 0,
+      "citation_support_precision": 0.0,
+      "cited_pages": []
+    },
+    {
+      "id": "Q13",
+      "question": "What should happen if claim dates and photographs conflict?",
+      "citation_count": 0,
+      "supported_citations": 0,
+      "citation_support_precision": 0.0,
+      "cited_pages": []
+    },
+    {
+      "id": "Q14",
+      "question": "What evidence is expected for fire damage?",
+      "citation_count": 3,
+      "supported_citations": 3,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-004",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "question": "What is the process for surveyor assignment?",
+      "citation_count": 8,
+      "supported_citations": 8,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "SOP-003",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q16",
+      "question": "What does policy cancellation mean for an incident after cancellation?",
+      "citation_count": 3,
+      "supported_citations": 3,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-006",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-006",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-006",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q17",
+      "question": "What does a deductible do to the admissible amount?",
+      "citation_count": 2,
+      "supported_citations": 2,
+      "citation_support_precision": 1.0,
+      "cited_pages": [
+        {
+          "source": "POL-005",
+          "page": "1",
+          "supported": true
+        },
+        {
+          "source": "POL-001",
+          "page": "1",
+          "supported": true
+        }
+      ]
+    },
+    {
+      "id": "Q18",
+      "question": "Summarise historical case HIST-006 and explain whether it creates a binding rule.",
+      "citation_count": 0,
+      "supported_citations": 0,
+      "citation_support_precision": 0.0,
+      "cited_pages": []
+    },
+    {
+      "id": "Q19",
+      "question": "What is Northstar's official towing reimbursement limit for electric vehicles?",
+      "citation_count": 0,
+      "supported_citations": 0,
+      "citation_support_precision": 0.0,
+      "cited_pages": []
+    },
+    {
+      "id": "Q20",
+      "question": "Which named surveyor is assigned to claim CLM-1004?",
+      "citation_count": 0,
+      "supported_citations": 0,
+      "citation_support_precision": 0.0,
+      "cited_pages": []
+    }
+  ]
+}

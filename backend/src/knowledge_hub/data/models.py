@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy import JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
-from knowledge_hub.data.database import Base, engine
+from knowledge_hub.data.database import Base
 
 
 def timestamp() -> str:
@@ -128,7 +128,3 @@ class ClaimEvent(Base):
     event: Mapped[str]
     note: Mapped[str] = mapped_column(default="")
     created_at: Mapped[str] = mapped_column(default=timestamp)
-
-
-# Create missing tables on a fresh installation. Existing data is preserved.
-Base.metadata.create_all(engine)

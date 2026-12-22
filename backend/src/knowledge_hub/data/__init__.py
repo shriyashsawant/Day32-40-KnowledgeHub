@@ -24,6 +24,3 @@ __all__ = [
     "submit_claim",
     "update_submission_status",
 ]
-
-# All entry points share the same claims table.
-initialize_data()

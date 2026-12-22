@@ -85,6 +85,20 @@ def require_staff(user: dict = Depends(current_user)) -> dict:
     return user
 
 
+def require_officer(user: dict = Depends(current_user)) -> dict:
+    """Only an officer can register or return customer submissions."""
+    if user["role"] != "claims_officer":
+        raise HTTPException(403, "Claims officer access required.")
+    return user
+
+
+def require_customer(user: dict = Depends(current_user)) -> dict:
+    """Only a customer account can submit or answer customer requests."""
+    if user["role"] != "customer":
+        raise HTTPException(403, "Customer access required.")
+    return user
+
+
 def require_reviewer(user: dict = Depends(current_user)) -> dict:
     """Only a reviewer can record a decision."""
     if user["role"] != "claims_reviewer":

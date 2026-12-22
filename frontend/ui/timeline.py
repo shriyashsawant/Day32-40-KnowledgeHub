@@ -1,8 +1,9 @@
 """Claim history shared by the three workspaces."""
 
 import streamlit as st
+from frontend.ui import client
 
-from knowledge_hub.data.claim_timeline import customer_response, timeline
+from knowledge_hub.data.claim_timeline import timeline
 
 
 def show_timeline(claim_id=None, submission_id=None, customer_id=None):
@@ -28,7 +29,11 @@ def customer_history(records, customer_id):
         reply = st.text_area("Additional information", max_chars=2000, key=f"reply_{latest}")
         if st.button("Send information"):
             try:
-                customer_response(row["Claim"], latest, customer_id, reply)
+                client.post(f"/claims/{row['Claim']}/customer-response", {
+                    "review_id": latest,
+                    "customer_id": customer_id,
+                    "reply": reply,
+                })
                 st.rerun()
-            except ValueError as error:
+            except (ValueError, RuntimeError) as error:
                 st.error(str(error))

@@ -24,6 +24,29 @@ class LoginResponse(BaseModel):
     role: Literal["customer", "claims_officer", "claims_reviewer"]
 
 
+class ClaimSubmissionRequest(BaseModel):
+    customer_id: str = Field(pattern="^customer-[0-9]{4}$")
+    policy_number: str = Field(min_length=1, max_length=40)
+    incident_date: str = Field(min_length=1, max_length=10)
+    vehicle_type: str = Field(min_length=1, max_length=40)
+    damage_type: str = Field(min_length=1, max_length=80)
+    severity: str = Field(min_length=1, max_length=40)
+    description: str = Field(min_length=1, max_length=1000)
+    claimed_amount: float = Field(ge=0)
+    evidence_present: list[str] = Field(default_factory=list, max_length=30)
+    submission_id: int | None = Field(default=None, gt=0)
+
+
+class OfficerIntakeRequest(BaseModel):
+    officer_note: str = Field(min_length=1, max_length=1000)
+
+
+class CustomerResponseRequest(BaseModel):
+    customer_id: str = Field(pattern="^customer-[0-9]{4}$")
+    review_id: int = Field(gt=0)
+    reply: str = Field(min_length=1, max_length=2000)
+
+
 class ChatRequest(BaseModel):
     """One chat turn forwarded from the browser UI."""
 

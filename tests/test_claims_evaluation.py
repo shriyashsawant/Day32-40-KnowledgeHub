@@ -50,8 +50,8 @@ def test_hybrid_generation_uses_claims_evidence_without_a_live_model(monkeypatch
 
     calls = []
 
-    def search(question, role, top_k):
-        calls.append((role, top_k))
+    def search(question, role, top_k, retrieval_mode):
+        calls.append((role, top_k, retrieval_mode))
         return [{"document_id": "SOP-001", "section": 1, "text": "Sample passage"}]
 
     def fake_answer(prompt):
@@ -62,7 +62,7 @@ def test_hybrid_generation_uses_claims_evidence_without_a_live_model(monkeypatch
     monkeypatch.setattr(rag, "build_rag_chain", lambda: chain)
     monkeypatch.setattr(evaluate_claims, "search_claim_documents", search)
     report = evaluate("claims_officer", "hybrid", generate=True)
-    assert calls == [("claims_officer", 5)] * 20
+    assert calls == [("claims_officer", 5, "hybrid")] * 20
     assert report["results"][0]["answer"].startswith("Sample answer")
     assert report["results"][-1]["review"] == "check abstention"
 
@@ -75,21 +75,57 @@ def test_indexed_search_filters_before_search_and_deduplicates_pages(monkeypatch
 
     store = Mock()
     store.get.return_value = {
-        "ids": ["1"], "documents": ["Cover"], "metadatas": [{"source_type": "policy"}]
+        "ids": ["1"], "documents": ["Cover"],
+        "metadatas": [{"source_type": "policy", "access_level": "shared"}],
     }
-    page = Document(id="1", page_content="Cover", metadata={"document_id": "POL-001", "source_type": "policy", "page_number": 2})
-    hidden = Document(id="2", page_content="Private", metadata={"source_type": "historical_claim"})
+    page = Document(id="1", page_content="Cover", metadata={"document_id": "POL-001", "source_type": "policy", "access_level": "shared", "page_number": 2})
+    hidden = Document(id="2", page_content="Misclassified private policy", metadata={
+        "document_id": "POL-PRIVATE", "source_type": "policy", "access_level": "claims_reviewer"
+    })
     store.similarity_search.return_value = [page, page, hidden]
     monkeypatch.setattr(search.vector_store, "open_vector_store", lambda collection_name: store)
 
     results = search.search_claim_documents("glass", "customer", top_k=3)
     store.get.assert_called_once_with(
-        where={"source_type": {"$in": ["policy", "sop"]}}, include=["documents", "metadatas"]
+        where={"$and": [
+            {"source_type": {"$in": ["policy", "sop"]}},
+            {"access_level": {"$in": ["shared"]}},
+        ]}, include=["documents", "metadatas"]
     )
     store.similarity_search.assert_called_once_with(
-        "glass", k=3, filter={"source_type": {"$in": ["policy", "sop"]}}
+        "glass", k=3, filter={"$and": [
+            {"source_type": {"$in": ["policy", "sop"]}},
+            {"access_level": {"$in": ["shared"]}},
+        ]}
     )
     assert results == [{"text": "Cover", "document_id": "POL-001", "source_type": "policy", "section": 2}]
+
+
+def test_dense_mode_uses_only_chroma_similarity_with_role_acl(monkeypatch):
+    from unittest.mock import Mock
+
+    from langchain_core.documents import Document
+    from knowledge_hub.retrieve import claims_rag
+
+    store = Mock()
+    store.similarity_search.return_value = [Document(
+        id="POL-001-chunk-0",
+        page_content="Policy wording.",
+        metadata={"document_id": "POL-001", "source_type": "policy", "access_level": "shared", "section": "1"},
+    )]
+    monkeypatch.setattr(claims_rag.vector_store, "open_vector_store", lambda collection_name: store)
+
+    results = claims_rag.search_claim_documents("policy wording", "customer", retrieval_mode="dense")
+
+    assert results[0]["document_id"] == "POL-001"
+    store.get.assert_not_called()
+    store.similarity_search.assert_called_once_with(
+        "policy wording", k=5,
+        filter={"$and": [
+            {"source_type": {"$in": ["policy", "sop"]}},
+            {"access_level": {"$in": ["shared"]}},
+        ]},
+    )
 
 
 def test_rrf_promotes_shared_match_and_keeps_equal_text_from_distinct_sources():

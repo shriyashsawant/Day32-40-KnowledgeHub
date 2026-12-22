@@ -44,6 +44,59 @@ def test_reviewer_only_can_submit_review_decisions():
     assert client.post(path, json=payload, headers={"Authorization": f"Bearer {reviewer}"}).status_code == 404
 
 
+def test_intake_writes_are_authenticated_and_role_scoped():
+    client = TestClient(app)
+    officer = token(client, "officer", "officer")
+    reviewer = token(client, "reviewer", "reviewer")
+    customer = token(client, "customer", "customer")
+    submission = {
+        "customer_id": "customer-1001",
+        "policy_number": "POLICY-5004",
+        "incident_date": "2026-10-18",
+        "vehicle_type": "hatchback",
+        "damage_type": "front_bumper",
+        "severity": "moderate",
+        "description": "The front bumper was damaged in a parking collision.",
+        "claimed_amount": 28000,
+        "evidence_present": ["policy_schedule", "damage_photos"],
+    }
+    assert client.post("/submissions", json=submission).status_code == 401
+    assert client.post("/submissions", json=submission,
+                       headers={"Authorization": f"Bearer {officer}"}).status_code == 403
+    created = client.post("/submissions", json=submission,
+                          headers={"Authorization": f"Bearer {customer}"})
+    assert created.status_code == 200
+    submission_id = created.json()["id"]
+    path = f"/submissions/{submission_id}/register"
+    payload = {"officer_note": "Reviewed the submitted policy and photos."}
+    assert client.post(path, json=payload,
+                       headers={"Authorization": f"Bearer {reviewer}"}).status_code == 403
+    registered = client.post(path, json=payload,
+                             headers={"Authorization": f"Bearer {officer}"})
+    assert registered.status_code == 200
+    assert registered.json()["claim_id"].startswith("CLM-")
+
+
+def test_only_customer_role_can_post_customer_timeline_replies():
+    client = TestClient(app)
+    officer = token(client, "officer", "officer")
+    body = {"customer_id": "customer-1001", "review_id": 42, "reply": "Garage: City Auto."}
+    response = client.post("/claims/CLM-1001/customer-response", json=body,
+                           headers={"Authorization": f"Bearer {officer}"})
+    assert response.status_code == 403
+
+
+def test_api_startup_owns_database_and_seed_setup(monkeypatch):
+    from knowledge_hub.api import api as api_module
+
+    calls = []
+    monkeypatch.setattr(api_module, "initialize_database", lambda: calls.append("tables"))
+    monkeypatch.setattr(api_module, "initialize_data", lambda: calls.append("seed"))
+    with TestClient(api_module.app):
+        pass
+    assert calls == ["tables", "seed"]
+
+
 def test_reviewer_can_only_open_forwarded_claims(monkeypatch):
     from knowledge_hub.api import cases
     from knowledge_hub.claims.assessment_graph import build_assessment_graph

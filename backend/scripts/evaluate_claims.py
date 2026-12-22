@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 from pathlib import Path
+import time
 
 from knowledge_hub.claims import search_claim_documents, search_synthetic_pack
 from knowledge_hub.data.claims_data import load_json
@@ -47,12 +48,12 @@ def ranking_metrics(expected_sources, retrieved_sources, k=TOP_K):
 def retrieve(question, role, mode):
     if mode == "keyword":
         return search_synthetic_pack(question, role=role, top_k=TOP_K)
-    if mode == "hybrid":
-        return search_claim_documents(question, role=role, top_k=TOP_K)
-    raise ValueError("Choose keyword or hybrid retrieval")
+    if mode in {"dense", "hybrid"}:
+        return search_claim_documents(question, role=role, top_k=TOP_K, retrieval_mode=mode)
+    raise ValueError("Choose keyword, dense or hybrid retrieval")
 
 
-def evaluate(role="claims_reviewer", mode="keyword", generate=False):
+def evaluate(role="claims_reviewer", mode="keyword", generate=False, delay=0.0):
     questions = load_json("evaluation/rag_golden_questions.json")
     results = []
     if generate:
@@ -82,7 +83,15 @@ def evaluate(role="claims_reviewer", mode="keyword", generate=False):
             documents = [Document(page_content=p["text"], metadata={
                 "source_id": p["document_id"], "page_number": p["section"],
             }) for p in pages]
+            if delay > 0:
+                time.sleep(delay)
             row["answer"] = chain.invoke({"question": item["question"], "documents": documents})
+            row["retrieved_contexts"] = [page["text"] for page in pages]
+            row["retrieved_citations"] = [
+                {"source": page["document_id"], "page": page["section"]}
+                for page in pages
+            ]
+            row["reference"] = "; ".join(row["expected_facts"])
             row["review"] = "check facts and citations" if expected else "check abstention"
         results.append(row)
 
@@ -117,12 +126,16 @@ def evaluate(role="claims_reviewer", mode="keyword", generate=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=["keyword", "hybrid"], default="keyword")
+    parser.add_argument("--mode", choices=["keyword", "dense", "hybrid"], default="keyword")
     parser.add_argument("--role", choices=["customer", "claims_officer", "claims_reviewer"],
                         default="claims_reviewer")
     parser.add_argument("--generate", action="store_true", help="Generate 20 Gemini answers for SME review")
+    parser.add_argument("--delay", type=float, default=0.0,
+                        help="Seconds to pause before each generated answer (use about 4.2 for a 15 RPM limit)")
     args = parser.parse_args()
-    report = evaluate(args.role, args.mode, args.generate)
+    if args.delay < 0:
+        parser.error("--delay must be zero or greater")
+    report = evaluate(args.role, args.mode, args.generate, args.delay)
     suffix = "_answers" if args.generate else ""
     path = Path("data/evaluation") / f"claims_{args.mode}_{args.role}{suffix}.json"
     path.parent.mkdir(exist_ok=True, parents=True)

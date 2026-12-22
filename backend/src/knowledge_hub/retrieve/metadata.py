@@ -6,6 +6,11 @@ from knowledge_hub.ingest.vector_store import open_vector_store
 from knowledge_hub.retrieve.hybrid_search import similarity_search
 
 ALLOWED_FILTER_FIELDS = {"source_group", "document_type", "effective_date", "department", "access_level"}
+ROLE_ACCESS_LEVELS = {
+    "customer": ("shared",),
+    "claims_officer": ("shared", "claims_officer"),
+    "claims_reviewer": ("shared", "claims_officer", "claims_reviewer"),
+}
 
 
 def permitted_source_types(query, role, top_k, source_types):
@@ -22,6 +27,14 @@ def permitted_source_types(query, role, top_k, source_types):
     ):
         raise ValueError("source_types contains an unsupported value")
     return [kind for kind in role_types if source_types is None or kind in source_types]
+
+
+def permitted_access_levels(role: str) -> tuple[str, ...]:
+    """Return document ACL values granted to the authenticated role."""
+    try:
+        return ROLE_ACCESS_LEVELS[role]
+    except KeyError as error:
+        raise PermissionError("role is not authorized for the synthetic corpus") from error
 
 
 def _conditions(filters):

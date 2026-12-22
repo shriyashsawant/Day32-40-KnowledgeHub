@@ -53,12 +53,14 @@ Without a key, use the offline demo, file a claim or review it with keyword evid
 
 ## Verification
 
-Run the [20-question claims benchmark](docs/evaluation.md) offline and the regression suite.
+Run the [evaluation guides](docs/evaluation.md) for retrieval, RAGAS generation, FinOps, pipeline, and access checks. The 20-question keyword benchmark and regression suite run offline.
 
 ```bash
 python -m backend.scripts.evaluate_claims
 python -m pytest -q
 ```
+
+The optional RAGAS answer checks and their model costs are documented in the [generation evaluation guide](docs/evaluation/generation.md).
 
 ## Where to find the two graphs
 

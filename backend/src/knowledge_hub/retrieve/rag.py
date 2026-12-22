@@ -30,7 +30,7 @@ def build_rag_chain(model=None):
         [
             (
                 "system",
-                "Answer using only the supplied context. If it does not answer the question, say you do not know from these documents. Cite supporting passages as [source, page]. Do not invent sources.",
+                "Answer only with facts supported by the supplied context. Before responding, check each factual sentence against it and remove or qualify unsupported claims. If the context is missing, conflicting, or insufficient, state what is unknown instead of guessing. Cite the relevant passage as [source, page] beside each supported claim. Never invent sources or use outside knowledge.",
             ),
             ("human", "Context:\n{context}\n\nOriginal question:\n{question}"),
         ]

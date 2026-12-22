@@ -32,6 +32,9 @@ dependencies = [
   "streamlit>=1.50,<2",
 ]
 
+[project.optional-dependencies]
+evaluation = ["ragas>=0.4,<0.5"]
+
 # Keep backend Python code under backend/src/.
 [tool.setuptools]
 package-dir = {"" = "backend/src"}

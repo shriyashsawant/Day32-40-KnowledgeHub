@@ -1,0 +1,109 @@
+{
+  "role": "customer",
+  "input": "data/evaluation/claims_hybrid_customer_answers.json",
+  "ragas_version": "0.4.4",
+  "judge_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-001",
+  "metrics": {
+    "faithfulness": 1.0,
+    "factual_correctness": 0.535,
+    "answer_relevancy": 0.8347,
+    "context_recall": 1.0,
+    "citation_support_precision": 1.0
+  },
+  "evaluated": 2,
+  "skipped_without_reference": 3,
+  "eligible_not_run_due_to_limit": 15,
+  "results": [
+    {
+      "id": "Q01",
+      "question": "What documents are required when registering a new motor claim?",
+      "scores": {
+        "faithfulness": 1.0,
+        "factual_correctness": 0.4,
+        "answer_relevancy": 0.8664529808412703,
+        "context_recall": 1.0
+      },
+      "citation_grounding": {
+        "citation_count": 8,
+        "supported_citations": 8,
+        "citation_support_precision": 1.0,
+        "cited_pages": [
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-001",
+            "page": "1",
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q02",
+      "question": "What photographs should be collected for accident damage?",
+      "scores": {
+        "faithfulness": 1.0,
+        "factual_correctness": 0.67,
+        "answer_relevancy": 0.8030365843142147,
+        "context_recall": 1.0
+      },
+      "citation_grounding": {
+        "citation_count": 3,
+        "supported_citations": 3,
+        "citation_support_precision": 1.0,
+        "cited_pages": [
+          {
+            "source": "SOP-002",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-002",
+            "page": "1",
+            "supported": true
+          },
+          {
+            "source": "SOP-002",
+            "page": "1",
+            "supported": true
+          }
+        ]
+      }
+    }
+  ],
+  "limits": "RAGAS scores are judge-model estimates, not proof of factual correctness. Review cited pages manually."
+}

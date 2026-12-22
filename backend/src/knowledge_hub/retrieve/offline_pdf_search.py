@@ -7,7 +7,7 @@ from langchain_core.documents import Document
 from pypdf import PdfReader
 
 from knowledge_hub.data.claims_data import DATA_ROOT, load_json
-from knowledge_hub.retrieve.metadata import permitted_source_types
+from knowledge_hub.retrieve.metadata import permitted_access_levels, permitted_source_types
 from knowledge_hub.retrieve.hybrid_search import keyword_search
 
 
@@ -18,11 +18,14 @@ def search_synthetic_pack(
     """Offline lexical fallback for release demos when no Chroma index is built."""
 
     permitted_types = permitted_source_types(query, role, top_k, source_types)
+    permitted_levels = permitted_access_levels(role)
     manifest = load_json("metadata/document_metadata.json")
     requested_ids = set(re.findall(r"\b[A-Z]+-\d+\b", query.upper()))
     pages = []
     for record in manifest:
         if record["source_type"] not in permitted_types:
+            continue
+        if record.get("access_level") not in permitted_levels:
             continue
         if document_id and record["document_id"] != document_id:
             continue

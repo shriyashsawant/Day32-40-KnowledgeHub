@@ -18,6 +18,13 @@ def test_followup_and_confirmed_reassessment(monkeypatch):
     client = TestClient(api.app)
     token = client.post("/auth/login", json={"username": "officer", "password": "officer"}).json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
+    from frontend.ui import client as ui_client
+    customer_token = client.post(
+        "/auth/login", json={"username": "customer", "password": "customer"}
+    ).json()["access_token"]
+    monkeypatch.setattr(ui_client, "post", lambda path, data: client.post(
+        path, json=data, headers={"Authorization": f"Bearer {customer_token}"}
+    ).json())
     owner = "customer-1001"
     number = submit_claim(
         "POLICY-5004", "2026-10-18", "hatchback", "front_bumper", "moderate",
