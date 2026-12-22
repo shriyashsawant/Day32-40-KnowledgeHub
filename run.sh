@@ -52,7 +52,7 @@ if ! curl --silent --fail http://127.0.0.1:8001/health >/dev/null; then
 fi
 
 echo "Starting KnowledgeHub frontend; open the Streamlit URL shown below."
-"$PYTHON" -m streamlit run frontend/app.py &
+"$PYTHON" -m streamlit run frontend/app.py --server.headless true &
 UI_PID=$!
 
 # macOS ships Bash 3.2, which does not support `wait -n`.
