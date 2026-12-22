@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from knowledge_hub.api.auth import current_user, require_officer, require_reviewer
+from knowledge_hub.api.cases import include_checkpoint_reports
 from knowledge_hub.claims.claims_service import lookup_policy_coverage
 from knowledge_hub.claims.estimates import calculate_estimate
 from knowledge_hub.data.chat_history import list_sessions, load_messages
@@ -95,7 +96,7 @@ def claim_record(claim_id: str, _user: dict = Depends(require_officer)) -> dict:
     if claim is None:
         raise HTTPException(404, "Claim not found.")
     submission = get_registered_submission(claim_id)
-    audit = review_audit_for_claim(claim_id)
+    audit = include_checkpoint_reports(review_audit_for_claim(claim_id))
     return {
         "claim": claim,
         "intake": ({

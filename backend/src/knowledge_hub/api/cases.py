@@ -62,6 +62,29 @@ def paused_assessment(claim_id: str, saved: dict) -> dict | None:
     return None
 
 
+def include_checkpoint_reports(audit: dict) -> dict:
+    """Fill in reports for older review rows that only saved summary fields."""
+    for review in audit.get("reviews", []):
+        request = review.get("request", {})
+        if request.get("report"):
+            continue
+        prefix = f"assessment-{audit['claim_id']}-"
+        key = review.get("idempotency_key", "")
+        if not key.startswith(prefix):
+            continue
+        execution_id = key.removeprefix(prefix)
+        try:
+            snapshot = graph.get_state({"configurable": {"thread_id": execution_id}})
+        except Exception:
+            continue
+        saved_request = snapshot.values.get("review_request", {})
+        if saved_request.get("review_id") == review["review_id"]:
+            report = snapshot.values.get("report")
+            if report:
+                request["report"] = report
+    return audit
+
+
 @router.post("/claims/{claim_id}/preliminary-assessment")
 def preliminary_assessment(
     claim_id: ClaimId,
@@ -147,7 +170,7 @@ def case_audit(
 ) -> CaseAuditResponse:
     """Review request and decision timeline for a synthetic case ID."""
     # Reading the audit does not restart the assessment.
-    audit = review_audit_for_claim(claim_id)
+    audit = include_checkpoint_reports(review_audit_for_claim(claim_id))
     if user["role"] == "claims_reviewer" and not audit["reviews"]:
         raise HTTPException(404, "No review found for this claim.")
     return CaseAuditResponse.model_validate(audit)
