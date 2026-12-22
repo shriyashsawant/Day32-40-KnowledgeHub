@@ -15,7 +15,7 @@ def policy_agent(state: dict) -> dict:
 
 
 def evidence_agent(state: dict) -> dict:
-    """Reuse saved sources on recovery or search local policy and SOP pages."""
+    """Retrieve local policy/SOP pages and return citation IDs only; no LLM reads them."""
     citations = []
     if state.get("review_request"):
         for source in state["review_request"]["request"]["evidence"]:

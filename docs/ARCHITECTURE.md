@@ -246,7 +246,7 @@ Registration assigns the next available `CLM-####` and writes the claim and subm
 
 ## 8. Assessment and human-review graph
 
-Gemini is the only model-driven agent. Assessment uses three parallel rule-based specialists and a Python report function. It makes zero LLM and embedding calls. The graph is compiled in `claims/assessment_graph.py`. The API uses the SQLite `SqliteSaver` in `data/knowledgehub.sqlite`; the same execution ID resumes a paused workflow after process restarts.
+Gemini is the only model-driven agent, in chat. The assessment graph uses three Python specialists and a Python report function; it makes zero LLM and embedding calls. Its evidence specialist searches local PDF text and returns document/page citations only. It does not summarize passages. The report's meaning comes from deterministic coverage rules, the structured evidence checklist, and the rate-card calculation. The reviewer reads the report and cited pages. The graph is compiled in `claims/assessment_graph.py`. The API uses the SQLite `SqliteSaver` in `data/knowledgehub.sqlite`; the same execution ID resumes a paused workflow after process restarts.
 
 ### Assessment state
 
@@ -295,7 +295,7 @@ flowchart TD
 
 1. `load_claim` looks up one claim; unknown IDs take a controlled failed path.
 2. `policy_agent` applies deterministic dates, policy type and exclusions.
-3. `evidence_agent` uses local BM25 search on policy and SOP pages or reuses the original review citations.
+3. `evidence_agent` searches the claim's exact policy PDF and relevant SOP pages locally, then returns citation IDs/page numbers. On a resumed review it reuses the saved citations.
 4. `estimate_agent` applies parts, labour, severity multiplier and tax from the rate card.
 5. `prepare_report` uses fixed routing rules to set a preliminary recommendation, includes coverage, evidence gaps, estimate and citations, then creates an idempotent review request. The recommendation is `preliminary_only`, not a decision.
 6. `await_human_review` interrupts with a compact review package and accepted decision names. LangGraph checkpoints state under the execution thread.
@@ -332,7 +332,7 @@ When the claims table is empty, `initialize_data()` imports the ten examples fro
 | `GET /claims/records` | Return records for the officer's Claim records page |
 | `GET /claims/{claim_id}/record` | Return one claim with coverage, estimate and review status |
 | `GET /reviews/pending` | Return the reviewer-only decision queue |
-| `GET /timeline` | Return customer-owned or staff-visible case events |
+| `GET /timeline` | Return an owned customer timeline, an officer-visible timeline, or a reviewer timeline for a claim sent for review |
 | `GET /chat/sessions` | List chat sessions owned by the signed-in role/profile |
 | `GET /chat/sessions/{session_id}/messages` | Read messages only when the session owner matches |
 | `GET /cases/reviewed-claims` | List claims sent to review for reviewer history |

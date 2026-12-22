@@ -79,7 +79,7 @@ def missing_information(claim, checks, issues):
 
 
 def report_agent(state: AssessmentState) -> dict[str, Any]:
-    """Join the three specialist results in a fixed order and request human review."""
+    """Build the structured report in Python and request human review."""
     claim = state["claim"]
     policy = state["policy_result"]
     citations = state["evidence"].get("citations", [])

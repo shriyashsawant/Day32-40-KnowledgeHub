@@ -117,7 +117,9 @@ def case_timeline(
         if customer_id not in CUSTOMERS:
             raise HTTPException(403, "Choose a valid demo customer profile.")
     elif user["role"] == "claims_reviewer":
-        if claim_id and claim_id not in reviewed_claim_ids():
+        if submission_id is not None:
+            raise HTTPException(403, "Reviewers can only read timelines for claims sent for review.")
+        if not claim_id or claim_id not in reviewed_claim_ids():
             raise HTTPException(404, "No review found for this claim.")
         customer_id = None
     else:

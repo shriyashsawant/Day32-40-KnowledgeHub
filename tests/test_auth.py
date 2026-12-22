@@ -113,6 +113,8 @@ def test_read_endpoints_apply_role_checks():
     assert client.get("/claims/records", headers=reviewer_headers).status_code == 403
     assert client.get("/reviews/pending", headers=reviewer_headers).status_code == 200
     assert client.get("/reviews/pending", headers=officer_headers).status_code == 403
+    assert client.get("/timeline", params={"submission_id": 1},
+                      headers=reviewer_headers).status_code == 403
     assert client.get("/dashboard", params={"customer_id": "customer-1001"},
                       headers=customer_headers).status_code == 200
     assert client.get("/dashboard", params={"customer_id": "customer-9999"},
